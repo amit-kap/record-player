@@ -345,7 +345,9 @@ enum TurntableSnapshot {
         let renderer = try RealityRenderer()
         renderer.entities.append(scene.root)
         renderer.activeCamera = scene.camera
-        renderer.cameraSettings.antialiasing = .multisample4X
+        // 4x multisampling runs out of memory past about 5600 px a side, so big stills render without it and
+        // are scaled down afterwards instead.
+        renderer.cameraSettings.antialiasing = width * height > 5600 * 5600 ? .none : .multisample4X
 
         guard let device = MTLCreateSystemDefaultDevice() else { throw CocoaError(.featureUnsupported) }
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
