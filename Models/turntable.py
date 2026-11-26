@@ -13,6 +13,7 @@ Named parts the app drives (keep in sync with TurntableScene.swift and Turntable
     Arm        the moving tonearm, modelled along the app's +z (Blender -y); origin at the pivot
     BtnStart, BtnPrev, BtnNext   pressable buttons
     StrobeLamp the lamp that lights the strobe dots
+Just before export, join_meshes() merges same-material meshes inside each of these groups (and the static rest).
 """
 
 import math
@@ -704,6 +705,41 @@ def render_preview(path, arm):
         bpy.data.objects.remove(obj)
 
 
+def bake(obj):
+    """Apply the modifiers (bevel, weighted normals) so the mesh can be joined as it is."""
+    if obj.modifiers:
+        mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        old = obj.data
+        obj.modifiers.clear()
+        obj.data = mesh
+        bpy.data.meshes.remove(old)
+
+
+def join_meshes():
+    """Fewer draw calls: join meshes that share a parent and a material. Kept apart: the plinth and feet (mirrored
+    in the table reflection), StrobeLamp (its material is swapped) and StrobeDots (switched off)."""
+    apart = ("Plinth", "Foot", "FootCollar", "StrobeLamp", "StrobeDots")
+    groups = {}
+    for obj in list(bpy.data.objects):
+        if obj.type != "MESH" or obj.name.startswith(apart):
+            continue
+        groups.setdefault((obj.parent, obj.data.materials[0].name), []).append(obj)
+    for (parent, mat), objs in groups.items():
+        for obj in objs:
+            bake(obj)
+        bpy.context.view_layer.update()
+        bpy.ops.object.select_all(action="DESELECT")
+        for obj in objs:
+            obj.select_set(True)
+        bpy.context.view_layer.objects.active = objs[0]
+        if len(objs) > 1:
+            bpy.ops.object.join()
+        joined = bpy.context.object
+        # Put the mesh in the parent's frame, so the joined object sits at the group's origin.
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        joined.name = joined.data.name = ("Static_" if parent is None else parent.name + "_") + mat
+
+
 def export(path):
     bpy.ops.object.select_all(action="DESELECT")
     bpy.ops.wm.usd_export(
@@ -737,6 +773,7 @@ def main():
 
     if len(args) > 1:
         render_preview(args[1], arm)
+    join_meshes()
     export(args[0])
 
 

@@ -4,7 +4,7 @@
 - **Stack:** native Swift and SwiftUI, built with Xcode 26.6 (installed). Target: macOS 15 or later.
 - **Playback:** Apple's MusicKit for Swift. `ApplicationMusicPlayer` plays the queue; `MusicAuthorization` handles access.
 - **Picker data:** `MusicLibraryRequest` for library albums and playlists; `MusicCatalogSearchRequest` for catalog search.
-- **3D:** RealityKit inside SwiftUI (`RealityView`), with a fixed top-down camera. Fallback: SceneKit.
+- **3D:** RealityKit draws the scene (`RealityRenderer`) into a Metal view the app paces itself (`DeckRenderView`): 60 frames a second while something moves, none at rest or while the window is covered. `RealityView` was dropped on 2026-11-26: it redraws at the display's full rate and cannot be slowed or paused.
 - **Turntable model:** a real 3D model scripted in Blender (`Models/turntable.py`, rebuilt with `scripts/build-model.sh`) and loaded as `Turntable.usdz`. Reference: Audio-Technica AT-LP140XP, no branding. The record is still built in code, because its label and grooves change at runtime.
 - **Label artwork:** the album or playlist artwork, loaded as a texture on the label disc.
 - **App state:** one observable player model owns the queue, the playback state and the tonearm position. The 3D scene and the buttons both read from it and write to it.
@@ -48,6 +48,17 @@ Total: 27 working days. Milestones 4 and 5 were added on 2026-11-13, when Amit m
 
 ## Status
 Current milestone: M7, built without the picker, waiting for Amit's hands-on check (2026-11-16). M5 and M4 are built and also wait for his hands-on check. M6 (the picker) and M1 are not started; both need Apple Music, which is blocked on the Apple Developer membership. M3 was tried by Amit and adjusted (stop returns the arm home).
+
+Heat and CPU (2026-11-26; Amit: the laptop got too hot to hold at over 50% CPU; not committed):
+- Cause: `RealityView` redrew 120 times a second for as long as the app was open, playing or not, and with the window covered.
+- Done: the paced renderer above. Measured with `top` on the debug build: at rest 0% (was about 50%); playing about 27% (was 50 to 70%); playing with the window covered about 1%.
+- Done: `Models/turntable.py` joins parts that never move apart and share a material before export, 216 meshes down to 42. `Plinth`, the feet, `StrobeLamp`, `StrobeDots` and the moving groups keep their names. Renders match the old model.
+- Found: the old blur shader no longer compiled on macOS 27, so the tonearm view had been showing no blur. The new pass brings it back.
+- Found: camera poses saved from the adjust panel were not applied at launch (they arrived before the scene was built). They are now.
+- `--draw-unseen` (debug) keeps drawing behind other windows, for checks from the command line.
+- Checked: 46 unit tests pass; side and top views match the old renderer in screen captures; the tonearm view shows the blur; CPU in each state.
+- Not checked: pressing the deck's buttons and dragging the tonearm with a real pointer through the new view, GPU load, and the Xcode project build. One at-rest reading of about 27% CPU could not be repeated in a 40-second soak or 15 other launches.
+- Not done: the mirrored copy still holds the whole deck. With 42 meshes it costs little, and trimming it to the plinth and feet would break reflections at low camera angles.
 
 M7 so far (2026-11-16; Amit chose "record change only", no picker yet; built by a Sonnet agent, reviewed and re-run by the supervising session; not committed):
 - Done: a record can change while the app runs. The arm goes home and the platter brakes, the old record lifts off and fades, the new one drops on with its cover on the label, and the old sound stops. A full change took 1.8 seconds in the check.
@@ -102,7 +113,7 @@ M4 so far:
 - Done: three camera views with a 0.9-second glide between them; keys 1, 2 and 3 switch. Renders: `docs/m4-side.png`, `docs/m4-tonearm.png`.
 - Side view matches `ref/AT-LP140XP/side-view.png`: 45 degrees up, 25 degrees to the right (Amit's reference, 2026-11-13).
 - Tonearm view is a close-up after `ref/AT-LP140XP/tonearm.png` that rides with the headshell, so the needle stays centre frame while it plays. It has a depth-of-field blur: the headshell is sharp, the label and the near edge are soft.
-- The blur uses RealityKit's custom post-processing, which needs macOS 26. On macOS 15 the view works without the blur. It is not in the command-line renders, only in the running app.
+- The blur is the app's own pass over RealityKit's picture (`DepthOfField.swift`). RealityKit does not hand out depth, so the scene's shapes are drawn once more as distances and the blur reads those. It works on macOS 15. It is not in the command-line renders, only in the running app.
 - Done: the tonearm and buttons are read through whichever camera is showing, so they work in every view.
 - Done: everything specific to the deck (model file, layout, button positions, part names, heights, camera views) is one value, `TurntableSpec`. To add a deck: script it in `Models/`, export a `.usdz`, add one spec to `TurntableSpec.all`.
 - Camera adjust panel: press A for sliders on the view being shown (side, height, roll, zoom, shift, blur). Save keeps the pose on this Mac; Reset returns to the deck's own. Saved poses are read back with `defaults read com.amitka.recordplayer.dev`. Screenshot: `docs/m4-adjust-panel.png`.

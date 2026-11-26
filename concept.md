@@ -40,3 +40,6 @@ AMIT SAYS (answers on 2026-11-11):
 - 2026-11-13: AMIT SAYS: view 3 still needs adjusting; add the base stands from `side-view.png`; the lighting "feels unclear - i would like to see a more primary prominant source that affects the scence". Added a camera adjust panel (key A) so Amit sets the views himself, larger feet, and one key lamp from the front left with shadows.
 - 2026-11-15: Amit approved the key-lamp lighting ("Yes, keep it").
 - 2026-11-16: AMIT SAYS: "Record change only". M7 is built before the picker: the record change, the empty platter and restoring the last record, with a short list of test records as the stand-in. M6 and M1 wait for the Apple Developer membership.
+- 2026-11-26: AMIT SAYS: the app ran at over 50% CPU and the laptop got too hot to hold; and "it is imperative for me to keep the look and feel at the most higest qulisy level". RealityKit stays; the app now paces its own drawing (60 frames a second while something moves, none at rest or covered) and the model's static parts are joined. No engine switch. Details in plan.md. Drift: none
+
+/

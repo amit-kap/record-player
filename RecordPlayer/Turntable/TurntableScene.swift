@@ -242,6 +242,18 @@ final class TurntableScene {
         advanceLabelFade(by: dt)
     }
 
+    /// Nothing is moving and nothing is waiting to: the next frame would be the same picture.
+    func isAtRest(for model: TurntableModel) -> Bool {
+        guard !model.wantsSpin, !model.isDragging, model.change == nil, platter.speed == 0 else { return false }
+        guard viewChange == nil, labelFade == nil, labelLoads.isEmpty, vinylBuild == nil else { return false }
+        let arrived = abs(model.targetSwing - currentSwing) < 0.0002
+        let liftTarget: Float = model.isNeedleDown && arrived ? 0 : 1
+        guard arrived, abs(liftTarget - lift) < 0.002, abs(pose.blur - blur) < 0.002 else { return false }
+        return buttons.keys.allSatisfy { control in
+            abs((model.pressedControl == control ? 1 : 0) - (buttonTravel[control] ?? 0)) < 0.01
+        }
+    }
+
     // MARK: Record change
 
     /// Runs a record change: builds the grooves of the coming record, tells the model when the arm is home and the
@@ -690,6 +702,11 @@ final class TurntableScene {
     #if DEBUG
     /// Debug only, for marketing stills: swaps the metal table for a matte stone slab `size` metres across,
     /// printed with `texture`. `mirror` is how faintly the deck still shows in it, 0...1.
+    /// Takes the floor away, so a still shows the deck alone on a transparent background.
+    func removeFloor() {
+        ground.removeFromParent()
+    }
+
     func useStoneFloor(texture: CGImage, size: Float = 4, mirror: Float = 0.08) async throws {
         var stone = PhysicallyBasedMaterial()
         let resource = try await TextureResource(image: texture, options: .init(semantic: .color))
