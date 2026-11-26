@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Turntable</title>
+  <meta name="description" content="Your Apple Music, on a record player.">
+  <meta name="color-scheme" content="dark">
+  <!-- Variant of index.html: the deck in front of liquid metal bars that follow the sample. -->
+  <style>
+    :root {
+      --bg: #0b0b0c;
+      --text: #f2f0ed;
+      --muted: #8d8a86;
+      --accent: #f2f0ed;
+    }
+    * { box-sizing: border-box; margin: 0; }
+    html, body { background: var(--bg); color: var(--text); overflow: hidden; overscroll-behavior: none; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Helvetica Neue", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      height: 100svh;
+      overflow: hidden;
+      position: relative;
+    }
+
+    header {
+      text-align: center;
+      padding: clamp(64px, 12vh, 140px) 24px 0;
+      position: relative;
+      z-index: 1;
+    }
+    h1 {
+      font-size: clamp(56px, 10vw, 136px);
+      font-weight: 700;
+      letter-spacing: -0.045em;
+      line-height: 0.95;
+    }
+    p {
+      margin-top: 20px;
+      font-size: clamp(18px, 2vw, 22px);
+      color: var(--muted);
+      letter-spacing: -0.01em;
+    }
+    .download {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 40px;
+      padding: 16px 28px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--bg);
+      font-size: 17px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+    .download:hover { transform: translateY(-1px); box-shadow: 0 8px 30px rgba(242, 240, 237, .18); }
+    .download:active { transform: translateY(0); }
+    .download:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    .download svg { width: 18px; height: 18px; }
+
+
+    /* The bars: a full-page WebGL canvas behind everything */
+    #bars {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      display: block;
+    }
+
+    /* The deck alone, on a transparent background. Its bottom half sits below the screen. Up to laptop width it
+       stays at 980 px; wider screens grow it, to 1.5 times that at 2560 px. */
+    figure {
+      --deck: min(90vw, calc((100svh - 400px) * 2.56), max(980px, calc(43.75vw + 350px)));
+      position: absolute;
+      left: 50%;
+      bottom: 0;
+      width: var(--deck);
+      margin: 0;
+      transform: translate(-50%, 50%);
+      pointer-events: none;
+      z-index: 1;
+      filter: drop-shadow(0 40px 60px rgba(0, 0, 0, .75)) drop-shadow(0 0 120px rgba(0, 0, 0, .6));
+    }
+    figure img { display: block; width: 100%; height: auto; }
+    /* The label spins at 33⅓ rpm over its own spot. */
+    figure .label {
+      position: absolute;
+      left: 28.093%;
+      top: 35.738%;
+      width: 22.251%;
+      aspect-ratio: 1;
+      height: auto;
+      clip-path: circle(49.5%);
+    }
+    /* Film grain over the whole page */
+    body::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      opacity: .07;
+      mix-blend-mode: overlay;
+      z-index: 2;
+      pointer-events: none;
+    }
+    .meta {
+      margin-top: 18px;
+      font-size: 13px;
+      color: var(--muted);
+      letter-spacing: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    /* Drops the needle on a short sample */
+    .listen {
+      display: inline-grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      margin-top: 22px;
+      border-radius: 50%;
+      border: 1px solid rgba(242, 240, 237, .22);
+      background: rgba(11, 11, 12, .35);
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color .2s ease, background .2s ease, transform .2s ease;
+    }
+    .listen:hover { border-color: rgba(242, 240, 237, .5); background: rgba(11, 11, 12, .55); }
+    .listen:active { transform: scale(.96); }
+    .listen:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    .listen svg { width: 16px; height: 16px; }
+    .listen .pause, .listen[aria-pressed="true"] .play { display: none; }
+    .listen[aria-pressed="true"] .pause { display: block; }
+
+    @media (prefers-reduced-motion: no-preference) {
+      header > * { animation: rise .8s cubic-bezier(.2, .7, .2, 1) both; }
+      header p { animation-delay: .08s; }
+      header .download { animation-delay: .16s; }
+      header .meta { animation-delay: .24s; }
+      header .listen { animation-delay: .32s; }
+      figure, #bars { animation: fade 1.4s ease .1s both; }
+      figure .label { animation: spin 1.8s linear infinite; }
+      @keyframes fade { from { opacity: 0; } }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bars" aria-hidden="true"></canvas>
+
+  <header>
+    <h1>Turntable</h1>
+    <p>Your Apple Music, on a record player.</p>
+    <!-- TODO: point to the signed .dmg once Apple Developer signing is ready -->
+    <a class="download" href="#" download>
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10M5.5 8.5 10 13l4.5-4.5M4 17h12"/></svg>
+      Download for macOS
+    </a>
+    <p class="meta">macOS 15+ · Apple silicon · Version 0.1.0 · 17 MB · Free</p>
+    <button class="listen" type="button" aria-pressed="false" aria-label="Play a sample">
+      <svg class="play" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.5 2.8v10.4c0 .5.6.8 1 .5l8-5.2c.4-.2.4-.8 0-1L5.5 2.3c-.4-.3-1 0-1 .5Z"/></svg>
+      <svg class="pause" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3.5" y="2.5" width="3" height="11" rx="1"/><rect x="9.5" y="2.5" width="3" height="11" rx="1"/></svg>
+    </button>
+    <audio id="sample" src="assets/sample.mp3" preload="none"></audio>
+  </header>
+
+  <figure>
+    <img src="assets/deck.webp" width="2328" height="1816"
+      alt="The Turntable app: a 3D record player seen from above, playing a record.">
+    <img class="label" src="assets/deck-label.png" width="518" height="518" alt="">
+  </figure>
+
+  <script>
+    // The sample: a needle drop, then the music over a soft crackle. Sound only when asked for.
+    (() => {
+      const button = document.querySelector('.listen');
+      const music = document.getElementById('sample');
+      let audio, crackle;
+
+      function noiseBuffer(ctx, seconds, make) {
+        const buffer = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = make(i, data.length);
+        return buffer;
+      }
+
+      function startCrackle() {
+        audio ??= new AudioContext();
+        const now = audio.currentTime;
+        // The needle landing: a short, low thump.
+        const drop = audio.createBufferSource();
+        drop.buffer = noiseBuffer(audio, 0.12, (i, n) => (Math.random() * 2 - 1) * Math.pow(1 - i / n, 6));
+        const dropTone = audio.createBiquadFilter();
+        dropTone.type = 'lowpass';
+        dropTone.frequency.value = 500;
+        const dropGain = audio.createGain();
+        dropGain.gain.value = 0.5;
+        drop.connect(dropTone).connect(dropGain).connect(audio.destination);
+        drop.start(now);
+        // Surface noise: faint hiss with sparse pops, looped.
+        const source = audio.createBufferSource();
+        source.buffer = noiseBuffer(audio, 4, () =>
+          (Math.random() * 2 - 1) * 0.04 + (Math.random() < 0.0004 ? (Math.random() * 2 - 1) * 0.9 : 0));
+        source.loop = true;
+        const tone = audio.createBiquadFilter();
+        tone.type = 'bandpass';
+        tone.frequency.value = 2200;
+        tone.Q.value = 0.6;
+        const gain = audio.createGain();
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(0.18, now + 0.3);
+        source.connect(tone).connect(gain).connect(audio.destination);
+        source.start(now + 0.1);
+        crackle = { source, gain };
+        if (!window.turntableAnalyser) {
+          const analyser = audio.createAnalyser();
+          analyser.fftSize = 2048;
+          analyser.smoothingTimeConstant = 0.75;
+          audio.createMediaElementSource(music).connect(analyser).connect(audio.destination);
+          window.turntableAnalyser = analyser;
+        }
+      }
+
+      function stopCrackle() {
+        if (!crackle) return;
+        const now = audio.currentTime;
+        crackle.gain.gain.cancelScheduledValues(now);
+        crackle.gain.gain.setValueAtTime(crackle.gain.gain.value, now);
+        crackle.gain.gain.linearRampToValueAtTime(0, now + 0.3);
+        crackle.source.stop(now + 0.35);
+        crackle = null;
+      }
+
+      let cue;
+      function play() {
+        button.setAttribute('aria-pressed', 'true');
+        button.setAttribute('aria-label', 'Pause the sample');
+        startCrackle();
+        cue = setTimeout(() => music.play(), 450);
+      }
+      function pause() {
+        clearTimeout(cue);
+        button.setAttribute('aria-pressed', 'false');
+        button.setAttribute('aria-label', 'Play a sample');
+        music.pause();
+        stopCrackle();
+      }
+      button.addEventListener('click', () =>
+        button.getAttribute('aria-pressed') === 'true' ? pause() : play());
+      music.addEventListener('ended', () => { music.currentTime = 0; pause(); });
+    })();
+
+
+    // The bars: brushed-metal columns with liquid light running down them. Each one rises with its own band of
+    // the music while the sample plays, and drifts slowly when it doesn't.
+    (() => {
+      const canvas = document.getElementById('bars');
+      const gl = canvas.getContext('webgl', { antialias: false, premultipliedAlpha: false });
+      if (!gl) return;
+      const COUNT = 9;
+
+      const vertex = `
+        attribute vec2 position;
+        void main() { gl_Position = vec4(position, 0.0, 1.0); }`;
+      const fragment = `
+        precision highp float;
+        uniform vec2 resolution;
+        uniform float time;
+        uniform float levels[${COUNT}];
+        uniform float energy;
+
+        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float noise(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+        }
+        float levelOf(float index) {
+          float level = 0.0;
+          for (int k = 0; k < ${COUNT}; k++) if (float(k) == index) level = levels[k];
+          return level;
+        }
+
+        void main() {
+          vec2 uv = gl_FragCoord.xy / resolution;
+          float column = uv.x * float(${COUNT});
+          float index = floor(column);
+          float across = fract(column);
+          float level = levelOf(index);
+
+          // Each bar is a rounded column: its surface tilts away towards both edges.
+          float side = across * 2.0 - 1.0;
+          float bulge = sqrt(max(0.0, 1.0 - side * side));
+
+          // Liquid light: bands that flow down the bar and wobble, bent near the edges.
+          float flow = time * (0.12 + 0.05 * hash(vec2(index, 1.0))) * (1.0 + 2.5 * energy);
+          float wobble = noise(vec2(index * 4.7, uv.y * 2.2 + flow * 3.0)) * 2.0 - 1.0;
+          wobble += 0.5 * (noise(vec2(index * 9.1 + 3.0, uv.y * 5.0 - flow * 4.0)) * 2.0 - 1.0);
+          float bands = uv.y * 1.8 + flow + wobble * (0.35 + 0.9 * level) + side * side * side * 0.9;
+          float sheen = pow(0.5 + 0.5 * sin(bands * 6.2832), 4.0);
+          float streak = smoothstep(0.92, 1.0, 0.5 + 0.5 * sin(bands * 6.2832 * 2.3 + 1.3)) * 0.35;
+
+          // The music lifts each bar from the bottom, a soft glow up to its level.
+          float rise = smoothstep(level * 0.95 + 0.03, level * 0.95 - 0.25, uv.y) * level;
+
+          vec3 graphite = vec3(0.045, 0.045, 0.05);
+          vec3 warm = vec3(1.0, 0.84, 0.68);
+          float light = (sheen * 0.32 + streak) * (0.35 + 0.65 * bulge) * (0.55 + 1.1 * level);
+          light += pow(1.0 - bulge, 3.0) * 0.12;
+          light += rise * 0.22 * bulge;
+          vec3 colour = graphite * (0.6 + 0.4 * bulge) + warm * light;
+
+          // Dark seams between the bars.
+          float seam = smoothstep(0.0, 0.035, across) * smoothstep(1.0, 0.965, across);
+          colour *= mix(0.15, 1.0, seam);
+
+          // Quiet behind the title, and a soft fall-off at the sides.
+          colour *= mix(1.0, 0.18, smoothstep(0.3, 0.9, uv.y));
+          colour *= 1.0 - 0.55 * pow(abs(uv.x - 0.5) * 2.0, 2.5);
+          gl_FragColor = vec4(colour, 1.0);
+        }`;
+
+      function compile(type, source) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(shader));
+        return shader;
+      }
+      const program = gl.createProgram();
+      gl.attachShader(program, compile(gl.VERTEX_SHADER, vertex));
+      gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fragment));
+      gl.linkProgram(program);
+      gl.useProgram(program);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const position = gl.getAttribLocation(program, 'position');
+      gl.enableVertexAttribArray(position);
+      gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+      const at = name => gl.getUniformLocation(program, name);
+      const uniforms = { resolution: at('resolution'), time: at('time'), levels: at('levels'), energy: at('energy') };
+
+      function resize() {
+        const scale = Math.min(devicePixelRatio || 1, 1.5);
+        canvas.width = Math.round(canvas.clientWidth * scale);
+        canvas.height = Math.round(canvas.clientHeight * scale);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+      }
+      resize();
+      addEventListener('resize', resize);
+
+      // Bands spaced evenly in pitch, from bass on the left to treble on the right.
+      const levels = new Float32Array(COUNT);
+      let spectrum, energy = 0;
+      function listen() {
+        const analyser = window.turntableAnalyser;
+        const playing = analyser && document.querySelector('.listen').getAttribute('aria-pressed') === 'true';
+        let total = 0;
+        if (playing) {
+          spectrum ??= new Uint8Array(analyser.frequencyBinCount);
+          analyser.getByteFrequencyData(spectrum);
+          const hzPerBin = analyser.context.sampleRate / analyser.fftSize;
+          for (let i = 0; i < COUNT; i++) {
+            const low = 50 * Math.pow(10000 / 50, i / COUNT), high = 50 * Math.pow(10000 / 50, (i + 1) / COUNT);
+            let sum = 0, n = 0;
+            for (let b = Math.floor(low / hzPerBin); b <= Math.ceil(high / hzPerBin); b++) { sum += spectrum[b]; n++; }
+            const target = Math.pow(sum / n / 255, 1.6);
+            levels[i] = target > levels[i] ? levels[i] + (target - levels[i]) * 0.5 : levels[i] * 0.94;
+            total += levels[i];
+          }
+        } else {
+          for (let i = 0; i < COUNT; i++) levels[i] *= 0.94;
+        }
+        energy += (total / COUNT - energy) * 0.05;
+      }
+
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const start = performance.now();
+      function frame(now) {
+        listen();
+        gl.uniform2f(uniforms.resolution, canvas.width, canvas.height);
+        gl.uniform1f(uniforms.time, still ? 8 : (now - start) / 1000);
+        gl.uniform1fv(uniforms.levels, levels);
+        gl.uniform1f(uniforms.energy, energy);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>

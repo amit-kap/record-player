@@ -301,6 +301,8 @@ enum TurntableSnapshot {
         if value(after: "--floor", in: CommandLine.arguments) == "stone" {
             try await scene.useStoneFloor(texture: stoneTexture(pixels: 4096))
         }
+        let transparent = value(after: "--floor", in: CommandLine.arguments) == "none"
+        if transparent { scene.removeFloor() }
 
         if let swing {
             // Carry the arm to the requested swing and let go.
@@ -348,6 +350,9 @@ enum TurntableSnapshot {
         // 4x multisampling runs out of memory past about 5600 px a side, so big stills render without it and
         // are scaled down afterwards instead.
         renderer.cameraSettings.antialiasing = width * height > 5600 * 5600 ? .none : .multisample4X
+        if transparent {
+            renderer.cameraSettings.colorBackground = .color(CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 0))
+        }
 
         guard let device = MTLCreateSystemDefaultDevice() else { throw CocoaError(.featureUnsupported) }
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
@@ -386,7 +391,9 @@ enum TurntableSnapshot {
                 width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
                 bytesPerRow: width * 4,
                 space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+                bitmapInfo: CGBitmapInfo(
+                    rawValue: (transparent ? CGImageAlphaInfo.premultipliedLast : .noneSkipLast).rawValue
+                ),
                 provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent
             ),
             let canvas = CGContext(
@@ -419,7 +426,8 @@ func stoneTexture(pixels: Int) -> CGImage {
     )!
     canvas.setFillColor(gray: 0.5, alpha: 1)
     canvas.fill(rect)
-    var random = SystemRandomNumberGenerator()
+    // Seeded, so every still gets the same slab and crops from different renders line up.
+    var random = SeededRandom(seed: 7)
     /// A layer of `cells` x `cells` random greys, stretched over the slab.
     func layer(cells: Int, alpha: CGFloat, smooth: Bool) {
         let bytes = (0..<cells * cells).map { _ in UInt8.random(in: 0...255, using: &random) }
@@ -442,5 +450,16 @@ func stoneTexture(pixels: Int) -> CGImage {
     canvas.setFillColor(gray: 0, alpha: 1)
     canvas.fill(rect)
     return canvas.makeImage()!
+}
+/// SplitMix64: a small random generator that gives the same numbers for the same seed.
+struct SeededRandom: RandomNumberGenerator {
+    var seed: UInt64
+    mutating func next() -> UInt64 {
+        seed &+= 0x9E37_79B9_7F4A_7C15
+        var z = seed
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
 }
 #endif
