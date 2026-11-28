@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="Turntable icon, a flat record and tonearm on warm white">
+<defs>
+<path id="c-sq" d="M924 512 L923.9 615.2 L923.7 648.2 L923.3 672.1 L922.7 691.5 L922 708.2 L921.1 722.9 L920 736.1 L918.8 748.1 L917.4 759.2 L915.8 769.6 L914.1 779.2 L912.2 788.2 L910.1 796.8 L907.8 804.8 L905.4 812.4 L902.8 819.6 L900 826.5 L897 833 L893.9 839.2 L890.5 845.1 L887 850.7 L883.2 856.1 L879.2 861.2 L875.1 866 L870.7 870.7 L866 875.1 L861.2 879.2 L856.1 883.2 L850.7 887 L845.1 890.5 L839.2 893.9 L833 897 L826.5 900 L819.6 902.8 L812.4 905.4 L804.8 907.8 L796.8 910.1 L788.2 912.2 L779.2 914.1 L769.6 915.8 L759.2 917.4 L748.1 918.8 L736.1 920 L722.9 921.1 L708.2 922 L691.5 922.7 L672.1 923.3 L648.2 923.7 L615.2 923.9 L512 924 L408.8 923.9 L375.8 923.7 L351.9 923.3 L332.5 922.7 L315.8 922 L301.1 921.1 L287.9 920 L275.9 918.8 L264.8 917.4 L254.4 915.8 L244.8 914.1 L235.8 912.2 L227.2 910.1 L219.2 907.8 L211.6 905.4 L204.4 902.8 L197.5 900 L191 897 L184.8 893.9 L178.9 890.5 L173.3 887 L167.9 883.2 L162.8 879.2 L158 875.1 L153.3 870.7 L148.9 866 L144.8 861.2 L140.8 856.1 L137 850.7 L133.5 845.1 L130.1 839.2 L127 833 L124 826.5 L121.2 819.6 L118.6 812.4 L116.2 804.8 L113.9 796.8 L111.8 788.2 L109.9 779.2 L108.2 769.6 L106.6 759.2 L105.2 748.1 L104 736.1 L102.9 722.9 L102 708.2 L101.3 691.5 L100.7 672.1 L100.3 648.2 L100.1 615.2 L100 512 L100.1 408.8 L100.3 375.8 L100.7 351.9 L101.3 332.5 L102 315.8 L102.9 301.1 L104 287.9 L105.2 275.9 L106.6 264.8 L108.2 254.4 L109.9 244.8 L111.8 235.8 L113.9 227.2 L116.2 219.2 L118.6 211.6 L121.2 204.4 L124 197.5 L127 191 L130.1 184.8 L133.5 178.9 L137 173.3 L140.8 167.9 L144.8 162.8 L148.9 158 L153.3 153.3 L158 148.9 L162.8 144.8 L167.9 140.8 L173.3 137 L178.9 133.5 L184.8 130.1 L191 127 L197.5 124 L204.4 121.2 L211.6 118.6 L219.2 116.2 L227.2 113.9 L235.8 111.8 L244.8 109.9 L254.4 108.2 L264.8 106.6 L275.9 105.2 L287.9 104 L301.1 102.9 L315.8 102 L332.5 101.3 L351.9 100.7 L375.8 100.3 L408.8 100.1 L512 100 L615.2 100.1 L648.2 100.3 L672.1 100.7 L691.5 101.3 L708.2 102 L722.9 102.9 L736.1 104 L748.1 105.2 L759.2 106.6 L769.6 108.2 L779.2 109.9 L788.2 111.8 L796.8 113.9 L804.8 116.2 L812.4 118.6 L819.6 121.2 L826.5 124 L833 127 L839.2 130.1 L845.1 133.5 L850.7 137 L856.1 140.8 L861.2 144.8 L866 148.9 L870.7 153.3 L875.1 158 L879.2 162.8 L883.2 167.9 L887 173.3 L890.5 178.9 L893.9 184.8 L897 191 L900 197.5 L902.8 204.4 L905.4 211.6 L907.8 219.2 L910.1 227.2 L912.2 235.8 L914.1 244.8 L915.8 254.4 L917.4 264.8 L918.8 275.9 L920 287.9 L921.1 301.1 L922 315.8 L922.7 332.5 L923.3 351.9 L923.7 375.8 L923.9 408.8Z"></path>
+<clipPath id="c-shape"><use href="#c-sq"></use></clipPath>
+<clipPath id="c-record"><circle cx="444" cy="572" r="296"></circle></clipPath>
+<filter id="c-blur3" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feGaussianBlur stdDeviation="3"></feGaussianBlur></filter>
+<filter id="c-blur16" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feGaussianBlur stdDeviation="16"></feGaussianBlur></filter>
+<linearGradient id="c-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8f6f3"></stop><stop offset="1" stop-color="#e6e3de"></stop></linearGradient>
+<linearGradient id="c-rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="1"></stop><stop offset=".3" stop-color="#fff" stop-opacity="0"></stop><stop offset=".8" stop-color="#000" stop-opacity="0"></stop><stop offset="1" stop-color="#000" stop-opacity=".1"></stop></linearGradient>
+</defs>
+<g id="icon-shadow">
+<use href="#c-sq" fill="#000" opacity=".22" transform="translate(0 14)" filter="url(#c-blur16)"></use>
+<use href="#c-sq" fill="#000" opacity=".16" transform="translate(0 3)" filter="url(#c-blur3)"></use>
+</g>
+<g id="body" clip-path="url(#c-shape)">
+<rect id="background" x="100" y="100" width="824" height="824" fill="url(#c-body)"></rect>
+<g id="record">
+<circle id="vinyl" cx="444" cy="572" r="296" fill="#161514"></circle>
+<g id="grooves" fill="none" stroke="#2f2d2a" stroke-width="4">
+<circle cx="444" cy="572" r="248"></circle>
+<circle cx="444" cy="572" r="198"></circle>
+</g>
+<circle id="label" cx="444" cy="572" r="100" fill="#e3625b"></circle>
+<circle id="spindle" cx="444" cy="572" r="12" fill="#f2f0ed"></circle>
+</g>
+<g id="tonearm">
+<g id="arm-gap" clip-path="url(#c-record)" fill="#efece8">
+<g transform="translate(784 268) rotate(106.3)"><rect x="0" y="-21" width="392" height="42" rx="21"></rect></g>
+<g transform="translate(674 644) rotate(131.3)"><rect x="-10" y="-32" width="100" height="64" rx="20"></rect></g>
+</g>
+<g id="arm" fill="#161514">
+<g id="counterweight" transform="translate(784 268) rotate(-73.7)">
+<rect x="0" y="-8" width="60" height="16"></rect>
+<rect x="52" y="-30" width="60" height="60" rx="14"></rect>
+</g>
+<g id="arm-tube" transform="translate(784 268) rotate(106.3)"><rect x="0" y="-11" width="392" height="22" rx="11"></rect></g>
+<g id="headshell" transform="translate(674 644) rotate(131.3)"><rect x="0" y="-22" width="80" height="44" rx="10"></rect></g>
+<circle id="pivot" cx="784" cy="268" r="44"></circle>
+</g>
+<circle id="pivot-dot" cx="784" cy="268" r="14" fill="#e3625b"></circle>
+</g>
+<use id="edge-bevel" href="#c-sq" fill="none" stroke="url(#c-rim)" stroke-width="4"></use>
+</g>
+</svg>
