@@ -23,6 +23,12 @@ if [ -d RecordPlayer/Resources ]; then
   find RecordPlayer/Resources -maxdepth 1 -type f -exec cp {} "$APP/Contents/Resources/" \;
 fi
 
+# The app icon, from the same PNGs the Xcode asset catalog uses.
+ICONSET=$OUT/AppIcon.iconset
+rm -rf "$ICONSET" && mkdir -p "$ICONSET" "$APP/Contents/Resources"
+cp RecordPlayer/Assets.xcassets/AppIcon.appiconset/icon_*.png "$ICONSET/"
+iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+
 # Debug builds carry the test record, so the turntable plays music before Apple Music is wired in.
 if ls ref/royality-free-music/*.mp3 >/dev/null 2>&1; then
   mkdir -p "$APP/Contents/Resources/TestRecord"
@@ -34,6 +40,7 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleExecutable</key><string>RecordPlayer</string>
+<key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundleIdentifier</key><string>com.amitka.recordplayer.dev</string>
 <key>CFBundleName</key><string>RecordPlayer</string>
 <key>CFBundlePackageType</key><string>APPL</string>
