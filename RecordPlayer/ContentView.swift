@@ -2,8 +2,6 @@ import SwiftUI
 
 struct ContentView: View {
     @State private var turntable = Launch.setup.model
-    /// The records that can be loaded. Apple Music's arrive after launch.
-    @State private var records = Launch.setup.records
     @State private var mediaKeys = MediaKeys()
     @State private var cameraView: TurntableCameraView = .top
     @State private var adjustedPoses: [TurntableCameraView: CameraPose] = [:]
@@ -13,7 +11,7 @@ struct ContentView: View {
     @State private var isPlaybackShown = ContentView.hudFlag
         ?? UserDefaults.standard.object(forKey: ContentView.playbackKey) as? Bool ?? true
     @State private var isViewsShown = ContentView.hudFlag
-        ?? UserDefaults.standard.object(forKey: ContentView.viewsKey) as? Bool ?? true
+        ?? UserDefaults.standard.object(forKey: ContentView.viewsKey) as? Bool ?? false
     @State private var pointer = PointerActivity()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -26,7 +24,7 @@ struct ContentView: View {
             .frame(minWidth: HUDLayout.minimumSize.width, minHeight: HUDLayout.minimumSize.height)
             .overlay(alignment: .trailing) {
                 if isPlaybackShown {
-                    HUDDetailPanel(model: turntable, records: records, choose: load, hide: togglePlayback)
+                    HUDDetailPanel(model: turntable, source: Launch.setup.source, choose: load, hide: togglePlayback)
                         .padding(HUDLayout.inset)
                         // Up into the title bar's space: the panel runs the window's full height.
                         .ignoresSafeArea()
@@ -64,6 +62,18 @@ struct ContentView: View {
                         .transition(.opacity)
                 }
             }
+            .overlay(alignment: .top) {
+                // Centred over the deck, clear of the playback panel.
+                if let toast {
+                    HUDToast(toast: toast, act: { turntable.retry() }, dismiss: { turntable.dismissProblem() })
+                        .padding(.top, HUDLayout.inset)
+                        .padding(.horizontal, HUDLayout.inset)
+                        .padding(.trailing, isPlaybackShown ? HUDLayout.rightRoom - HUDLayout.inset : 0)
+                        .ignoresSafeArea()
+                        .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+                }
+            }
+            .animation(reduceMotion ? .easeOut(duration: 0.15) : Self.hudMotion, value: toast)
             .onContinuousHover { _ in pointer.moved() }
             .onAppear { pointer.moved() }
             .overlay(alignment: .topTrailing) {
@@ -96,6 +106,45 @@ struct ContentView: View {
             .task {
                 if CommandLine.arguments.contains("--adjust") { isAdjustingCamera = true }
                 if CommandLine.arguments.contains("--musickit-test") { MusicKitTestWindow.show() }
+                // `--picker-window` shows the picker in a window of its own, for screenshots of a covered app.
+                if CommandLine.arguments.contains("--picker-window"), let source = Launch.setup.source {
+                    let window = NSWindow(
+                        contentRect: NSRect(x: 80, y: 80, width: 380, height: 640), styleMask: [.titled],
+                        backing: .buffered, defer: false
+                    )
+                    window.title = "Record picker"
+                    window.appearance = NSAppearance(named: .darkAqua)
+                    window.contentView = NSHostingView(rootView: RecordPicker(model: turntable, source: source) { _ in })
+                    window.orderFront(nil)
+                    window.isReleasedWhenClosed = false
+                }
+                // `--pick <title>` loads the first library record with that title and plays it, without saving it.
+                if let flag = CommandLine.arguments.firstIndex(of: "--pick"), CommandLine.arguments.count > flag + 1,
+                   let source = Launch.setup.source {
+                    let title = CommandLine.arguments[flag + 1]
+                    do {
+                        // A library match first, else the first Apple Music album a search finds.
+                        let found = try await source.library().first(where: { $0.title.localizedStandardContains(title) })
+                        let searched = found == nil ? try await source.search(title).first { $0.kind == .album } : nil
+                        guard let choice = found ?? searched
+                        else { FileHandle.standardError.write(Data("pick: no \(title)\n".utf8)); return }
+                        let record = try await source.record(for: choice)
+                        FileHandle.standardError.write(Data("pick: \(record.title), \(record.tracks.count) tracks\n".utf8))
+                        turntable.load(record)
+                        try? await Task.sleep(for: .seconds(3))
+                        // `--track N` starts from track N (from 1).
+                        if let at = CommandLine.arguments.firstIndex(of: "--track"), CommandLine.arguments.count > at + 1,
+                           let number = Int(CommandLine.arguments[at + 1]) {
+                            turntable.play(track: number - 1)
+                        } else {
+                            turntable.togglePlay()
+                        }
+                        try? await Task.sleep(for: .seconds(20))
+                        FileHandle.standardError.write(Data("pick: playing \(turntable.isPlaying), time \(Int(turntable.elapsedSeconds)) s, problem \(turntable.problem?.message ?? "none")\n".utf8))
+                    } catch {
+                        FileHandle.standardError.write(Data("pick: failed \(error)\n".utf8))
+                    }
+                }
                 // `--autoplay` presses start after launch, for checking the playing state on screen.
                 if CommandLine.arguments.contains("--autoplay") {
                     try? await Task.sleep(for: .seconds(1.5))
@@ -113,11 +162,18 @@ struct ContentView: View {
         #endif
     }
 
-    /// Asks for Apple Music access on first run, lists the library's albums, and puts the last record back.
+    /// The alert to show: why the deck stopped instead of playing.
+    private var toast: Toast? {
+        turntable.problem.map { Toast(message: $0.message, actionTitle: "Try again") }
+    }
+
+    /// Asks for Apple Music access on first run and puts the last record back. A first launch starts empty, with
+    /// Load record lit.
     private func loadAppleMusic() async {
         guard let appleMusic = Launch.setup.appleMusic else { return }
-        records = await appleMusic.libraryRecords()
-        if turntable.record == nil, let last = LastRecord.initial(from: records) { turntable.place(last) }
+        guard case .record(let id) = LastRecord.saved, let last = await appleMusic.record(id: id),
+              turntable.record == nil else { return }
+        turntable.place(last)
     }
 
     /// Loading a record by hand is the user's choice, so it is saved.
@@ -184,20 +240,21 @@ struct ContentView: View {
 /// `dev-build.sh` app, which MusicKit refuses).
 @MainActor
 private enum Launch {
-    static let setup: (model: TurntableModel, records: [Record], appleMusic: AppleMusicPlayback?) = {
+    static let setup: (model: TurntableModel, source: RecordSource?, appleMusic: AppleMusicPlayback?) = {
         #if DEBUG
         let arguments = CommandLine.arguments
         // A snapshot renders its own scene; the app never plays for it.
-        if arguments.contains("--snapshot") { return (TurntableModel(), [], nil) }
+        if arguments.contains("--snapshot") { return (TurntableModel(), nil, nil) }
         if arguments.contains("--test-records") || arguments.contains("--record") {
-            guard let library = LocalPlayback.testLibrary() else { return (TurntableModel(), [], nil) }
+            guard let library = LocalPlayback.testLibrary() else { return (TurntableModel(), nil, nil) }
             library.playback.isMuted = arguments.contains("--mute")
             let first = LastRecord.initial(from: library.records, preferred: library.preferred)
             library.playback.load(first)
-            return (TurntableModel(playback: library.playback, record: first), library.records, nil)
+            let source = FixedRecordSource(records: library.records)
+            return (TurntableModel(playback: library.playback, record: first), source, nil)
         }
         #endif
         let appleMusic = AppleMusicPlayback()
-        return (TurntableModel(playback: appleMusic), [], appleMusic)
+        return (TurntableModel(playback: appleMusic), appleMusic, appleMusic)
     }()
 }

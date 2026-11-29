@@ -5,7 +5,7 @@ import SwiftUI
 import TurntableCore
 
 /// The turntable scene in a Metal view the app paces itself. RealityKit's own view redraws at the display's full
-/// rate for as long as it is open; this one draws `DeckRenderer.frameRate` frames a second while something moves,
+/// rate for as long as it is open; this one draws 60 frames a second while something moves fast, 30 while the record only spins,
 /// and none while nothing does or the window cannot be seen.
 struct DeckRenderView: NSViewRepresentable {
     let model: TurntableModel
@@ -38,8 +38,20 @@ struct DeckRenderView: NSViewRepresentable {
 /// Draws the scene: RealityKit renders the picture, the depth of field goes on top, and the result is shown.
 @MainActor
 final class DeckRenderer: NSObject, MTKViewDelegate {
-    /// Frames a second while something moves.
-    static let frameRate = 60
+    /// Frames a second while something moves fast: the arm dragged, the camera gliding, a record changing.
+    static let frameRate: Int = {
+        #if DEBUG
+        // `--fps N` (debug) changes the frame rate, for measuring its cost.
+        if let flag = CommandLine.arguments.firstIndex(of: "--fps"), CommandLine.arguments.count > flag + 1,
+           let value = Int(CommandLine.arguments[flag + 1]) { return value }
+        #endif
+        return 60
+    }()
+    /// Frames a second while the record only spins. It turns slowly enough that the eye can't tell, and the
+    /// deck costs about a third less to draw.
+    static let spinningFrameRate = 30
+    /// Calm frames in a row before drawing slows down, so a pause in a drag doesn't flicker between rates.
+    private static let calmBeforeSlowing = 10
     /// Frames drawn after the last movement before drawing stops, so shadows and new textures have settled.
     private static let settleFrames = 20
     /// How often the scene moves on while the window cannot be seen, in seconds. Music keeps playing then, and
@@ -60,6 +72,7 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
     private var picture: (any MTLTexture)?
     private var lastFrame = CACurrentMediaTime()
     private var restFrames = 0
+    private var calmFrames = 0
     private var unseenTimer: Timer?
     /// The view, poses and size asked for last. They can arrive while the scene is still being built.
     private var wanted: (view: TurntableCameraView, poses: [TurntableCameraView: CameraPose], size: CGSize)?
@@ -149,6 +162,8 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
     /// Starts drawing again. With the window out of sight the scene only moves on, a few times a second.
     private func wake() {
         restFrames = 0
+        calmFrames = 0
+        view?.preferredFramesPerSecond = Self.frameRate
         guard let view, scene != nil else { return }
         wasSeen = isSeen
         if wasSeen {
@@ -234,6 +249,10 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
         }
         commands.present(drawable)
         commands.commit()
+
+        calmFrames = scene.isOnlySpinning(for: model) ? calmFrames + 1 : 0
+        let rate = calmFrames >= Self.calmBeforeSlowing ? min(Self.spinningFrameRate, Self.frameRate) : Self.frameRate
+        if view.preferredFramesPerSecond != rate { view.preferredFramesPerSecond = rate }
 
         if scene.isAtRest(for: model) {
             restFrames += 1

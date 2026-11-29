@@ -254,6 +254,18 @@ final class TurntableScene {
         }
     }
 
+    /// Whether the only thing moving is the record turning at full speed, with the needle riding it. Nothing then
+    /// moves fast, so the deck can be drawn less often.
+    func isOnlySpinning(for model: TurntableModel) -> Bool {
+        guard !model.isDragging, model.change == nil, model.pressedControl == nil else { return false }
+        guard abs(platter.speed - PlatterMotion.fullSpeed) < 0.001 * PlatterMotion.fullSpeed else { return false }
+        guard viewChange == nil, labelFade == nil, labelLoads.isEmpty, vinylBuild == nil else { return false }
+        let liftTarget: Float = model.isNeedleDown ? 0 : 1
+        guard abs(model.targetSwing - currentSwing) < 0.002, abs(liftTarget - lift) < 0.002,
+              abs(pose.blur - blur) < 0.002 else { return false }
+        return buttons.keys.allSatisfy { (buttonTravel[$0] ?? 0) < 0.01 }
+    }
+
     // MARK: Record change
 
     /// Runs a record change: builds the grooves of the coming record, tells the model when the arm is home and the
@@ -486,6 +498,10 @@ final class TurntableScene {
     /// The table mirrors the deck. The renderer cannot reflect objects, so a copy of the body stands upside down
     /// under the table. Only the plinth's sides and feet are ever seen in it, so the copy does not move.
     private func buildReflection() {
+        #if DEBUG
+        // `--no-mirror` (debug) leaves the reflected copy out, for measuring its cost.
+        if CommandLine.arguments.contains("--no-mirror") { return }
+        #endif
         let copy = deck.clone(recursive: true)
         let mirror = Entity()
         mirror.scale = [1, -1, 1]
@@ -647,7 +663,12 @@ final class TurntableScene {
         let toDeck = simd_normalize(target - theme.key.position)
         let across = simd_normalize(simd_cross(toDeck, [0, 1, 0]))
         let up = simd_cross(across, toDeck)
-        let count = max(1, theme.keySamples)
+        var count = max(1, theme.keySamples)
+        #if DEBUG
+        // `--key-samples N` (debug) changes how many shadowed spots make the key, for measuring their cost.
+        if let flag = CommandLine.arguments.firstIndex(of: "--key-samples"), CommandLine.arguments.count > flag + 1,
+           let value = Int(CommandLine.arguments[flag + 1]) { count = max(1, value) }
+        #endif
         for i in 0..<count {
             var offset = SIMD3<Float>.zero
             if i > 0 {

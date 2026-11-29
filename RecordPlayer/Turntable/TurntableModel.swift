@@ -35,6 +35,12 @@ final class TurntableModel {
     /// Whole seconds into the current track.
     private(set) var elapsedSeconds = 0
 
+    /// The needle is down and the sound is still loading.
+    private(set) var isLoadingSound = false
+
+    /// Why the last start was refused. The arm has gone home; it clears on the next start or record.
+    private(set) var problem: RecordSourceProblem?
+
     /// Where each track starts, as 0...1 between the first and last groove.
     var trackStarts: [Float] { layout.trackStarts }
     /// Where the tracks of the record that is coming start, while a change runs.
@@ -63,6 +69,7 @@ final class TurntableModel {
         self.layout = RecordLayout(durations: first?.tracks.map(\.duration) ?? [])
         self.targetSwing = spec.geometry.restSwing
         playback?.onRecordEnded = { [weak self] in self?.recordEnded() }
+        playback?.onPlaybackFailed = { [weak self] problem in self?.playbackFailed(problem) }
     }
 
     /// The platter turns while the motor runs under the needle, and as soon as the arm is carried over the record.
@@ -129,6 +136,7 @@ final class TurntableModel {
     }
 
     private func lowerNeedle() {
+        problem = nil
         isNeedleDown = true
         isMotorOn = true
         let start = layout.position(forProgress: geometry.progress(swing: targetSwing))
@@ -162,6 +170,7 @@ final class TurntableModel {
         guard !isDragging, isReady else { return }
         if isNeedleDown {
             isMotorOn.toggle()
+            if isMotorOn { problem = nil }
         } else {
             play(track: 0)
         }
@@ -183,6 +192,7 @@ final class TurntableModel {
     /// Moves the needle to the start of a track and plays it, from rest too.
     func play(track: Int) {
         guard !isDragging, isReady, (0..<layout.trackCount).contains(track) else { return }
+        problem = nil
         let start = RecordLayout.Position(track: track, time: 0)
         targetSwing = geometry.swing(forProgress: layout.progress(track: track, time: 0))
         isNeedleDown = true
@@ -200,6 +210,7 @@ final class TurntableModel {
         guard change == nil, !isDragging, record?.id != self.record?.id else { return }
         playback?.pause()
         returnArm()
+        problem = nil
         incoming = (record, RecordLayout(durations: record?.tracks.map(\.duration) ?? []))
         change = RecordChange(hasOutgoing: self.record != nil, hasIncoming: record != nil)
     }
@@ -209,6 +220,7 @@ final class TurntableModel {
     func place(_ record: Record) {
         guard self.record == nil, change == nil, !isDragging, !isNeedleDown else { return }
         self.record = record
+        problem = nil
         layout = RecordLayout(durations: record.tracks.map(\.duration))
         currentTrack = 0
         elapsedSeconds = 0
@@ -233,6 +245,24 @@ final class TurntableModel {
             playback?.load(incoming.record)
         }
         if events.contains(.finished) { self.incoming = nil }
+    }
+
+    /// The sound was refused: the deck stops, rather than spinning in silence, and says why.
+    private func playbackFailed(_ problem: RecordSourceProblem) {
+        guard !isDragging else { return }
+        returnArm()
+        self.problem = problem
+    }
+
+    /// Puts the refusal away without trying again.
+    func dismissProblem() {
+        problem = nil
+    }
+
+    /// Plays again from the track the refusal stopped on.
+    func retry() {
+        guard problem != nil else { return }
+        play(track: currentTrack)
     }
 
     private func recordEnded() {
@@ -267,7 +297,11 @@ final class TurntableModel {
             let position = RecordLayout.Position(track: playback.trackIndex, time: playback.time)
             targetSwing = geometry.swing(forProgress: layout.progress(track: position.track, time: position.time))
             showPosition(position)
-        } else if playback.isPlaying {
+        }
+        // Loading lasts from the press until the sound begins, the arm's swing to the record included.
+        let loading = isNeedleDown && isMotorOn && !isDragging && (pendingStart != nil || playback.isStarting)
+        if isLoadingSound != loading { isLoadingSound = loading }
+        if !shouldSound, playback.isPlaying {
             // A stopped platter keeps its place; a lifted arm starts again from wherever it lands.
             if isNeedleDown, !isDragging, pendingStart == nil {
                 pendingStart = RecordLayout.Position(track: playback.trackIndex, time: playback.time)

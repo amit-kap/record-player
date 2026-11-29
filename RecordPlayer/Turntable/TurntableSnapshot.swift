@@ -184,6 +184,20 @@ enum TurntableSnapshot {
             await run(0.5, "after the quick change")
             check(scene.shownArtworkID == model.nowPlayingArtwork?.id, "the stale cover did not win")
         }
+        // A refused start stops the deck and says why; Retry plays once the refusal is gone.
+        playback.refusal = .failed("Refused for the check.")
+        model.play(track: 1)
+        await run(1.5, "refused start")
+        check(model.problem != nil, "a refusal is shown")
+        check(!model.isPlaying && !playback.isPlaying, "a refusal stops the deck")
+        check(model.targetSwing == model.geometry.restSwing, "a refusal sends the arm home")
+        playback.refusal = nil
+        model.retry()
+        await run(2, "retried")
+        check(model.problem == nil, "retry clears the refusal")
+        check(playback.isPlaying && playback.trackIndex == 1, "retry plays the refused track")
+        model.startStop()
+        await run(2, "stopped after retry")
         await recordChangeCheck(model: model, scene: scene, playback: playback, records: library.records)
         print(failures.isEmpty ? "playback check: all assertions passed" : "playback check: FAILED \(failures)")
         if !failures.isEmpty { exit(1) }

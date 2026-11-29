@@ -70,7 +70,7 @@ struct Record: Sendable, Equatable, Identifiable {
 }
 
 /// Plays the tracks of one record. The turntable decides when and from where; this only makes the sound.
-/// Local files implement it now; Apple Music implements it in M1.
+/// Local files and Apple Music implement it.
 @MainActor
 protocol RecordPlayback: AnyObject {
     var record: Record? { get }
@@ -79,8 +79,12 @@ protocol RecordPlayback: AnyObject {
     /// Seconds into the current track.
     var time: Double { get }
     var isPlaying: Bool { get }
+    /// A start was asked for and the sound has not begun yet (a stream loading).
+    var isStarting: Bool { get }
     /// Called once when the last track has played to its end.
     var onRecordEnded: (() -> Void)? { get set }
+    /// Called when a `play` was refused, with the reason. The sound has not started.
+    var onPlaybackFailed: ((RecordSourceProblem) -> Void)? { get set }
 
     /// Plays from `time` seconds into `track`, and carries on through the following tracks.
     func play(track: Int, at time: Double)
