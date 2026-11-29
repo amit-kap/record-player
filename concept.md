@@ -4,9 +4,9 @@ status: develop
 track: personal
 platform: macOS
 interest:
-next: "Amit: try the record change (Load record in the panel) and say if the motion is right; then the Apple Developer membership for M1 and M6"
+next: "Start M1 (developer setup done 2026-11-29); Amit: try the record change and say if the motion is right"
 repo:
-updated: 2026-11-16
+updated: 2026-11-29
 ---
 
 # record-player
@@ -41,5 +41,8 @@ AMIT SAYS (answers on 2026-11-11):
 - 2026-11-15: Amit approved the key-lamp lighting ("Yes, keep it").
 - 2026-11-16: AMIT SAYS: "Record change only". M7 is built before the picker: the record change, the empty platter and restoring the last record, with a short list of test records as the stand-in. M6 and M1 wait for the Apple Developer membership.
 - 2026-11-26: AMIT SAYS: the app ran at over 50% CPU and the laptop got too hot to hold; and "it is imperative for me to keep the look and feel at the most higest qulisy level". RealityKit stays; the app now paces its own drawing (60 frames a second while something moves, none at rest or covered) and the model's static parts are joined. No engine switch. Details in plan.md. Drift: none
+- 2026-11-29: AMIT SAYS: "i see here to versions for this product - the desktop version and a later apple tv app to purchase from the app store - i think the the visual look on a large TV (connected to apple tv) is a real catch here for possible users". The desktop first version stays as planned, personal, with the same 27-day budget. A paid Apple TV app on the App Store is added as a later version. When the desktop version ships, it gets its own research round (R3–R8) as a commercial idea. Until then, no Mac-only code goes into the shared core (player interface, deck description, scene), so the port stays cheap. Open questions for that round: remote-only control (no tonearm drag), frame rate of the full lighting at 4K on Apple TV, and whether people pay for it. Drift: the product now has a planned second, commercial version on Apple TV.
+- 2026-11-29: Amit ordered the Apple Developer Program (US$ 99, Apple's order acknowledgement email). Apple says it is processed within 2 business days. M1 and M6 start once it is active.
+- 2026-11-29: The membership is active: individual, team ID 4QUY29X9NB, renews 2027-11-30. The team is set in the Xcode project.
 
 /

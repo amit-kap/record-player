@@ -49,6 +49,7 @@ A Mac app where you pick an album or playlist from Apple Music, it drops onto a 
 - Needle-drop and crackle sounds.
 - Dragging the record to scrub.
 - A more detailed turntable model.
+- Apple TV app, paid on the App Store (added 2026-11-29). Researched as a commercial idea after the desktop version ships.
 
 ## Acceptance criteria
 1. **Sign-in:** on first run the app asks for Apple Music access; after allowing it, the picker shows library content.

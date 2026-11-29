@@ -49,6 +49,14 @@ Total: 27 working days. Milestones 4 and 5 were added on 2026-11-13, when Amit m
 ## Status
 Current milestone: M7, built without the picker, waiting for Amit's hands-on check (2026-11-16). M5 and M4 are built and also wait for his hands-on check. M6 (the picker) and M1 are not started; both need Apple Music, which is blocked on the Apple Developer membership. M3 was tried by Amit and adjusted (stop returns the arm home).
 
+Developer setup (2026-11-29; done, M1 and M6 are unblocked):
+- Apple Developer Program active: individual, team ID 4QUY29X9NB, renews 2027-11-30.
+- App ID `com.amitka.recordplayer` registered by Amit in the developer portal, with the MusicKit app service on.
+- Team set in the Xcode project (`DEVELOPMENT_TEAM`, Debug and Release). Signing is still ad hoc (`CODE_SIGN_IDENTITY = "-"`); M1 switches it to the team.
+- Amit's Apple Account added in Xcode → Settings → Accounts.
+- `sudo xcodebuild -runFirstLaunch` run by Amit: "Install Succeeded".
+- Not checked yet: an Xcode project build signed with the team.
+
 Heat and CPU (2026-11-26; Amit: the laptop got too hot to hold at over 50% CPU; not committed):
 - Cause: `RealityView` redrew 120 times a second for as long as the app was open, playing or not, and with the window covered.
 - Done: the paced renderer above. Measured with `top` on the debug build: at rest 0% (was about 50%); playing about 27% (was 50 to 70%); playing with the window covered about 1%.
