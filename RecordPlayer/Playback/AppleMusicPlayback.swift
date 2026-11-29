@@ -1,16 +1,16 @@
 import ImageIO
 import MusicKit
+import Network
 import OSLog
 
-/// Plays Apple Music albums as records, through MusicKit's own player. It also loads the library albums the
-/// record list offers, until the real picker comes in M6.
+/// Plays Apple Music albums and playlists as records, through MusicKit's own player, and offers the library and
+/// the catalog to the picker.
 @MainActor
-final class AppleMusicPlayback: RecordPlayback {
+final class AppleMusicPlayback: RecordPlayback, RecordSource {
     private(set) var record: Record?
     var onRecordEnded: (() -> Void)?
+    var onPlaybackFailed: ((RecordSourceProblem) -> Void)?
 
-    /// The MusicKit tracks of each loaded record, in the record's track order.
-    private var library: [String: [Track]] = [:]
     /// The tracks of `record`.
     private var tracks: [Track] = []
     /// The record whose tracks are in the player's queue.
@@ -33,6 +33,7 @@ final class AppleMusicPlayback: RecordPlayback {
     var trackIndex: Int { starting?.track ?? (isSounding ? playerTrack : nil) ?? parked?.track ?? 0 }
     var time: Double { starting?.time ?? (isSounding ? player.playbackTime : nil) ?? parked?.time ?? 0 }
     var isPlaying: Bool { starting != nil || isSounding }
+    var isStarting: Bool { starting != nil }
 
     private var isSounding: Bool { player.state.playbackStatus == .playing && queuedRecordID == record?.id }
 
@@ -42,8 +43,11 @@ final class AppleMusicPlayback: RecordPlayback {
             return nil
         }
         if let matched, matched.entryID == entry.id { return matched.track }
+        let streamed = streams[queuedRecordID ?? ""]
         let index: Int? = switch entry.item {
-        case .song(let song): tracks.firstIndex { $0.id == song.id } ?? tracks.firstIndex { $0.title == song.title }
+        case .song(let song):
+            streamed?.tracks.firstIndex { $0?.id == song.id }
+                ?? tracks.firstIndex { $0.id == song.id } ?? tracks.firstIndex { $0.title == song.title }
         case .musicVideo(let video): tracks.firstIndex { $0.id == video.id }
         default: tracks.firstIndex { $0.title == entry.title }
         }
@@ -52,67 +56,287 @@ final class AppleMusicPlayback: RecordPlayback {
         return index
     }
 
-    // MARK: Library
+    // MARK: Records
 
-    /// Asks for access when it has not been given, then loads the library's albums with their tracks. Empty when
-    /// access is refused or the library cannot be read.
-    func libraryRecords() async -> [Record] {
+    /// Asks for access when it has not been given. Throws when it is refused.
+    private func ensureAccess() async throws {
         var status = MusicAuthorization.currentStatus
         if status == .notDetermined { status = await MusicAuthorization.request() }
         guard status == .authorized else {
             logger.error("Apple Music access: \(String(describing: status), privacy: .public)")
-            return []
+            throw RecordSourceProblem.accessDenied
         }
-        let albums: [Album]
-        do {
-            var request = MusicLibraryRequest<Album>()
-            request.limit = 100
-            albums = Array(try await request.response().items)
-        } catch {
-            logger.error("Library request failed: \(String(describing: error), privacy: .public)")
-            return []
-        }
-        let detailed = await withTaskGroup(of: (Int, Album?).self) { group in
-            for (index, album) in albums.enumerated() {
-                group.addTask { (index, try? await album.with([.tracks])) }
-            }
-            var found = [Album?](repeating: nil, count: albums.count)
-            for await (index, album) in group { found[index] = album }
-            return found
-        }
-        var records: [Record] = []
-        for album in detailed.compactMap({ $0 }) {
-            guard let made = Self.record(from: album) else { continue }
-            library[made.record.id] = made.tracks
-            records.append(made.record)
-        }
-        records.sort { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
-        logger.info("Library: \(records.count, privacy: .public) albums")
-        return records
     }
 
-    /// The album as a record, with the tracks it plays. Tracks with no known length are left out, because the
-    /// grooves are laid out by length. Nil when no track is left.
-    private static func record(from album: Album) -> (record: Record, tracks: [Track])? {
-        let playable = (album.tracks ?? []).filter { ($0.duration ?? 0) > 0 }
-        guard !playable.isEmpty else { return nil }
-        let artwork = album.artwork.map { cover in
-            Artwork(id: "music:art:" + album.id.rawValue) { pixels in await Self.image(of: cover, pixels: pixels) }
+    /// Every item of a library request, page by page.
+    private static func all<Item: MusicLibraryRequestable>(_ type: Item.Type) async throws -> [Item] {
+        var items: [Item] = []
+        var request = MusicLibraryRequest<Item>()
+        request.limit = 100
+        var page = try await request.response().items
+        items.append(contentsOf: page)
+        while page.hasNextBatch, let next = try await page.nextBatch() {
+            items.append(contentsOf: next)
+            page = next
         }
-        let record = Record(
-            id: "music:album:" + album.id.rawValue,
-            title: album.title,
-            artist: album.artistName,
-            artwork: artwork,
+        return items
+    }
+
+    /// The picked album or playlist with its tracks, and the MusicKit tracks that play it.
+    private var loaded: [String: [Track]] = [:]
+    /// For a library album: the Apple Music album that plays it through the subscription, and for each of the
+    /// record's tracks its song there.
+    private var streams: [String: (album: Album, tracks: [Track?])] = [:]
+    /// The library and catalog items behind each choice, so picking one need not look it up again.
+    private var albums: [String: Album] = [:]
+    private var playlists: [String: Playlist] = [:]
+
+    private static let libraryAlbum = "music:album:"
+    private static let libraryPlaylist = "music:playlist:"
+    private static let catalogAlbum = "music:catalog-album:"
+    private static let catalogPlaylist = "music:catalog-playlist:"
+
+    func library() async throws -> [RecordChoice] {
+        try await ensureAccess()
+        do {
+            async let albumItems = Self.all(Album.self)
+            async let playlistItems = Self.all(Playlist.self)
+            let (foundAlbums, foundPlaylists) = try await (albumItems, playlistItems)
+            var choices: [RecordChoice] = []
+            for album in foundAlbums {
+                let id = Self.libraryAlbum + album.id.rawValue
+                albums[id] = album
+                choices.append(Self.choice(id: id, album: album, isInLibrary: true))
+            }
+            for playlist in foundPlaylists {
+                let id = Self.libraryPlaylist + playlist.id.rawValue
+                playlists[id] = playlist
+                choices.append(Self.choice(id: id, playlist: playlist, isInLibrary: true))
+            }
+            choices.sort { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+            logger.info("Library: \(foundAlbums.count, privacy: .public) albums, \(foundPlaylists.count, privacy: .public) playlists")
+            return choices
+        } catch {
+            logger.error("Library request failed: \(String(describing: error), privacy: .public)")
+            throw Self.problem(from: error, doing: "read your library")
+        }
+    }
+
+    var canSearch: Bool { true }
+
+    func search(_ term: String) async throws -> [RecordChoice] {
+        try await ensureAccess()
+        var request = MusicCatalogSearchRequest(term: term, types: [Album.self, Playlist.self])
+        request.limit = 25
+        do {
+            let response = try await request.response()
+            var choices: [RecordChoice] = []
+            for album in response.albums {
+                let id = Self.catalogAlbum + album.id.rawValue
+                albums[id] = album
+                choices.append(Self.choice(id: id, album: album, isInLibrary: false))
+            }
+            for playlist in response.playlists {
+                let id = Self.catalogPlaylist + playlist.id.rawValue
+                playlists[id] = playlist
+                choices.append(Self.choice(id: id, playlist: playlist, isInLibrary: false))
+            }
+            return choices
+        } catch where (error as? URLError)?.code == .cancelled || error is CancellationError {
+            throw CancellationError()
+        } catch {
+            logger.error("Search failed: \(String(describing: error), privacy: .public)")
+            throw Self.problem(from: error, doing: "search Apple Music")
+        }
+    }
+
+    func record(for choice: RecordChoice) async throws -> Record {
+        try await ensureAccess()
+        do {
+            if let album = albums[choice.id] { return try await record(id: choice.id, album: album) }
+            if let playlist = playlists[choice.id] { return try await record(id: choice.id, playlist: playlist) }
+            if let record = try await lookUp(id: choice.id) { return record }
+            throw RecordSourceProblem.failed("That record is no longer in Apple Music.")
+        } catch let problem as RecordSourceProblem {
+            throw problem
+        } catch {
+            logger.error("Loading \(choice.id, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+            throw Self.problem(from: error, doing: "load \u{201C}\(choice.title)\u{201D}")
+        }
+    }
+
+    func record(id: String) async -> Record? {
+        guard (try? await ensureAccess()) != nil else { return nil }
+        do {
+            return try await lookUp(id: id)
+        } catch {
+            logger.error("Restoring \(id, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
+    /// Finds a saved record again by its id.
+    private func lookUp(id: String) async throws -> Record? {
+        func raw(_ prefix: String) -> MusicItemID? {
+            id.hasPrefix(prefix) ? MusicItemID(String(id.dropFirst(prefix.count))) : nil
+        }
+        if let item = raw(Self.libraryAlbum) {
+            var request = MusicLibraryRequest<Album>()
+            request.filter(matching: \.id, equalTo: item)
+            guard let album = try await request.response().items.first else { return nil }
+            return try await record(id: id, album: album)
+        }
+        if let item = raw(Self.libraryPlaylist) {
+            var request = MusicLibraryRequest<Playlist>()
+            request.filter(matching: \.id, equalTo: item)
+            guard let playlist = try await request.response().items.first else { return nil }
+            return try await record(id: id, playlist: playlist)
+        }
+        if let item = raw(Self.catalogAlbum) {
+            guard let album = try await MusicCatalogResourceRequest<Album>(matching: \.id, equalTo: item)
+                .response().items.first else { return nil }
+            return try await record(id: id, album: album)
+        }
+        if let item = raw(Self.catalogPlaylist) {
+            guard let playlist = try await MusicCatalogResourceRequest<Playlist>(matching: \.id, equalTo: item)
+                .response().items.first else { return nil }
+            return try await record(id: id, playlist: playlist)
+        }
+        return nil
+    }
+
+    private func record(id: String, album: Album) async throws -> Record {
+        let detailed = try await album.with([.tracks])
+        var tracks = Array(detailed.tracks ?? []).filter { ($0.duration ?? 0) > 0 }
+        if id.hasPrefix(Self.libraryAlbum) {
+            // A library album only streams, through the subscription (Amit, 2026-11-29). Songs the Apple Music album
+            // lacks are left off the record.
+            guard let stream = await stream(for: detailed, playing: tracks) else {
+                throw RecordSourceProblem.failed("\u{201C}\(detailed.title)\u{201D} isn\u{2019}t on Apple Music, so it can\u{2019}t stream.")
+            }
+            let kept = zip(tracks, stream.tracks).filter { $0.1 != nil }
+            tracks = kept.map(\.0)
+            streams[id] = (stream.album, kept.map(\.1))
+        } else {
+            // An Apple Music album is queued as an album too: its songs queued one by one can fail.
+            streams[id] = (detailed, tracks.map { Optional($0) })
+        }
+        let cover = Self.artwork(detailed.artwork, id: id)
+        return try made(id: id, title: detailed.title, artist: detailed.artistName, artwork: cover, tracks: tracks) { _ in
             // An album's tracks share its cover, so they carry none of their own.
+            (detailed.title, nil)
+        }
+    }
+
+    private func record(id: String, playlist: Playlist) async throws -> Record {
+        let detailed = try await playlist.with([.tracks])
+        let tracks = Array(detailed.tracks ?? [])
+        let cover = Self.artwork(detailed.artwork, id: id)
+        return try made(
+            id: id, title: detailed.name, artist: detailed.curatorName ?? "", artwork: cover, tracks: tracks
+        ) { track in
+            // A playlist's songs each come from their own album, with its cover.
+            (track.albumTitle ?? "", Self.artwork(track.artwork, id: "music:track-art:" + track.id.rawValue))
+        }
+    }
+
+    /// The record of `tracks`, keeping those that play. Tracks with no known length are left out, because the
+    /// grooves are laid out by length.
+    private func made(
+        id: String, title: String, artist: String, artwork: Artwork?, tracks: [Track],
+        details: (Track) -> (album: String, artwork: Artwork?)
+    ) throws -> Record {
+        let playable = tracks.filter { ($0.duration ?? 0) > 0 }
+        guard !playable.isEmpty else { throw RecordSourceProblem.failed("\u{201C}\(title)\u{201D} has no tracks that can play.") }
+        loaded[id] = playable
+        return Record(
+            id: id, title: title, artist: artist, artwork: artwork,
             tracks: playable.map { track in
-                RecordTrack(
-                    title: track.title, artist: track.artistName, album: album.title, artwork: nil,
+                let (album, cover) = details(track)
+                return RecordTrack(
+                    title: track.title, artist: track.artistName, album: album, artwork: cover,
                     duration: track.duration ?? 0
                 )
             }
         )
-        return (record, playable)
+    }
+
+    /// The Apple Music album that streams a library album through the subscription, with each of `tracks` matched
+    /// to its song there by disc and track number, then title (nil where that album lacks it). The one its catalog id names, else, when that edition
+    /// is not sold in this storefront (*Wasting Light (Deluxe Version)*), the edition a search finds with the same
+    /// artist and title that shares the most songs. Nil when there is none or the catalog cannot be reached.
+    private func stream(for album: Album, playing tracks: [Track]) async -> (album: Album, tracks: [Track?])? {
+        var candidates: [Album] = []
+        if let catalogID = Self.catalogID(of: album.playParameters),
+           let found = try? await MusicCatalogResourceRequest<Album>(matching: \.id, equalTo: MusicItemID(catalogID))
+            .response().items.first {
+            candidates.append(found)
+        } else {
+            let title = Self.plain(album.title, edition: false)
+            var search = MusicCatalogSearchRequest(term: "\(album.artistName) \(title)", types: [Album.self])
+            search.limit = 10
+            let hits = (try? await search.response().albums) ?? []
+            candidates = hits.filter {
+                Self.plain($0.artistName) == Self.plain(album.artistName) && Self.plain($0.title, edition: false) == title
+            }
+        }
+        var best: (album: Album, tracks: [Track?], count: Int)?
+        for candidate in candidates.prefix(3) {
+            guard let full = try? await candidate.with([.tracks]) else { continue }
+            let songs = Array(full.tracks ?? [])
+            func key(_ track: Track) -> String { "\(track.discNumber ?? 1)-\(track.trackNumber ?? 0)" }
+            let byNumber = Dictionary(songs.map { (key($0), $0) }, uniquingKeysWith: { first, _ in first })
+            let matched: [Track?] = tracks.map { track in
+                if let song = byNumber[key(track)], Self.plain(song.title) == Self.plain(track.title) { return song }
+                return songs.first { Self.plain($0.title) == Self.plain(track.title) }
+            }
+            let count = matched.compactMap { $0 }.count
+            if count > (best?.count ?? 0) { best = (full, matched, count) }
+        }
+        guard let best else {
+            logger.info("\(album.title, privacy: .public): no Apple Music album")
+            return nil
+        }
+        logger.info("\(album.title, privacy: .public): streams \(best.count, privacy: .public) of \(tracks.count, privacy: .public) tracks from \(best.album.title, privacy: .public)")
+        return (best.album, best.tracks)
+    }
+
+    /// A title folded for matching: case and accents ignored, and with `edition` false, the edition left out
+    /// ("Wasting Light (Deluxe Version)" is "wasting light").
+    private static func plain(_ title: String, edition: Bool = true) -> String {
+        var text = title
+        if !edition {
+            text = text.replacingOccurrences(of: #"\s*[\(\[][^\)\]]*[\)\]]"#, with: "", options: .regularExpression)
+            text = text.replacingOccurrences(of: #"\s+-\s+(Single|EP)$"#, with: "", options: .regularExpression)
+        }
+        return text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            .trimmingCharacters(in: .whitespaces)
+    }
+
+    /// A library item's catalog id, which MusicKit keeps only in its play parameters.
+    private static func catalogID(of parameters: PlayParameters?) -> String? {
+        guard let parameters, let data = try? JSONEncoder().encode(parameters),
+              let fields = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        return fields["catalogId"] as? String
+    }
+
+    private static func choice(id: String, album: Album, isInLibrary: Bool) -> RecordChoice {
+        RecordChoice(
+            id: id, kind: .album, title: album.title.isEmpty ? "Untitled album" : album.title, subtitle: album.artistName,
+            artwork: artwork(album.artwork, id: id), isInLibrary: isInLibrary
+        )
+    }
+
+    private static func choice(id: String, playlist: Playlist, isInLibrary: Bool) -> RecordChoice {
+        RecordChoice(
+            id: id, kind: .playlist, title: playlist.name.isEmpty ? "Untitled playlist" : playlist.name,
+            subtitle: playlist.curatorName ?? "",
+            artwork: artwork(playlist.artwork, id: id), isInLibrary: isInLibrary
+        )
+    }
+
+    private static func artwork(_ cover: MusicKit.Artwork?, id: String) -> Artwork? {
+        cover.map { cover in Artwork(id: "art:" + id) { pixels in await Self.image(of: cover, pixels: pixels) } }
     }
 
     /// Library covers come as `musicKit:` URLs, which `URLSession` loads like web ones (checked in M1).
@@ -127,6 +351,50 @@ final class AppleMusicPlayback: RecordPlayback {
         ] as CFDictionary)
     }
 
+    // MARK: Problems
+
+    /// Watches the network, so a failure can say "offline" when that is the reason.
+    private let network = NetworkWatch()
+
+    /// A plain reason for `error`, met while trying to do `doing`.
+    private static func problem(from error: Error, doing: String) -> RecordSourceProblem {
+        if let problem = error as? RecordSourceProblem { return problem }
+        if (error as? URLError)?.code == .notConnectedToInternet { return .offline }
+        return .failed("Apple Music couldn\u{2019}t \(doing). Try again in a moment.")
+    }
+
+    /// Why the player refused to play, as plainly as the system says it.
+    private func playbackProblem(from error: Error) async -> RecordSourceProblem {
+        if !network.isOnline { return .offline }
+        if let subscription = try? await MusicSubscription.current, !subscription.canPlayCatalogContent {
+            return .noSubscription
+        }
+        let reason = Self.deepestReason(of: error as NSError)
+        let title = record.flatMap { record in
+            tracks.indices.contains(trackIndex) ? record.tracks[trackIndex].title : nil
+        }
+        let what = title.map { "\u{201C}\($0)\u{201D}" } ?? "this record"
+        // Purchases stream from the user's iCloud purchases, which refuse a Mac whose authorisation has lapsed
+        // (seen 2026-11-29: "Your computer is not authorised"; re-authorising in Music fixed it).
+        let hint = " If it keeps happening, re-authorise this Mac in Music: Account \u{2192} Authorisations."
+        return .failed("Apple Music won\u{2019}t play \(what)." + (reason.map { " It says: \($0)" } ?? "") + hint)
+    }
+
+    /// The most specific readable description in an error's chain, skipping the generic ones.
+    private static func deepestReason(of error: NSError) -> String? {
+        var reasons: [String] = []
+        var current: NSError? = error
+        while let next = current {
+            let text = next.localizedFailureReason ?? next.localizedDescription
+            if !text.contains("couldn\u{2019}t be completed"), !text.contains("couldn't be completed"),
+               !text.hasPrefix("Failed to prepare") {
+                reasons.append(text)
+            }
+            current = next.userInfo[NSUnderlyingErrorKey] as? NSError
+        }
+        return reasons.last
+    }
+
     // MARK: RecordPlayback
 
     func play(track: Int, at time: Double) {
@@ -137,10 +405,20 @@ final class AppleMusicPlayback: RecordPlayback {
         lastHeard = nil
         let needsQueue = queuedRecordID != record.id || playerTrack != track
         let queue = tracks
+        let streamed = streams[record.id].flatMap { stream in stream.tracks[track].map { (stream.album, $0) } }
         startTask = Task {
             do {
                 if needsQueue {
-                    player.queue = ApplicationMusicPlayer.Queue(for: queue, startingAt: queue[track])
+                    // The queue starts at the track itself: naming a start item can fail ("Prepare queue failed
+                    // with unexpected start item"). Earlier tracks need no place in it, since going back queues the
+                    // record again from there.
+                    if let (album, start) = streamed {
+                        // A library album plays from the subscription, as the Apple Music album. Queued as an album:
+                        // its songs queued one by one can fail ("Failed to prepare to play", seen with Bossanova).
+                        player.queue = ApplicationMusicPlayer.Queue(album: album, startingAt: start)
+                    } else {
+                        player.queue = ApplicationMusicPlayer.Queue(for: Array(queue[track...]))
+                    }
                     queuedRecordID = record.id
                     matched = nil
                     try await Self.prepare()
@@ -153,15 +431,30 @@ final class AppleMusicPlayback: RecordPlayback {
                     player.pause()
                     return
                 }
+                // A purchase streams from iCloud and can take seconds to sound. Until it does, `starting` keeps
+                // the needle where it was dropped; reading the idle player would send the arm to the first groove,
+                // which lifts the needle and starts the track again, over and over.
+                let deadline = ContinuousClock.now + .seconds(30)
+                while player.state.playbackStatus != .playing {
+                    guard ContinuousClock.now < deadline else { throw StartTimedOut() }
+                    try await Task.sleep(for: .milliseconds(100))
+                }
                 if abs(player.playbackTime - time) > 1 { player.playbackTime = time }
                 starting = nil
                 startWatching()
+            } catch is CancellationError {
+                // A pause or another start took over.
             } catch {
-                logger.error("Play failed: \(String(describing: error), privacy: .public)")
-                if !Task.isCancelled {
-                    starting = nil
-                    parked = (track, time)
-                }
+                logger.error("Play failed: \(String(describing: error), privacy: .public) \((error as NSError).userInfo, privacy: .public)")
+                guard !Task.isCancelled else { return }
+                // A failed queue is dropped, so the next try builds it again.
+                queuedRecordID = nil
+                matched = nil
+                let problem = await playbackProblem(from: error)
+                guard !Task.isCancelled else { return }
+                starting = nil
+                parked = (track, time)
+                onPlaybackFailed?(problem)
             }
         }
     }
@@ -186,7 +479,7 @@ final class AppleMusicPlayback: RecordPlayback {
         matched = nil
         parked = nil
         self.record = record
-        tracks = record.flatMap { library[$0.id] } ?? []
+        tracks = record.flatMap { loaded[$0.id] } ?? []
     }
 
     // The player is not Sendable, so its async calls run off the main actor, on the shared instance itself.
@@ -227,4 +520,28 @@ final class AppleMusicPlayback: RecordPlayback {
         parked = (heard.track, record.tracks[heard.track].duration)
         onRecordEnded?()
     }
+}
+
+/// Apple Music took the start but never began to sound.
+private struct StartTimedOut: LocalizedError {
+    var errorDescription: String? { "It didn\u{2019}t start within 30 seconds." }
+}
+
+/// Whether the Mac is online, kept current.
+private final class NetworkWatch: @unchecked Sendable {
+    private let monitor = NWPathMonitor()
+    private let lock = NSLock()
+    private var online = true
+
+    init() {
+        monitor.pathUpdateHandler = { [weak self] path in
+            guard let self else { return }
+            lock.withLock { self.online = path.status == .satisfied }
+        }
+        monitor.start(queue: DispatchQueue(label: "network-watch"))
+    }
+
+    var isOnline: Bool { lock.withLock { online } }
+
+    deinit { monitor.cancel() }
 }

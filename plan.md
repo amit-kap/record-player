@@ -49,7 +49,31 @@ Total: 27 working days. Milestones 4 and 5 were added on 2026-11-13, when Amit m
 - **Repo:** local git on `main`. A GitHub repo is created when Amit asks; its link goes in `repo:` in `concept.md`.
 
 ## Status
-Current milestone: M7, built without the picker, waiting for Amit's hands-on check (2026-11-16). M5 and M4 are built and also wait for his hands-on check. M1 is done (2026-11-29): Apple Music plays on the deck. M6 (the picker) is next and no longer blocked. M3 was tried by Amit and adjusted (stop returns the arm home).
+Current milestone: M6, checked and committed by Amit (2026-11-29). M7 was built without the picker and also waits for his check, as do M5 and M4. M1 is done (2026-11-29): Apple Music plays on the deck. M3 was tried by Amit and adjusted (stop returns the arm home).
+
+M6 (2026-11-29; record picker; a Sonnet agent wrote the picker view, the supervising session wrote the rest and reviewed it; not committed):
+- Done: Load record opens the picker (`Turntable/RecordPicker.swift`). An empty search shows the library's albums and playlists with covers. Typing shows library matches at once, then Apple Music albums and playlists after a 300 ms pause. Picking one loads its tracks and puts it on the platter.
+- States: loading, an empty library ("Search Apple Music to find a record"), no results, and any failure with Try again.
+- Records come from `RecordSource` (`Playback/RecordSource.swift`): Apple Music, or the test records in debug. Tracks load only when a record is picked, so the library opens fast (40 albums, 21 playlists). Playlist songs carry their own album covers for the label.
+- The last record is found again by id at launch, library or catalog. A first launch starts empty, with Load record lit.
+- Library albums stream through the subscription (Amit, 2026-11-29: "only use the streaming"). Picking one finds its Apple Music album (by its catalog id, else by artist and title when that edition is not sold here) and plays that album from the chosen song (`Queue(album:startingAt:)`). The record keeps the library's track list, less songs the Apple Music album lacks: *Wasting Light (Deluxe Version)* shows 12 of 14. An album not on Apple Music says so when picked.
+- When Apple Music refuses to play, the arm goes home, the deck stops and the panel says why, with Try again. Offline and no-subscription have their own messages. Access denied shows in the picker.
+- Found: catalog requests failed all morning with "developer token invalid" (401), then worked from about 14:45. The App ID's MusicKit service was new that day; it seems to need time to take effect.
+- Found on Amit's first try (2026-11-29): no purchased album played. Causes, in order:
+  - MusicKit refused a queue with a named start item ("Prepare queue failed with unexpected start item"); queues now start at the chosen song.
+  - The Mac's purchase authorisation had lapsed ("Your computer is not authorised", error 3048). Amit re-authorised it in Music; the refusal message now suggests this.
+  - A stream takes seconds to start. Meanwhile the needle was sent to the first groove, which lifted it and restarted the song in a loop. The needle now holds its place until the music sounds, and after 30 seconds of silence the deck stops and says so.
+  - Some Apple Music songs queued one by one fail while their album queued as an album plays (*Bossanova*); albums are queued as albums.
+- Research (a Fable agent, 2026-11-29): no documented MusicKit limit on purchases on macOS; Longplay for Mac plays DRM-free files with its own player and MusicKit for Apple Music. Sandboxing made no difference here.
+- Alerts (Amit, 2026-11-29): a refusal shows as a toast at the top of the window, over the deck, with Try again and a close button, not inside the playback panel. Screenshot: `docs/m6-toast.png`.
+- The views strip is hidden by default (Amit, 2026-11-29). V shows it; the choice is still saved.
+- Playing track row: a small blinking dot while the sound loads (about 3 to 4 seconds from Apple Music), then three moving bars while it plays. The bars stand still with Reduce Motion.
+- CPU (Amit: "the CPU is killing us"): drawing the 3D deck is almost all of it (RealityKit about 55%, Metal and memory about 20%, SwiftUI 7%); the bars cost nothing. Measured while playing: 37% at 60 fps, 33 to 36% with fewer shadow lamps or no mirror, 24 to 25% at 30 fps.
+- Frame rate (Amit approved): 30 fps while the record only spins, 60 fps while something moves fast (arm dragged, camera gliding, record changing, a button pressed). Playing now measures 25% (was 37%).
+- Debug flags: `--pick <title>` (with `--track N`) loads and plays a library record; `--search <term>` starts the picker with a query; `--picker-window` shows the picker in its own window for screenshots; `--fps N`, `--key-samples N`, `--no-mirror` and `--still-eq` were used to measure CPU.
+- Screenshots: `docs/m6-picker-library.png`, `docs/m6-picker-search.png`, `docs/m6-picker-no-results.png`, `docs/m6-wasting-light.png`.
+- Checked: 46 unit tests pass; the playback check passes with 5 new refusal checks; in the signed app, the library, a search, no results, a restored record, and *Wasting Light* playing (0:15 in, no error).
+- Not checked: clicks in the popover with a real pointer, search speed against the 2-second limit (it felt well under), offline and no-subscription messages on a real failure, and the two *Wasting Light* tracks with no catalog match (they may still be refused).
 
 M1 (2026-11-29, branch `m1-apple-music-playback`; done):
 - Signing switched to the team (`Apple Development`, Debug and Release). The development certificate was created through Xcode's automatic signing, with Amit's yes. The Xcode build signs and runs.

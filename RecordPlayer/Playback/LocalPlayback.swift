@@ -16,6 +16,9 @@ final class LocalPlayback: NSObject, RecordPlayback {
     private(set) var record: Record?
     private(set) var trackIndex = 0
     var onRecordEnded: (() -> Void)?
+    var onPlaybackFailed: ((RecordSourceProblem) -> Void)?
+    /// Local files sound at once.
+    var isStarting: Bool { false }
 
     private var urls: [URL] = []
     private let sources: [Source]
@@ -23,6 +26,8 @@ final class LocalPlayback: NSObject, RecordPlayback {
     private var pausedTime: Double = 0
     /// Silences the output, for automated checks.
     var isMuted = false
+    /// When set, every start is refused with this, as Apple Music can refuse. For automated checks.
+    var refusal: RecordSourceProblem?
 
     /// Plays any of `sources`; `first` is on the platter to begin with.
     init(sources: [Source], first: Record?) {
@@ -204,6 +209,15 @@ final class LocalPlayback: NSObject, RecordPlayback {
 
     func play(track: Int, at time: Double) {
         guard urls.indices.contains(track) else { return }
+        if let refusal {
+            player?.stop()
+            player = nil
+            // Where the refused start was meant to be, as Apple Music's player keeps it.
+            trackIndex = track
+            pausedTime = time
+            Task { @MainActor in self.onPlaybackFailed?(refusal) }
+            return
+        }
         player?.stop()
         guard let next = try? AVAudioPlayer(contentsOf: urls[track]) else { return }
         trackIndex = track
