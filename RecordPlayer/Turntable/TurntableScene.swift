@@ -259,7 +259,12 @@ final class TurntableScene {
     /// Runs a record change: builds the grooves of the coming record, tells the model when the arm is home and the
     /// platter has stopped, and moves the record. The model swaps its record when the old one is fully off.
     private func advanceRecordChange(by dt: Float, model: TurntableModel) {
-        if let starts = model.incomingTrackStarts, model.change != nil { prepareVinyl(for: starts) }
+        if let starts = model.incomingTrackStarts, model.change != nil {
+            prepareVinyl(for: starts)
+        } else if model.change == nil, model.record != nil, model.trackStarts != drawnStarts {
+            // A record placed with no change, such as one restored after launch.
+            prepareVinyl(for: model.trackStarts)
+        }
         let incomingStarts = model.incomingTrackStarts
         let coverReady = model.incomingArtwork.map { readyLabel(for: $0.id) != nil } ?? true
         let grooveReady = incomingStarts.map { $0 == drawnStarts || preparedVinyl?.starts == $0 } ?? true

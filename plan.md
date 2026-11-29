@@ -47,7 +47,19 @@ Total: 27 working days. Milestones 4 and 5 were added on 2026-11-13, when Amit m
 - **Repo:** local git on `main`. A GitHub repo is created when Amit asks; its link goes in `repo:` in `concept.md`.
 
 ## Status
-Current milestone: M7, built without the picker, waiting for Amit's hands-on check (2026-11-16). M5 and M4 are built and also wait for his hands-on check. M6 (the picker) and M1 are not started; both need Apple Music, which is blocked on the Apple Developer membership. M3 was tried by Amit and adjusted (stop returns the arm home).
+Current milestone: M7, built without the picker, waiting for Amit's hands-on check (2026-11-16). M5 and M4 are built and also wait for his hands-on check. M1 is done (2026-11-29): Apple Music plays on the deck. M6 (the picker) is next and no longer blocked. M3 was tried by Amit and adjusted (stop returns the arm home).
+
+M1 (2026-11-29, branch `m1-apple-music-playback`; done):
+- Signing switched to the team (`Apple Development`, Debug and Release). The development certificate was created through Xcode's automatic signing, with Amit's yes. The Xcode build signs and runs.
+- Added the Apple Music usage text, and a debug-only test window (`Playback/MusicKitTest.swift`): Window → Apple Music Test (⇧⌘M) or `--musickit-test`.
+- Checked: access allowed, subscription can play the catalog, 40 library albums listed.
+- Amit's hands-on check passed (Red Hot Chili Peppers, Greatest Hits, a library album): play, pause, next and previous work.
+- Risk 1 answered: MusicKit plays full tracks on macOS. A jump to 314 s of a 329 s track played to its end and the next track started 15 s later.
+- Risk 2 answered: a library album's artwork URL uses the `musicKit` scheme, and `URLSession` loads it as a 1200×1200 image. No catalog fallback needed.
+- Done: `Playback/AppleMusicPlayback.swift` plays Apple Music albums on the deck through `ApplicationMusicPlayer`. At launch it asks for access, loads up to 100 library albums with their tracks (39 of Amit's 40 have playable tracks), and puts the last record back with no change animation (`TurntableModel.place`). Load record lists them, scrolling, sorted by title. Tracks with no known length are left out.
+- Debug builds play the test MP3s instead with `--test-records` (or `--record <folder>`); the unsigned `dev-build.sh` app needs this, since MusicKit refuses it.
+- Checked: 46 unit tests pass; the signed build launches with a library album on the platter.
+- Amit's hands-on check passed on the deck (2026-11-29): play from the tonearm and the start button, pause, next and previous, a dragged seek, a record change and the cover on the label. M1 is done.
 
 Developer setup (2026-11-29; done, M1 and M6 are unblocked):
 - Apple Developer Program active: individual, team ID 4QUY29X9NB, renews 2027-11-30.
@@ -55,7 +67,7 @@ Developer setup (2026-11-29; done, M1 and M6 are unblocked):
 - Team set in the Xcode project (`DEVELOPMENT_TEAM`, Debug and Release). Signing is still ad hoc (`CODE_SIGN_IDENTITY = "-"`); M1 switches it to the team.
 - Amit's Apple Account added in Xcode → Settings → Accounts.
 - `sudo xcodebuild -runFirstLaunch` run by Amit: "Install Succeeded".
-- Not checked yet: an Xcode project build signed with the team.
+- Checked 2026-11-29: the Xcode project build signs with the team and runs.
 
 Heat and CPU (2026-11-26; Amit: the laptop got too hot to hold at over 50% CPU; not committed):
 - Cause: `RealityView` redrew 120 times a second for as long as the app was open, playing or not, and with the window covered.
