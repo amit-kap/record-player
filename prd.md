@@ -80,5 +80,4 @@ Budget: 27 working days. The default was 4 weeks; on 2026-11-13 Amit made camera
 Success test: after two weeks of use, Amit still opens record-player instead of the Music app to play an album, and at least one friend has installed it.
 
 ## Open
-- OPEN: minimum macOS version. The plan assumes macOS 15. Friends on older versions could not run it.
-- OPEN: app name and icon for the build friends receive.
+None. Decided 2026-11-29: the app is named "Record Player" with the D Gloss icon (chosen 2026-11-28), and the minimum is macOS 15.
