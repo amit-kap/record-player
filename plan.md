@@ -60,7 +60,7 @@ M8 (2026-11-29; friends' build; not committed):
 - Checked: `scripts/release.sh --no-notarize` makes `build/release/RecordPlayer-0.1.0.dmg` (7.9 MB).
 - Done (2026-11-29): Amit saved notary credentials as the keychain profile `notary` (one profile serves every app on team 4QUY29X9NB built on this Mac; Monocle notarizes in GitHub Actions with its own secrets).
 - Checked: `scripts/release.sh` made `build/release/RecordPlayer-0.1.0.dmg`; Apple accepted it (submission e2036f0b), the ticket is stapled, and Gatekeeper accepts the app inside as "Notarized Developer ID". Notarizing took about 5 minutes.
-- Waiting for Amit: a friend to send the first build to, and the two OPEN items in `prd.md` (name, minimum macOS).
+- Waiting for Amit: a friend to send the first build to. Name and minimum macOS decided (Record Player, macOS 15).
 
 M6 (2026-11-29; record picker; a Sonnet agent wrote the picker view, the supervising session wrote the rest and reviewed it; not committed):
 - Done: Load record opens the picker (`Turntable/RecordPicker.swift`). An empty search shows the library's albums and playlists with covers. Typing shows library matches at once, then Apple Music albums and playlists after a 300 ms pause. Picking one loads its tracks and puts it on the platter.

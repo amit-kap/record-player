@@ -44,5 +44,6 @@ AMIT SAYS (answers on 2026-11-11):
 - 2026-11-29: AMIT SAYS: "i see here to versions for this product - the desktop version and a later apple tv app to purchase from the app store - i think the the visual look on a large TV (connected to apple tv) is a real catch here for possible users". The desktop first version stays as planned, personal, with the same 27-day budget. A paid Apple TV app on the App Store is added as a later version. When the desktop version ships, it gets its own research round (R3–R8) as a commercial idea. Until then, no Mac-only code goes into the shared core (player interface, deck description, scene), so the port stays cheap. Open questions for that round: remote-only control (no tonearm drag), frame rate of the full lighting at 4K on Apple TV, and whether people pay for it. Drift: the product now has a planned second, commercial version on Apple TV.
 - 2026-11-29: Amit ordered the Apple Developer Program (US$ 99, Apple's order acknowledgement email). Apple says it is processed within 2 business days. M1 and M6 start once it is active.
 - 2026-11-29: The membership is active: individual, team ID 4QUY29X9NB, renews 2027-11-30. The team is set in the Xcode project.
+- 2026-11-29: AMIT SAYS: "Name is Record Player, macOS 15 is fine". The friends' build is "Record Player", D Gloss icon, macOS 15 or later. Drift: none
 
 /
