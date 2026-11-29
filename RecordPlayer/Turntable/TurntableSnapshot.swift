@@ -297,6 +297,12 @@ enum TurntableSnapshot {
         let model = TurntableModel(playback: playback, record: playback == nil ? .placeholder : first)
         let scene = try await TurntableScene(spec: model.spec, theme: .dark, trackStarts: model.trackStarts)
         scene.show(view, in: CGSize(width: width, height: height), animated: false)
+        // Marketing stills: `--floor stone` puts the deck on a stone slab, `--zoom 2.5` pulls the camera back.
+        if value(after: "--floor", in: CommandLine.arguments) == "stone" {
+            try await scene.useStoneFloor(texture: stoneTexture(pixels: 4096))
+        }
+        let transparent = value(after: "--floor", in: CommandLine.arguments) == "none"
+        if transparent { scene.removeFloor() }
 
         if let swing {
             // Carry the arm to the requested swing and let go.
@@ -332,10 +338,21 @@ enum TurntableSnapshot {
             try await Task.sleep(for: .milliseconds(16))
         }
 
+        // Set after the frames above, which keep fitting the camera to the view.
+        if let zoom = value(after: "--zoom", in: CommandLine.arguments).flatMap(Float.init) {
+            let placed = scene.sceneCamera
+            let position = placed.target + (placed.position - placed.target) * zoom
+            scene.camera.look(at: placed.target, from: position, upVector: placed.up, relativeTo: nil)
+        }
         let renderer = try RealityRenderer()
         renderer.entities.append(scene.root)
         renderer.activeCamera = scene.camera
-        renderer.cameraSettings.antialiasing = .multisample4X
+        // 4x multisampling runs out of memory past about 5600 px a side, so big stills render without it and
+        // are scaled down afterwards instead.
+        renderer.cameraSettings.antialiasing = width * height > 5600 * 5600 ? .none : .multisample4X
+        if transparent {
+            renderer.cameraSettings.colorBackground = .color(CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 0))
+        }
 
         guard let device = MTLCreateSystemDefaultDevice() else { throw CocoaError(.featureUnsupported) }
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
@@ -374,7 +391,9 @@ enum TurntableSnapshot {
                 width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
                 bytesPerRow: width * 4,
                 space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+                bitmapInfo: CGBitmapInfo(
+                    rawValue: (transparent ? CGImageAlphaInfo.premultipliedLast : .noneSkipLast).rawValue
+                ),
                 provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent
             ),
             let canvas = CGContext(
@@ -391,6 +410,56 @@ enum TurntableSnapshot {
         guard let composed = canvas.makeImage() else { throw CocoaError(.fileWriteUnknown) }
         CGImageDestinationAddImage(destination, composed, nil)
         CGImageDestinationFinalize(destination)
+    }
+}
+#endif
+
+#if DEBUG
+/// A dark, matte stone surface: soft clouds over a fine grain, for marketing stills.
+@MainActor
+func stoneTexture(pixels: Int) -> CGImage {
+    let grey = CGColorSpace(name: CGColorSpace.genericGrayGamma2_2)!
+    let rect = CGRect(x: 0, y: 0, width: pixels, height: pixels)
+    let canvas = CGContext(
+        data: nil, width: pixels, height: pixels, bitsPerComponent: 8, bytesPerRow: 0,
+        space: grey, bitmapInfo: CGImageAlphaInfo.none.rawValue
+    )!
+    canvas.setFillColor(gray: 0.5, alpha: 1)
+    canvas.fill(rect)
+    // Seeded, so every still gets the same slab and crops from different renders line up.
+    var random = SeededRandom(seed: 7)
+    /// A layer of `cells` x `cells` random greys, stretched over the slab.
+    func layer(cells: Int, alpha: CGFloat, smooth: Bool) {
+        let bytes = (0..<cells * cells).map { _ in UInt8.random(in: 0...255, using: &random) }
+        let image = CGImage(
+            width: cells, height: cells, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: cells, space: grey,
+            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue),
+            provider: CGDataProvider(data: Data(bytes) as CFData)!, decode: nil, shouldInterpolate: smooth,
+            intent: .defaultIntent
+        )!
+        canvas.interpolationQuality = smooth ? .high : .none
+        canvas.setAlpha(alpha)
+        canvas.draw(image, in: rect)
+    }
+    layer(cells: 6, alpha: 0.5, smooth: true)
+    layer(cells: 24, alpha: 0.3, smooth: true)
+    layer(cells: 96, alpha: 0.2, smooth: true)
+    layer(cells: pixels / 2, alpha: 0.12, smooth: false)
+    // Down to a near-black charcoal.
+    canvas.setAlpha(0.9)
+    canvas.setFillColor(gray: 0, alpha: 1)
+    canvas.fill(rect)
+    return canvas.makeImage()!
+}
+/// SplitMix64: a small random generator that gives the same numbers for the same seed.
+struct SeededRandom: RandomNumberGenerator {
+    var seed: UInt64
+    mutating func next() -> UInt64 {
+        seed &+= 0x9E37_79B9_7F4A_7C15
+        var z = seed
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
     }
 }
 #endif

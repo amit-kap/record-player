@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "site/index.html"
+        ],
+        "createdAt": "2026-11-25T16:14:35.437Z",
+        "reason": "Amit asked for the Download button's chrome look on the Turntable title (2026-11-25)"
+      },
+      {
+        "rule": "hero-eyebrow-chip",
+        "value": "*",
+        "files": [
+          "site/index.html"
+        ],
+        "createdAt": "2026-11-25T21:14:47.187Z",
+        "reason": "Amit asked for 'coming soon' as a metal plate on top of the main title (2026-11-25)"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "site/index.html"
+        ],
+        "createdAt": "2026-11-25T21:24:07.907Z",
+        "reason": "Amit asked for the Coming soon plate text to glow like an LED (2026-11-25)"
+      }
+    ]
+  }
+}

@@ -18,5 +18,8 @@ struct RecordPlayerApp: App {
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1280, height: 800)
         .windowResizability(.contentMinSize)
+        #if DEBUG
+        .commands { MusicKitTestCommands() }
+        #endif
     }
 }

@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="Turntable icon, a lamp-lit record with a chrome tonearm">
+<defs>
+<path id="b-sq" d="M924 512 L923.9 615.2 L923.7 648.2 L923.3 672.1 L922.7 691.5 L922 708.2 L921.1 722.9 L920 736.1 L918.8 748.1 L917.4 759.2 L915.8 769.6 L914.1 779.2 L912.2 788.2 L910.1 796.8 L907.8 804.8 L905.4 812.4 L902.8 819.6 L900 826.5 L897 833 L893.9 839.2 L890.5 845.1 L887 850.7 L883.2 856.1 L879.2 861.2 L875.1 866 L870.7 870.7 L866 875.1 L861.2 879.2 L856.1 883.2 L850.7 887 L845.1 890.5 L839.2 893.9 L833 897 L826.5 900 L819.6 902.8 L812.4 905.4 L804.8 907.8 L796.8 910.1 L788.2 912.2 L779.2 914.1 L769.6 915.8 L759.2 917.4 L748.1 918.8 L736.1 920 L722.9 921.1 L708.2 922 L691.5 922.7 L672.1 923.3 L648.2 923.7 L615.2 923.9 L512 924 L408.8 923.9 L375.8 923.7 L351.9 923.3 L332.5 922.7 L315.8 922 L301.1 921.1 L287.9 920 L275.9 918.8 L264.8 917.4 L254.4 915.8 L244.8 914.1 L235.8 912.2 L227.2 910.1 L219.2 907.8 L211.6 905.4 L204.4 902.8 L197.5 900 L191 897 L184.8 893.9 L178.9 890.5 L173.3 887 L167.9 883.2 L162.8 879.2 L158 875.1 L153.3 870.7 L148.9 866 L144.8 861.2 L140.8 856.1 L137 850.7 L133.5 845.1 L130.1 839.2 L127 833 L124 826.5 L121.2 819.6 L118.6 812.4 L116.2 804.8 L113.9 796.8 L111.8 788.2 L109.9 779.2 L108.2 769.6 L106.6 759.2 L105.2 748.1 L104 736.1 L102.9 722.9 L102 708.2 L101.3 691.5 L100.7 672.1 L100.3 648.2 L100.1 615.2 L100 512 L100.1 408.8 L100.3 375.8 L100.7 351.9 L101.3 332.5 L102 315.8 L102.9 301.1 L104 287.9 L105.2 275.9 L106.6 264.8 L108.2 254.4 L109.9 244.8 L111.8 235.8 L113.9 227.2 L116.2 219.2 L118.6 211.6 L121.2 204.4 L124 197.5 L127 191 L130.1 184.8 L133.5 178.9 L137 173.3 L140.8 167.9 L144.8 162.8 L148.9 158 L153.3 153.3 L158 148.9 L162.8 144.8 L167.9 140.8 L173.3 137 L178.9 133.5 L184.8 130.1 L191 127 L197.5 124 L204.4 121.2 L211.6 118.6 L219.2 116.2 L227.2 113.9 L235.8 111.8 L244.8 109.9 L254.4 108.2 L264.8 106.6 L275.9 105.2 L287.9 104 L301.1 102.9 L315.8 102 L332.5 101.3 L351.9 100.7 L375.8 100.3 L408.8 100.1 L512 100 L615.2 100.1 L648.2 100.3 L672.1 100.7 L691.5 101.3 L708.2 102 L722.9 102.9 L736.1 104 L748.1 105.2 L759.2 106.6 L769.6 108.2 L779.2 109.9 L788.2 111.8 L796.8 113.9 L804.8 116.2 L812.4 118.6 L819.6 121.2 L826.5 124 L833 127 L839.2 130.1 L845.1 133.5 L850.7 137 L856.1 140.8 L861.2 144.8 L866 148.9 L870.7 153.3 L875.1 158 L879.2 162.8 L883.2 167.9 L887 173.3 L890.5 178.9 L893.9 184.8 L897 191 L900 197.5 L902.8 204.4 L905.4 211.6 L907.8 219.2 L910.1 227.2 L912.2 235.8 L914.1 244.8 L915.8 254.4 L917.4 264.8 L918.8 275.9 L920 287.9 L921.1 301.1 L922 315.8 L922.7 332.5 L923.3 351.9 L923.7 375.8 L923.9 408.8Z"></path>
+<clipPath id="b-shape"><use href="#b-sq"></use></clipPath>
+<clipPath id="b-record"><circle cx="440" cy="584" r="398"></circle></clipPath>
+<filter id="b-blur3" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feGaussianBlur stdDeviation="3"></feGaussianBlur></filter>
+<filter id="b-blur14" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feGaussianBlur stdDeviation="14"></feGaussianBlur></filter>
+<filter id="b-blur16" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feGaussianBlur stdDeviation="16"></feGaussianBlur></filter>
+<filter id="b-shadow" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.7 0"></feColorMatrix><feGaussianBlur stdDeviation="8"></feGaussianBlur></filter>
+<radialGradient id="b-lamp" gradientUnits="userSpaceOnUse" cx="210" cy="160" r="780"><stop offset="0" stop-color="#ffe4c2" stop-opacity=".24"></stop><stop offset=".45" stop-color="#ffe4c2" stop-opacity=".07"></stop><stop offset="1" stop-color="#ffe4c2" stop-opacity="0"></stop></radialGradient>
+<linearGradient id="b-floor" x1="0" y1="0" x2="0" y2="1"><stop offset=".5" stop-color="#000" stop-opacity="0"></stop><stop offset="1" stop-color="#000" stop-opacity=".4"></stop></linearGradient>
+<linearGradient id="b-rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".32"></stop><stop offset=".22" stop-color="#fff" stop-opacity=".04"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient>
+<radialGradient id="b-grooves" gradientUnits="userSpaceOnUse" cx="440" cy="584" r="5" spreadMethod="repeat"><stop offset="0" stop-color="#0e0e0f"></stop><stop offset=".5" stop-color="#1b1b1c"></stop><stop offset="1" stop-color="#0e0e0f"></stop></radialGradient>
+<radialGradient id="b-sheen" gradientUnits="userSpaceOnUse" cx="440" cy="584" r="398"><stop offset="0" stop-color="#ffefdc" stop-opacity="0"></stop><stop offset=".32" stop-color="#ffefdc" stop-opacity=".36"></stop><stop offset=".75" stop-color="#ffefdc" stop-opacity=".15"></stop><stop offset="1" stop-color="#ffefdc" stop-opacity=".03"></stop></radialGradient>
+<linearGradient id="b-edge" gradientUnits="userSpaceOnUse" x1="160" y1="160" x2="720" y2="720"><stop offset="0" stop-color="#ffe9cf" stop-opacity=".65"></stop><stop offset=".55" stop-color="#ffe9cf" stop-opacity="0"></stop></linearGradient>
+<linearGradient id="b-chrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4d4d50"></stop><stop offset=".22" stop-color="#fbfbfb"></stop><stop offset=".42" stop-color="#a3a3a6"></stop><stop offset=".62" stop-color="#36363a"></stop><stop offset=".82" stop-color="#8f8f92"></stop><stop offset="1" stop-color="#58585b"></stop></linearGradient>
+<radialGradient id="b-cap" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"></stop><stop offset=".55" stop-color="#b0b0b3"></stop><stop offset="1" stop-color="#5a5a5d"></stop></radialGradient>
+<linearGradient id="b-gunmetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b4b4e"></stop><stop offset="1" stop-color="#1d1d1f"></stop></linearGradient>
+<radialGradient id="b-labelshade" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".26"></stop><stop offset=".55" stop-color="#fff" stop-opacity="0"></stop><stop offset="1" stop-color="#000" stop-opacity=".28"></stop></radialGradient>
+</defs>
+<g id="icon-shadow">
+<use href="#b-sq" fill="#000" opacity=".3" transform="translate(0 14)" filter="url(#b-blur16)"></use>
+<use href="#b-sq" fill="#000" opacity=".2" transform="translate(0 3)" filter="url(#b-blur3)"></use>
+</g>
+<g id="body" clip-path="url(#b-shape)">
+<rect id="background" x="100" y="100" width="824" height="824" fill="#0c0c0d"></rect>
+<rect id="lamp-light" x="100" y="100" width="824" height="824" fill="url(#b-lamp)"></rect>
+<g id="platter">
+<circle id="platter-shadow" cx="440" cy="584" r="424" fill="#000" opacity=".6" transform="translate(12 18)" filter="url(#b-blur16)"></circle>
+<circle id="platter-band" cx="440" cy="584" r="420" fill="#19191a"></circle>
+<circle id="platter-edge" cx="440" cy="584" r="420" fill="none" stroke="url(#b-edge)" stroke-width="3"></circle>
+<circle id="strobe-dots" cx="440" cy="584" r="413" fill="none" stroke="#dcd8d2" stroke-opacity=".6" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="0 1" pathLength="252"></circle>
+</g>
+<g id="record">
+<circle id="record-edge" cx="440" cy="584" r="402" fill="#060607"></circle>
+<circle id="record-grooves" cx="440" cy="584" r="398" fill="url(#b-grooves)"></circle>
+<g id="track-gaps" fill="none">
+<circle cx="440" cy="584" r="344" stroke="#050505" stroke-width="3"></circle>
+<circle cx="440" cy="584" r="346" stroke="#2c2c2e" stroke-width="1"></circle>
+<circle cx="440" cy="584" r="292" stroke="#050505" stroke-width="3"></circle>
+<circle cx="440" cy="584" r="294" stroke="#2c2c2e" stroke-width="1"></circle>
+<circle cx="440" cy="584" r="244" stroke="#050505" stroke-width="3"></circle>
+<circle cx="440" cy="584" r="246" stroke="#2c2c2e" stroke-width="1"></circle>
+<circle cx="440" cy="584" r="200" stroke="#050505" stroke-width="3"></circle>
+<circle cx="440" cy="584" r="202" stroke="#2c2c2e" stroke-width="1"></circle>
+</g>
+<circle id="run-out" cx="440" cy="584" r="152" fill="#121213"></circle>
+<g id="vinyl-sheen" clip-path="url(#b-record)">
+<g filter="url(#b-blur14)">
+<path d="M440 584 L81.1 416.6 A396 396 0 0 1 242 241.1 Z" fill="url(#b-sheen)"></path>
+<path d="M440 584 L798.9 751.4 A396 396 0 0 1 638 926.9 Z" fill="url(#b-sheen)" opacity=".5"></path>
+</g>
+</g>
+<circle id="record-rim-light" cx="440" cy="584" r="400" fill="none" stroke="url(#b-edge)" stroke-width="3"></circle>
+<g id="dust" fill="#fff6ea" opacity=".75">
+<circle cx="214" cy="432" r="1.6"></circle>
+<circle cx="262" cy="352" r="1.2"></circle>
+<circle cx="318" cy="300" r="1.8"></circle>
+<circle cx="176" cy="520" r="1.2"></circle>
+<circle cx="238" cy="472" r="1"></circle>
+<circle cx="292" cy="404" r="1.4"></circle>
+</g>
+<g id="label">
+<circle cx="440" cy="584" r="126" fill="#d9b07c"></circle>
+<circle cx="440" cy="584" r="126" fill="url(#b-labelshade)"></circle>
+<circle cx="440" cy="584" r="104" fill="none" stroke="#000" stroke-opacity=".14" stroke-width="1.5"></circle>
+</g>
+<circle id="spindle" cx="440" cy="584" r="11" fill="url(#b-cap)"></circle>
+</g>
+<g id="tonearm-shadow"><use href="#b-arm" transform="translate(16 24)" filter="url(#b-shadow)"></use></g>
+<g id="tonearm-base">
+<circle cx="790" cy="268" r="64" fill="#0f0f10" stroke="#2c2c2e" stroke-width="2"></circle>
+<circle cx="790" cy="268" r="54" fill="url(#b-gunmetal)"></circle>
+<circle cx="790" cy="268" r="46" fill="none" stroke="#d2d2d4" stroke-opacity=".45" stroke-width="5" pathLength="60" stroke-dasharray=".2 .8"></circle>
+</g>
+<g id="b-arm">
+<g id="counterweight" transform="translate(790 268) rotate(-78.13)">
+<rect x="0" y="-8" width="60" height="16" rx="8" fill="url(#b-chrome)"></rect>
+<rect x="48" y="-32" width="74" height="64" rx="12" fill="url(#b-chrome)"></rect>
+<rect x="48" y="-32" width="14" height="64" rx="4" fill="#141415"></rect>
+<rect x="84" y="-32" width="2" height="64" fill="#000" fill-opacity=".25"></rect>
+<rect x="98" y="-32" width="2" height="64" fill="#000" fill-opacity=".25"></rect>
+</g>
+<g id="arm-tube" transform="translate(790 268) rotate(101.87)">
+<rect x="0" y="-10" width="440" height="20" rx="10" fill="url(#b-chrome)"></rect>
+</g>
+<g id="headshell" transform="translate(700 696) rotate(126.87)">
+<rect x="-14" y="-14" width="28" height="28" rx="5" fill="#1a1a1b"></rect>
+<path d="M8 -20 L90 -24 Q100 -24 100 -14 L100 14 Q100 24 90 24 L8 20 Z" fill="url(#b-chrome)"></path>
+<rect x="42" y="-17" width="52" height="34" rx="4" fill="#111112"></rect>
+<rect x="42" y="-17" width="10" height="34" rx="2" fill="#2a2a2c"></rect>
+<path d="M20 -21 C22 -40 30 -52 44 -60" fill="none" stroke="#e8e8ea" stroke-width="6" stroke-linecap="round"></path>
+</g>
+</g>
+<g id="pivot">
+<circle cx="790" cy="268" r="28" fill="#0e0e0f"></circle>
+<circle cx="790" cy="268" r="19" fill="url(#b-cap)"></circle>
+<circle cx="790" cy="268" r="4" fill="#2a2a2c"></circle>
+</g>
+<rect id="floor-shade" x="100" y="100" width="824" height="824" fill="url(#b-floor)"></rect>
+<use id="edge-bevel" href="#b-sq" fill="none" stroke="url(#b-rim)" stroke-width="6"></use>
+</g>
+</svg>

@@ -2,8 +2,8 @@ import SwiftUI
 
 struct ContentView: View {
     @State private var turntable = Launch.setup.model
-    /// The records that can be loaded.
-    private let records = Launch.setup.records
+    /// The records that can be loaded. Apple Music's arrive after launch.
+    @State private var records = Launch.setup.records
     @State private var mediaKeys = MediaKeys()
     @State private var cameraView: TurntableCameraView = .top
     @State private var adjustedPoses: [TurntableCameraView: CameraPose] = [:]
@@ -89,11 +89,13 @@ struct ContentView: View {
             .onAppear { adjustedPoses = CameraPoseStore.load(deck: turntable.spec.id) }
             .background { keyboardShortcuts }
             .onAppear { mediaKeys.connect(to: turntable) }
+            .task { await loadAppleMusic() }
             .onChange(of: turntable.nowPlaying) { mediaKeys.update(from: turntable) }
             .onChange(of: turntable.isMotorOn) { mediaKeys.update(from: turntable) }
         #if DEBUG
             .task {
                 if CommandLine.arguments.contains("--adjust") { isAdjustingCamera = true }
+                if CommandLine.arguments.contains("--musickit-test") { MusicKitTestWindow.show() }
                 // `--autoplay` presses start after launch, for checking the playing state on screen.
                 if CommandLine.arguments.contains("--autoplay") {
                     try? await Task.sleep(for: .seconds(1.5))
@@ -109,6 +111,13 @@ struct ContentView: View {
                 }
             }
         #endif
+    }
+
+    /// Asks for Apple Music access on first run, lists the library's albums, and puts the last record back.
+    private func loadAppleMusic() async {
+        guard let appleMusic = Launch.setup.appleMusic else { return }
+        records = await appleMusic.libraryRecords()
+        if turntable.record == nil, let last = LastRecord.initial(from: records) { turntable.place(last) }
     }
 
     /// Loading a record by hand is the user's choice, so it is saved.
@@ -170,21 +179,25 @@ struct ContentView: View {
     }
 }
 
-/// What the app starts with. Until Apple Music is wired in, debug builds play the bundled test records.
+/// What the app starts with: Apple Music, whose albums load after launch. Debug builds play the bundled test records
+/// instead with `--test-records` or `--record <folder>`, for checks that need no Apple Music (and the unsigned
+/// `dev-build.sh` app, which MusicKit refuses).
 @MainActor
 private enum Launch {
-    static let setup: (model: TurntableModel, records: [Record]) = {
+    static let setup: (model: TurntableModel, records: [Record], appleMusic: AppleMusicPlayback?) = {
         #if DEBUG
+        let arguments = CommandLine.arguments
         // A snapshot renders its own scene; the app never plays for it.
-        guard !CommandLine.arguments.contains("--snapshot"), let library = LocalPlayback.testLibrary() else {
-            return (TurntableModel(), [])
+        if arguments.contains("--snapshot") { return (TurntableModel(), [], nil) }
+        if arguments.contains("--test-records") || arguments.contains("--record") {
+            guard let library = LocalPlayback.testLibrary() else { return (TurntableModel(), [], nil) }
+            library.playback.isMuted = arguments.contains("--mute")
+            let first = LastRecord.initial(from: library.records, preferred: library.preferred)
+            library.playback.load(first)
+            return (TurntableModel(playback: library.playback, record: first), library.records, nil)
         }
-        library.playback.isMuted = CommandLine.arguments.contains("--mute")
-        let first = LastRecord.initial(from: library.records, preferred: library.preferred)
-        library.playback.load(first)
-        return (TurntableModel(playback: library.playback, record: first), library.records)
-        #else
-        return (TurntableModel(), [])
         #endif
+        let appleMusic = AppleMusicPlayback()
+        return (TurntableModel(playback: appleMusic), [], appleMusic)
     }()
 }

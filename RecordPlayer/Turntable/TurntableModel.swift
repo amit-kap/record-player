@@ -204,6 +204,18 @@ final class TurntableModel {
         change = RecordChange(hasOutgoing: self.record != nil, hasIncoming: record != nil)
     }
 
+    /// Puts `record` straight onto an empty platter, with no change: for the last record, restored once Apple Music
+    /// has loaded after launch.
+    func place(_ record: Record) {
+        guard self.record == nil, change == nil, !isDragging, !isNeedleDown else { return }
+        self.record = record
+        layout = RecordLayout(durations: record.tracks.map(\.duration))
+        currentTrack = 0
+        elapsedSeconds = 0
+        pendingStart = nil
+        playback?.load(record)
+    }
+
     /// Moves a change on. The scene calls it every frame, because it knows whether the arm is home, whether the
     /// platter has stopped and whether the incoming record's grooves are built.
     func advanceChange(by dt: Float, armIsHome: Bool, platterIsStopped: Bool, incomingIsReady: Bool) {

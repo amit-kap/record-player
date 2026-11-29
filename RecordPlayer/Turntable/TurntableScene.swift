@@ -242,12 +242,29 @@ final class TurntableScene {
         advanceLabelFade(by: dt)
     }
 
+    /// Nothing is moving and nothing is waiting to: the next frame would be the same picture.
+    func isAtRest(for model: TurntableModel) -> Bool {
+        guard !model.wantsSpin, !model.isDragging, model.change == nil, platter.speed == 0 else { return false }
+        guard viewChange == nil, labelFade == nil, labelLoads.isEmpty, vinylBuild == nil else { return false }
+        let arrived = abs(model.targetSwing - currentSwing) < 0.0002
+        let liftTarget: Float = model.isNeedleDown && arrived ? 0 : 1
+        guard arrived, abs(liftTarget - lift) < 0.002, abs(pose.blur - blur) < 0.002 else { return false }
+        return buttons.keys.allSatisfy { control in
+            abs((model.pressedControl == control ? 1 : 0) - (buttonTravel[control] ?? 0)) < 0.01
+        }
+    }
+
     // MARK: Record change
 
     /// Runs a record change: builds the grooves of the coming record, tells the model when the arm is home and the
     /// platter has stopped, and moves the record. The model swaps its record when the old one is fully off.
     private func advanceRecordChange(by dt: Float, model: TurntableModel) {
-        if let starts = model.incomingTrackStarts, model.change != nil { prepareVinyl(for: starts) }
+        if let starts = model.incomingTrackStarts, model.change != nil {
+            prepareVinyl(for: starts)
+        } else if model.change == nil, model.record != nil, model.trackStarts != drawnStarts {
+            // A record placed with no change, such as one restored after launch.
+            prepareVinyl(for: model.trackStarts)
+        }
         let incomingStarts = model.incomingTrackStarts
         let coverReady = model.incomingArtwork.map { readyLabel(for: $0.id) != nil } ?? true
         let grooveReady = incomingStarts.map { $0 == drawnStarts || preparedVinyl?.starts == $0 } ?? true
@@ -686,6 +703,27 @@ final class TurntableScene {
     }
 
     // MARK: Parts
+
+    #if DEBUG
+    /// Debug only, for marketing stills: swaps the metal table for a matte stone slab `size` metres across,
+    /// printed with `texture`. `mirror` is how faintly the deck still shows in it, 0...1.
+    /// Takes the floor away, so a still shows the deck alone on a transparent background.
+    func removeFloor() {
+        ground.removeFromParent()
+    }
+
+    func useStoneFloor(texture: CGImage, size: Float = 4, mirror: Float = 0.08) async throws {
+        var stone = PhysicallyBasedMaterial()
+        let resource = try await TextureResource(image: texture, options: .init(semantic: .color))
+        stone.baseColor = .init(tint: NSColor(white: 1, alpha: 1), texture: .init(resource))
+        stone.roughness = .init(floatLiteral: 0.62)
+        stone.metallic = .init(floatLiteral: 0)
+        stone.blending = .transparent(opacity: .init(floatLiteral: 1 - mirror))
+        ground.model = ModelComponent(mesh: .generatePlane(width: size, depth: size), materials: [stone])
+        // Lit by the lamps alone, so the light pools under the key and falls off into darkness.
+        ground.components.remove(ImageBasedLightReceiverComponent.self)
+    }
+    #endif
 
     private func material(_ finish: TurntableTheme.Finish) -> PhysicallyBasedMaterial {
         var material = PhysicallyBasedMaterial()

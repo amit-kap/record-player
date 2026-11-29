@@ -456,10 +456,17 @@ private struct HUDRecordList: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ForEach(records) { record in
-                Button { choose(record) } label: { row(record) }
-                    .buttonStyle(.plain)
+            // A library runs long, so the records scroll and Remove record stays in reach.
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(records) { record in
+                        Button { choose(record) } label: { row(record) }
+                            .buttonStyle(.plain)
+                    }
+                }
             }
+            .frame(maxHeight: 420)
+            .fixedSize(horizontal: false, vertical: true)
             Rectangle().fill(.white.opacity(0.1)).frame(height: 0.5).padding(.vertical, 4)
             Button { choose(nil) } label: {
                 Text("Remove record")
@@ -484,9 +491,11 @@ private struct HUDRecordList: View {
         return HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(record.title)
+                    .lineLimit(1)
                     .font(.system(size: 13, weight: isCurrent ? .semibold : .regular))
                     .foregroundStyle(.white.opacity(isCurrent ? 0.95 : 0.75))
-                Text("\(record.tracks.count) " + (record.tracks.count == 1 ? "track" : "tracks") + " · " + length)
+                Text(record.artist + " · \(record.tracks.count) " + (record.tracks.count == 1 ? "track" : "tracks") + " · " + length)
+                    .lineLimit(1)
                     .hudLabelStyle(0.4)
                     .monospacedDigit()
             }

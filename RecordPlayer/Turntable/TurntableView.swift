@@ -1,4 +1,3 @@
-import RealityKit
 import SwiftUI
 import TurntableCore
 
@@ -11,40 +10,15 @@ struct TurntableView: View {
     var adjustedPoses: [TurntableCameraView: CameraPose] = [:]
 
     @State private var scene: TurntableScene?
-    @State private var frameUpdates: EventSubscription?
     @State private var dragStarted: Bool?
-    @State private var focus = FocusSettings()
 
     var body: some View {
         GeometryReader { proxy in
-            RealityView { content in
-                guard let scene = try? await TurntableScene(
-                    spec: model.spec, theme: theme, trackStarts: model.trackStarts
-                ) else {
-                    return
-                }
-                content.camera = .virtual
-                content.renderingEffects.antialiasing = .multisample4X
-                if #available(macOS 26.0, *) {
-                    content.renderingEffects.customPostProcessing = .effect(DepthOfFieldEffect(focus: focus))
-                }
-                content.add(scene.root)
-                frameUpdates = content.subscribe(to: SceneEvents.Update.self) { event in
-                    MainActor.assumeIsolated {
-                        scene.update(deltaTime: Float(event.deltaTime), model: model)
-                        focus.set(distance: scene.focusDistance, blur: scene.blur)
-                    }
-                }
-                scene.adjustedPoses = adjustedPoses
-                scene.show(cameraView, in: proxy.size, animated: false)
-                self.scene = scene
-            } update: { _ in
-                scene?.show(cameraView, in: proxy.size)
-            }
-            .gesture(press(in: proxy.size))
-            .onChange(of: cameraView) { scene?.show(cameraView, in: proxy.size) }
-            .onChange(of: adjustedPoses) { scene?.adjustedPoses = adjustedPoses }
-            .onChange(of: proxy.size) { scene?.show(cameraView, in: proxy.size) }
+            DeckRenderView(
+                model: model, theme: theme, cameraView: cameraView, adjustedPoses: adjustedPoses, size: proxy.size
+            ) { scene = $0 }
+                // The presses are read here, above the Metal view.
+                .overlay { Color.clear.contentShape(Rectangle()).gesture(press(in: proxy.size)) }
         }
         .background(.black)
         .ignoresSafeArea()
