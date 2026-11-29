@@ -10,8 +10,6 @@ struct HUDDetailPanel: View {
     let choose: (Record?) -> Void
     let hide: () -> Void
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     private static let contentWidth = HUDLayout.detailWidth - 2 * HUDLayout.detailPadding
 
     var body: some View {
@@ -179,9 +177,9 @@ struct HUDDetailPanel: View {
                     Rectangle()
                         .fill(Color.hudAccent)
                         .scaleEffect(x: fraction, anchor: .leading)
-                        // A new track starts from the left at once instead of sweeping back.
+                        // Steps once a second, under a pixel, with no animation: a sweep that never ends kept the
+                        // panel redrawing at the display's rate for the whole song.
                         .id(model.currentTrack)
-                        .animation(reduceMotion || !model.isPlaying ? nil : .linear(duration: 1), value: fraction)
                 }
                 .clipShape(Capsule())
             HStack {
@@ -377,8 +375,8 @@ private struct HUDTrackList: View {
                 if isCurrent {
                     Image(systemName: "waveform")
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Color.hudAccent)
-                        .symbolEffect(.variableColor.iterative, isActive: model.isPlaying && !reduceMotion)
+                        // Still, not animated: an endless symbol effect redrew the panel every frame while playing.
+                        .foregroundStyle(Color.hudAccent.opacity(model.isPlaying ? 1 : 0.5))
                 } else {
                     Text(String(format: "%02d", number))
                         .font(.system(size: 11, weight: .medium, design: .monospaced))

@@ -750,6 +750,8 @@ private final class LabelDisc {
         print.baseColor = .init(tint: NSColor(white: finish.white, alpha: 1), texture: .init(texture))
         print.roughness = .init(floatLiteral: finish.roughness)
         print.metallic = .init(floatLiteral: finish.metallic)
+        // Matte paper: no sheen of the studio on top, which greyed the cover's darks and paled its colours.
+        print.specular = .init(floatLiteral: 0)
         entity.model?.materials = [print]
     }
 }

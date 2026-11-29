@@ -70,7 +70,7 @@ struct TurntableTheme: Sendable {
         vinyl: Finish(white: 0.012, roughness: 0.38, metallic: 0),
         vinylSmooth: 0.16,
         vinylStreak: 0.85,
-        label: Finish(white: 0.85, roughness: 0.6, metallic: 0),
+        label: Finish(white: 0.65, roughness: 0.6, metallic: 0),
         key: Lamp(
             position: [-0.75, 1.15, 0.45], intensity: 46000, color: [1.0, 0.93, 0.84],
             innerAngle: 16, outerAngle: 42
