@@ -1,5 +1,6 @@
 import AppKit
 import CoreGraphics
+import CoreImage
 import simd
 
 
@@ -113,17 +114,33 @@ enum TurntableTextures {
         return ctx.makeImage()!
     }
 
-    /// A cover as a round label's image: the centre square of the cover, filling a square of `size` pixels.
+    /// A cover as a round label's image, `size` pixels on a side. The whole cover fits inside the circle, so
+    /// nothing printed near its corners is cut; a blurred, darker copy of it fills the rest of the label.
     static func coverLabel(_ cover: CGImage, size: Int) -> CGImage {
         let ctx = context(width: size, height: size)
-        let scale = CGFloat(size) / CGFloat(min(cover.width, cover.height))
-        let width = CGFloat(cover.width) * scale
-        let height = CGFloat(cover.height) * scale
+        let s = CGFloat(size)
         ctx.interpolationQuality = .high
-        ctx.draw(cover, in: CGRect(
-            x: (CGFloat(size) - width) / 2, y: (CGFloat(size) - height) / 2, width: width, height: height
-        ))
+        ctx.draw(backdrop(of: cover, size: size), in: CGRect(x: 0, y: 0, width: s, height: s))
+        // The largest rectangle of the cover's shape whose corners touch the circle.
+        let aspect = CGFloat(cover.width) / CGFloat(cover.height)
+        let height = s / (aspect * aspect + 1).squareRoot()
+        let width = height * aspect
+        ctx.draw(cover, in: CGRect(x: (s - width) / 2, y: (s - height) / 2, width: width, height: height))
         return ctx.makeImage()!
+    }
+
+    /// The cover stretched over the whole square, blurred to soft colour and darkened, for the label's edge.
+    private static func backdrop(of cover: CGImage, size: Int) -> CGImage {
+        let small = 64
+        let ctx = context(width: small, height: small)
+        ctx.interpolationQuality = .medium
+        ctx.draw(cover, in: CGRect(x: 0, y: 0, width: small, height: small))
+        let image = CIImage(cgImage: ctx.makeImage()!)
+        let blurred = image.clampedToExtent()
+            .applyingGaussianBlur(sigma: Double(small) * 0.12)
+            .applyingFilter("CIColorControls", parameters: [kCIInputBrightnessKey: -0.12, kCIInputSaturationKey: 1.1])
+            .cropped(to: image.extent)
+        return CIContext().createCGImage(blurred, from: image.extent) ?? ctx.makeImage()!
     }
 
     private static func draw(_ text: String, at centre: CGPoint, size: CGFloat, weight: NSFont.Weight) {

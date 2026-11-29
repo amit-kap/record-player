@@ -31,7 +31,9 @@
 5. **HUD and song artwork (3 days).** A HUD the user shows or hides, with the current song and playback controls; the label shows each song's album cover.
    Verified by: criteria 10, 20 and 21.
 6. **Record picker (4 days).** Library shelf and catalog search for albums and playlists; picking one loads it.
-   Verified by: criteria 3, 4, 5 and 16.
+   - Added 2026-11-29: library tracks play as their Apple Music catalog versions where one exists. Purchased library albums (seen with Foo Fighters, *Wasting Light*) otherwise go through the store's redownload path, which refuses this app's player with "Your computer is not authorised" (error 3048), even with the Mac authorised in Music.
+   - Added 2026-11-29: when Apple Music refuses to play, the deck stops and says why. Today it keeps spinning at 0:00 and retries in silence. This pulls the playback part of criterion 17 forward from M7.
+   Verified by: criteria 3, 4, 5 and 16; *Wasting Light* plays from the library.
 7. **Record change and states (3 days).** Record change animation, last record restored on launch, error states.
    Verified by: criteria 12 and 17.
 8. **Friends' build (3 days).** Signing, notarization, a DMG, app name and icon, one friend install, fixes.
@@ -68,6 +70,13 @@ Developer setup (2026-11-29; done, M1 and M6 are unblocked):
 - Amit's Apple Account added in Xcode → Settings → Accounts.
 - `sudo xcodebuild -runFirstLaunch` run by Amit: "Install Succeeded".
 - Checked 2026-11-29: the Xcode project build signs with the team and runs.
+
+Label and CPU, second pass (2026-11-29; Amit: the cover was washed out and cut to the circle, and CPU was still about 50% while playing):
+- Label: the whole cover now fits inside the circle, its corners on the rim, with a blurred darker copy filling the edge. Before, the circle was cut from the cover's centre, so corner text was lost.
+- Label: matte paper (no specular) at brightness 0.65 instead of 0.85. The key lamp's hotspot sits on the label, so covers rendered about 3.5 times too bright and whites clipped. Checked against a test cover's pixel values in the top view; the side and tonearm views look right too.
+- CPU: two HUD animations ran for the whole song and redrew the glass panel at the display's rate: the waveform's symbol effect and the progress line's one-second sweep. Both are still now. Measured on the debug build, playing, 20 s each, three runs: old 44, 42, 31%; new 30, 21, 21%.
+- Measured, not changed: 30 fps while the record only spins saves about 5 more points; Amit chose to keep 60 fps (2026-11-29). Shadows (5 key lamps) and 4x antialiasing cost under 4 points each.
+- Checked: the playback check passes, label swaps included; the signed build shows a library cover whole on the label. Not checked: CPU in the signed build while Apple Music plays.
 
 Heat and CPU (2026-11-26; Amit: the laptop got too hot to hold at over 50% CPU; not committed):
 - Cause: `RealityView` redrew 120 times a second for as long as the app was open, playing or not, and with the window covered.
