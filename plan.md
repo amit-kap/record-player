@@ -49,7 +49,18 @@ Total: 27 working days. Milestones 4 and 5 were added on 2026-11-13, when Amit m
 - **Repo:** local git on `main`. A GitHub repo is created when Amit asks; its link goes in `repo:` in `concept.md`.
 
 ## Status
-Current milestone: M6, checked and committed by Amit (2026-11-29). M7 was built without the picker and also waits for his check, as do M5 and M4. M1 is done (2026-11-29): Apple Music plays on the deck. M3 was tried by Amit and adjusted (stop returns the arm home).
+Current milestone: M8, friends' build (started 2026-11-29, branch `m8-friends-build`). M6 is checked and committed by Amit (2026-11-29). M7 was built without the picker and also waits for his check, as do M5 and M4. M1 is done (2026-11-29): Apple Music plays on the deck. M3 was tried by Amit and adjusted (stop returns the arm home).
+
+M8 (2026-11-29; friends' build; not committed):
+- Done: Release builds use the hardened runtime (needed for notarization); SwiftUI previews off in Release.
+- Done: `scripts/release.sh` archives Release, exports it with Developer ID, makes a DMG (app plus an Applications link), signs it, notarizes it, staples it and runs the Gatekeeper check. `--no-notarize` stops after the signed DMG.
+- Checked: the Release build with the hardened runtime launches and restores a library record with its cover, so MusicKit still works.
+- Fixed: a capture warning in `MediaKeys.swift`.
+- Done (Amit's yes, 2026-11-29): the first export created the Developer ID Application certificate through Xcode's cloud signing. Its key stays with Apple, so the keychain shows no Developer ID identity and the DMG itself is not signed; notarizing and stapling an unsigned DMG is allowed, and the app inside is Developer ID signed with the hardened runtime.
+- Checked: `scripts/release.sh --no-notarize` makes `build/release/RecordPlayer-0.1.0.dmg` (7.9 MB).
+- Done (2026-11-29): Amit saved notary credentials as the keychain profile `notary` (one profile serves every app on team 4QUY29X9NB built on this Mac; Monocle notarizes in GitHub Actions with its own secrets).
+- Checked: `scripts/release.sh` made `build/release/RecordPlayer-0.1.0.dmg`; Apple accepted it (submission e2036f0b), the ticket is stapled, and Gatekeeper accepts the app inside as "Notarized Developer ID". Notarizing took about 5 minutes.
+- Waiting for Amit: a friend to send the first build to, and the two OPEN items in `prd.md` (name, minimum macOS).
 
 M6 (2026-11-29; record picker; a Sonnet agent wrote the picker view, the supervising session wrote the rest and reviewed it; not committed):
 - Done: Load record opens the picker (`Turntable/RecordPicker.swift`). An empty search shows the library's albums and playlists with covers. Typing shows library matches at once, then Apple Music albums and playlists after a 300 ms pause. Picking one loads its tracks and puts it on the platter.

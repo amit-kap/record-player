@@ -10,7 +10,7 @@ final class MediaKeys {
         self.turntable = turntable
         let center = MPRemoteCommandCenter.shared()
         let handle: (@escaping @MainActor (TurntableModel) -> Void) -> (MPRemoteCommandEvent) -> MPRemoteCommandHandlerStatus = {
-            action in
+            [weak self] action in
             { [weak self] _ in
                 Task { @MainActor in
                     if let turntable = self?.turntable { action(turntable) }
