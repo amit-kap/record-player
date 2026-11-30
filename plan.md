@@ -51,6 +51,16 @@ Total: 27 working days. Milestones 4 and 5 were added on 2026-11-13, when Amit m
 ## Status
 Current milestone: M8, friends' build (started 2026-11-29, branch `m8-friends-build`). M6 is checked and committed by Amit (2026-11-29). M7 was built without the picker and also waits for his check, as do M5 and M4. M1 is done (2026-11-29): Apple Music plays on the deck. M3 was tried by Amit and adjusted (stop returns the arm home).
 
+Onboarding (2026-11-30; branch `onboarding`; not committed). Covers PRD criteria 1 and 17 for a new user:
+- Design: Paper, Turntable file, page "Onboarding — Apple Music". Amit's calls: the macOS prompt for permission; everything else in the right-hand playback panel; numbered steps 1–3 with one button that does the next step; the controls push the steps out once connected; no artwork or footer in the steps; copy kept as "Connect Apple Music" with step 1 "Allow access to Apple Music".
+- Built: `AppleMusicConnection` (state, live account updates, recheck when the app comes to the front), `ConnectionPanel`, the push in `ContentView`, and App menu → Disconnect Apple Music… (opens Privacy → Media & Apple Music). The last record is restored only once connected. Debug: `--connection <state>` shows one state.
+- Tested on Amit's Mac (2026-11-30, debug probe in the Apple Music Test window):
+  - Before access is allowed the account can't be read at all, so step 1 always comes first.
+  - Allow and Don't Allow take effect at once; after Don't Allow only System Settings brings it back.
+  - A running app never sees a change made in System Settings; macOS offers Quit & Reopen. Checked end to end: access off → Open Settings → on → reopen lands on the controls with the last record.
+- Not tested: telling "not signed in" from "no subscription" (marked ASSUMPTION in the code). Needs a second macOS user with no Apple ID, and an Apple ID without a subscription. If they can't be told apart, steps 2 and 3 merge.
+- Not tried by hand: the push animation after the last step ticks.
+
 M8 (2026-11-29; friends' build; not committed):
 - Done: Release builds use the hardened runtime (needed for notarization); SwiftUI previews off in Release.
 - Done: `scripts/release.sh` archives Release, exports it with Developer ID, makes a DMG (app plus an Applications link), signs it, notarizes it, staples it and runs the Gatekeeper check. `--no-notarize` stops after the signed DMG.

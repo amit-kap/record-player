@@ -4,8 +4,26 @@
     {
       "name": "landing-site",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "4321", "--directory", "site"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4321",
+        "--directory",
+        "site"
+      ],
       "port": 4321
+    },
+    {
+      "name": "landing-v2",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4322",
+        "--directory",
+        "landing"
+      ],
+      "port": 4322
     }
   ]
 }

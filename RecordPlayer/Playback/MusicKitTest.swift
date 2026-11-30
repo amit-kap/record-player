@@ -165,6 +165,10 @@ final class MusicKitTest {
     /// Runs while the window is open: asks for access once, then follows the player.
     func start() async {
         note("Window opened. Authorization: \(statusText)")
+        // Onboarding probe: what the account reports before access is allowed, and every change after.
+        await checkSubscription(label: "Before asking")
+        Task { await followSubscription() }
+        Task { await recheckWhenActive() }
         if status == .notDetermined {
             await requestAccess()
         } else if status == .authorized {
@@ -183,14 +187,35 @@ final class MusicKitTest {
         if status == .authorized { await checkSubscription() }
     }
 
-    private func checkSubscription() async {
+    private func checkSubscription(label: String = "Subscription") async {
         do {
             let subscription = try await MusicSubscription.current
             canPlayCatalog = subscription.canPlayCatalogContent
-            note("Subscription: \(subscriptionText)")
+            note("\(label): \(Self.describe(subscription)), authorization \(statusText)")
         } catch {
-            fail("Subscription check", error)
+            fail("\(label) check", error)
         }
+    }
+
+    /// Logs each subscription change while the window is open, e.g. signing in or subscribing in Music.
+    private func followSubscription() async {
+        for await subscription in MusicSubscription.subscriptionUpdates {
+            canPlayCatalog = subscription.canPlayCatalogContent
+            note("Update: \(Self.describe(subscription)), authorization \(MusicAuthorization.currentStatus)")
+        }
+    }
+
+    /// Reads access and the account again each time the app comes to the front, e.g. back from System Settings.
+    private func recheckWhenActive() async {
+        for await _ in NotificationCenter.default.notifications(named: NSApplication.didBecomeActiveNotification) {
+            status = MusicAuthorization.currentStatus
+            note("App active again. Authorization: \(statusText)")
+            await checkSubscription(label: "Recheck")
+        }
+    }
+
+    private static func describe(_ subscription: MusicSubscription) -> String {
+        "canPlayCatalogContent=\(subscription.canPlayCatalogContent) canBecomeSubscriber=\(subscription.canBecomeSubscriber) hasCloudLibraryEnabled=\(subscription.hasCloudLibraryEnabled)"
     }
 
     func loadLibrary() async {

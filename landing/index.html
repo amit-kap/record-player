@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Record Player — Apple Music on a record player for Mac</title>
+  <meta name="description" content="Record Player is a free Mac app with a 3D turntable: pick an album, drop the needle, and it plays your Apple Music, full tracks.">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:title" content="Record Player — Apple Music on a record player for Mac">
+  <meta property="og:description" content="A Mac app with a 3D turntable: pick an album, drop the needle, and it plays.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/og.jpg">
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@700&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol>
+  </defs>
+</svg>
+
+<header class="nav" id="top">
+  <a class="wordmark" href="#top">Record Player</a>
+  <nav aria-label="Main">
+    <a class="nav-link" href="#questions">Questions</a>
+    <a class="btn btn-small" data-download href="RecordPlayer-0.2.0.dmg">Download</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-text">
+      <h1 id="hero-title" data-reveal>Play Apple Music on a record player.</h1>
+      <p class="lead" data-reveal style="--i:1">A Mac app with a 3D turntable: pick an album, drop the needle, and it plays.</p>
+      <div class="hero-action" data-reveal style="--i:2">
+        <a class="btn" data-download href="RecordPlayer-0.2.0.dmg">
+          <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
+          Download for Mac
+        </a>
+        <p class="meta">Version 0.2.0 · 7.9 MB · Free</p>
+      </div>
+    </div>
+
+    <div class="needs" data-reveal style="--i:3">
+      <h2 class="needs-title">What you need</h2>
+      <ul class="needs-list">
+        <li><b>An Apple Music subscription</b><span>Record Player plays your Apple Music, full tracks.</span></li>
+        <li><b>macOS 15 or later</b><span>On a Mac with Intel or Apple silicon.</span></li>
+        <li><b>Your Apple ID, signed in</b><span>On first launch, allow Record Player to use Apple Music.</span></li>
+      </ul>
+    </div>
+
+    <figure class="shot" data-reveal style="--i:4">
+      <img src="assets/app.webp" width="2000" height="1250" fetchpriority="high"
+        alt="The Record Player window: a turntable seen from an angle with a record playing, and a panel with the song, its controls and the track list.">
+    </figure>
+  </section>
+
+  <section class="faq" id="questions" aria-labelledby="faq-title">
+    <div class="faq-in">
+      <h2 id="faq-title" data-reveal>Common questions</h2>
+      <div class="cards" data-reveal style="--i:1">
+        <div class="card c0">
+          <h3><button class="card-btn" type="button" aria-expanded="true" aria-controls="a0" id="q0"><span class="card-tab">Records</span><span class="card-q">What can I play?</span></button></h3>
+          <div class="card-a" id="a0" role="region" aria-labelledby="q0"><p>Any album or playlist, from your library or an Apple Music search. Pick one and it drops onto the platter, with its cover on the label.</p></div>
+        </div>
+        <div class="card c1">
+          <h3><button class="card-btn" type="button" aria-expanded="false" aria-controls="a1" id="q1"><span class="card-tab">Playing</span><span class="card-q">How do I play a record?</span></button></h3>
+          <div class="card-a" id="a1" role="region" aria-labelledby="q1" hidden><p>Drag the tonearm onto the record, or press start on the deck. Drag the arm to another track to skip there, and lift it to stop. Space, the arrow keys and the Mac media keys work too.</p></div>
+        </div>
+        <div class="card c2">
+          <h3><button class="card-btn" type="button" aria-expanded="false" aria-controls="a2" id="q2"><span class="card-tab">Full tracks</span><span class="card-q">Does it play full songs?</span></button></h3>
+          <div class="card-a" id="a2" role="region" aria-labelledby="q2" hidden><p>Yes. With an Apple Music subscription it plays full tracks, not 30-second previews.</p></div>
+        </div>
+        <div class="card c3">
+          <h3><button class="card-btn" type="button" aria-expanded="false" aria-controls="a3" id="q3"><span class="card-tab">Views</span><span class="card-q">Can I look at it from another angle?</span></button></h3>
+          <div class="card-a" id="a3" role="region" aria-labelledby="q3" hidden><p>Three views: from the top, from the side, and close up on the tonearm. Press 1, 2 or 3.</p></div>
+        </div>
+        <div class="card c4">
+          <h3><button class="card-btn" type="button" aria-expanded="false" aria-controls="a4" id="q4"><span class="card-tab">Installing</span><span class="card-q">Will my Mac warn me?</span></button></h3>
+          <div class="card-a" id="a4" role="region" aria-labelledby="q4" hidden><p>No. The app is notarized by Apple, so it opens without a warning. Open the DMG and drag Record Player to Applications.</p></div>
+        </div>
+        <div class="card c5">
+          <h3><button class="card-btn" type="button" aria-expanded="false" aria-controls="a5" id="q5"><span class="card-tab">Price</span><span class="card-q">What does it cost?</span></button></h3>
+          <div class="card-a" id="a5" role="region" aria-labelledby="q5" hidden><p>Record Player is free. Apple Music is a separate subscription from Apple.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p class="foot-name">Record Player</p>
+  <a class="btn" data-download href="RecordPlayer-0.2.0.dmg">
+    <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
+    Download for Mac
+  </a>
+  <p class="foot-copy">© 2026 Amit Kaplinsky</p>
+</footer>
+
+<script src="main.js"></script>
+</body>
+</html>
