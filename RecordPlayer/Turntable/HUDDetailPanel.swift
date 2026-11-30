@@ -1,13 +1,122 @@
 import SwiftUI
 
-/// The full-height panel on the left: the cover, the song under the needle, its controls and the record's tracks.
-/// Press H or its button to hide it.
+/// The full-height panel on the right. It opens on the search for records, or on the player when a record is on the
+/// platter. Picking a record slides to the player; its back arrow slides back to the search. Press H or its button
+/// to hide it.
 struct HUDDetailPanel: View {
     let model: TurntableModel
     /// Where records come from. Nil while none is available.
     let source: RecordSource?
     /// Loads a record, or empties the platter with nil.
     let choose: (Record?) -> Void
+    let hide: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var showsPlayer: Bool
+
+    init(model: TurntableModel, source: RecordSource?, choose: @escaping (Record?) -> Void, hide: @escaping () -> Void) {
+        self.model = model
+        self.source = source
+        self.choose = choose
+        self.hide = hide
+        _showsPlayer = State(initialValue: (model.record != nil || model.change != nil) && !Self.opensSearch)
+    }
+
+    /// `--records` (debug) opens the search even with a record on the platter, for screenshots.
+    private static var opensSearch: Bool {
+        #if DEBUG
+        CommandLine.arguments.contains("--records")
+        #else
+        false
+        #endif
+    }
+
+    var body: some View {
+        ZStack {
+            if showsPlayer {
+                HUDPlayerScreen(model: model, back: { show(player: false) }, hide: hide)
+                    .transition(slide(from: .trailing))
+            } else {
+                HUDSearchPanel(
+                    model: model, source: source,
+                    choose: { record in
+                        show(player: true)
+                        choose(record)
+                    },
+                    showPlayer: { show(player: true) }, hide: hide
+                )
+                .transition(slide(from: .leading))
+            }
+        }
+        .frame(width: HUDLayout.detailWidth)
+        .frame(maxHeight: .infinity)
+        .clipped()
+        .hudGlass()
+        // Any record arriving on the platter brings the player (picked here, put back at launch, or loaded by a
+        // debug flag); an empty platter brings the search.
+        .onChange(of: model.record?.id) { _, new in
+            if new == nil {
+                show(player: false)
+            } else if !Self.opensSearch {
+                show(player: true)
+            }
+        }
+    }
+
+    /// Each screen leaves the way it came: the search to the left, the player to the right.
+    private func slide(from edge: Edge) -> AnyTransition {
+        reduceMotion ? .opacity : .move(edge: edge)
+    }
+
+    private func show(player: Bool) {
+        guard showsPlayer != player else { return }
+        withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .easeInOut(duration: 0.35)) { showsPlayer = player }
+    }
+}
+
+/// What the turntable is doing and the button that hides the panel, with `leading` before them and `trailing`
+/// between them.
+struct HUDPanelHeader<Leading: View, Trailing: View>: View {
+    let model: TurntableModel
+    let hide: () -> Void
+    @ViewBuilder var leading: () -> Leading
+    @ViewBuilder var trailing: () -> Trailing
+
+    var body: some View {
+        HStack(spacing: 8) {
+            leading()
+            Circle()
+                .fill(model.isPlaying ? Color.hudAccent : .white.opacity(0.25))
+                .frame(width: 5, height: 5)
+            Text(state)
+                .hudLabelStyle(0.6)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+            trailing()
+            HUDButton(
+                symbol: "sidebar.right", size: 11, label: "Hide playback", help: "Hide playback (H)", side: 24,
+                action: hide
+            )
+        }
+        .frame(height: 24)
+        .padding(.trailing, -4)
+        .accessibilityElement(children: .contain)
+    }
+
+    private var state: String {
+        if model.change != nil { return "Changing record" }
+        if model.record == nil { return "Empty" }
+        if model.problem != nil { return "Stopped" }
+        guard model.nowPlaying != nil else { return "Ready" }
+        return model.isPlaying ? "Now playing" : "Paused"
+    }
+}
+
+/// The player: the cover, the song under the needle, its controls and the record's tracks. The back arrow returns to
+/// the search.
+private struct HUDPlayerScreen: View {
+    let model: TurntableModel
+    let back: () -> Void
     let hide: () -> Void
 
     private static let contentWidth = HUDLayout.detailWidth - 2 * HUDLayout.detailPadding
@@ -25,90 +134,35 @@ struct HUDDetailPanel: View {
             transport
             HUDTrackList(model: model)
                 .padding(.top, 14)
-            loadRecord
-                .padding(.bottom, 12)
             HUDRecordDetails(record: model.record)
         }
         .padding(HUDLayout.detailPadding)
         .frame(width: HUDLayout.detailWidth)
         .frame(maxHeight: .infinity)
-        .hudGlass()
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Player")
     }
 
-    // MARK: Load
-
-    /// `--records` (debug) opens the list at launch, for screenshots.
-    @State private var showsRecords = HUDDetailPanel.opensList
-
-    private static var opensList: Bool {
-        #if DEBUG
-        CommandLine.arguments.contains("--records")
-        #else
-        false
-        #endif
-    }
-
-    /// Opens the list of records. It is the next step while the platter is empty, so then it carries the accent.
-    private var loadRecord: some View {
-        let isEmpty = model.record == nil && model.change == nil
-        return Button {
-            showsRecords = true
-        } label: {
-            HStack(spacing: 8) {
-                Image(systemName: "plus")
-                    .font(.system(size: 10, weight: .semibold))
-                Text("Load record")
-                    .hudLabelStyle(0.8)
-            }
-            .foregroundStyle(isEmpty ? Color.hudAccent : .white.opacity(0.8))
-            .frame(maxWidth: .infinity, minHeight: 32)
-            .background(
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .strokeBorder(isEmpty ? Color.hudAccent.opacity(0.7) : .white.opacity(0.16), lineWidth: isEmpty ? 1 : 0.5)
-            )
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(source == nil)
-        .popover(isPresented: $showsRecords, arrowEdge: .leading) {
-            if let source {
-                RecordPicker(model: model, source: source) { record in
-                    showsRecords = false
-                    choose(record)
-                }
-            }
-        }
-    }
-
     // MARK: Header
 
-    /// What the turntable is doing, and the button that hides the panel.
+    /// Back to the search, then the state and hide.
     private var header: some View {
-        HStack(spacing: 8) {
-            Circle()
-                .fill(model.isPlaying ? Color.hudAccent : .white.opacity(0.25))
-                .frame(width: 5, height: 5)
-            Text(state)
-                .hudLabelStyle(0.6)
-            Spacer()
-            HUDButton(
-                symbol: "sidebar.right", size: 11, label: "Hide playback", help: "Hide playback (H)", side: 24,
-                action: hide
-            )
+        HUDPanelHeader(model: model, hide: hide) {
+            Button(action: back) {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .frame(width: 24, height: 24)
+                    .background(Circle().fill(.white.opacity(0.08)))
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .help("Search records")
+            .accessibilityLabel("Back to search")
+            Spacer(minLength: 0)
+        } trailing: {
+            EmptyView()
         }
-        .frame(height: 24)
-        .padding(.trailing, -4)
-        .accessibilityElement(children: .contain)
-    }
-
-    private var state: String {
-        if model.change != nil { return "Changing record" }
-        if model.record == nil { return "Empty" }
-        if model.problem != nil { return "Stopped" }
-        guard model.nowPlaying != nil else { return "Ready" }
-        return model.isPlaying ? "Now playing" : "Paused"
     }
 
     // MARK: Song

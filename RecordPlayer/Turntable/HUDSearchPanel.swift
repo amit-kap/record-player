@@ -1,15 +1,20 @@
 import SwiftUI
 
-/// The popover that loads a record: the library's albums and playlists, a search of the catalog, and a row that
-/// empties the platter. Picking a row fetches that record's tracks, then hands it to `choose`.
-struct RecordPicker: View {
+/// The Browse screen, the panel's first: a search field and Recents, the albums recently played on Apple Music.
+/// Typing turns the list into Apple Music catalog results. Picking an album fetches its tracks, then hands it to
+/// `choose`. Apple Music catalog albums only (Amit, 2026-11-30).
+struct HUDSearchPanel: View {
     let model: TurntableModel
-    let source: RecordSource
-    /// Loads a record, or empties the platter with nil.
-    let choose: (Record?) -> Void
+    /// Where records come from. Nil while none is available.
+    let source: RecordSource?
+    /// Loads the picked record.
+    let choose: (Record) -> Void
+    /// Shows the player for the record already on the platter.
+    let showPlayer: () -> Void
+    let hide: () -> Void
 
     /// `--search <term>` (debug) starts with that query, for screenshots.
-    @State private var query = RecordPicker.initialQuery
+    @State private var query = HUDSearchPanel.initialQuery
 
     private static var initialQuery: String {
         #if DEBUG
@@ -18,14 +23,15 @@ struct RecordPicker: View {
         #endif
         return ""
     }
-    /// Nil while the library loads.
+
+    /// The albums recently played on Apple Music. Nil while they load.
     @State private var library: [RecordChoice]?
     @State private var libraryProblem: RecordSourceProblem?
     /// Nil until the search for the current query has answered.
     @State private var catalog: [RecordChoice]?
     @State private var catalogProblem: RecordSourceProblem?
     @State private var pickProblem: RecordSourceProblem?
-    /// The row being fetched. The list waits while it is set.
+    /// The record being fetched. The panel waits while it is set.
     @State private var loadingID: String?
     /// Bumped by "Try again" to rerun the failed call.
     @State private var libraryAttempt = 0
@@ -38,28 +44,32 @@ struct RecordPicker: View {
         let attempt: Int
     }
 
+    private static let contentWidth = HUDLayout.detailWidth - 2 * HUDLayout.detailPadding
+
     private var term: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var isSearching: Bool { source.canSearch && !term.isEmpty }
+    private var isSearching: Bool { !term.isEmpty }
 
     var body: some View {
-        VStack(spacing: 0) {
-            if source.canSearch {
-                searchField
-                    .padding(.bottom, 8)
-            }
+        VStack(alignment: .leading, spacing: 0) {
+            HUDPanelHeader(model: model, hide: hide) { EmptyView() } trailing: { EmptyView() }
+                .padding(.bottom, 10)
+            Text("Search records")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.95))
+                .accessibilityAddTraits(.isHeader)
+                .padding(.bottom, 14)
+            searchField
             content
-                .frame(minHeight: 120, maxHeight: 400)
-                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .disabled(loadingID != nil)
-            Rectangle().fill(.white.opacity(0.1)).frame(height: 0.5).padding(.vertical, 4)
-            removeRecord
         }
-        .disabled(model.change != nil)
-        .padding(12)
-        .frame(width: 340)
-        .frame(maxHeight: 560)
-        .hudGlass()
-        .onAppear { searchFocused = true }
+        .disabled(source == nil || model.change != nil)
+        .padding(HUDLayout.detailPadding)
+        .frame(width: HUDLayout.detailWidth)
+        .frame(maxHeight: .infinity)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Search records")
+        .onAppear { searchFocused = model.record == nil }
         .task(id: libraryAttempt) { await loadLibrary() }
         .task(id: SearchKey(term: isSearching ? term : "", attempt: searchAttempt)) { await runSearch() }
     }
@@ -67,10 +77,11 @@ struct RecordPicker: View {
     // MARK: Loading
 
     private func loadLibrary() async {
+        guard let source else { return }
         library = nil
         libraryProblem = nil
         do {
-            let loaded = try await source.library()
+            let loaded = try await source.browse()
             guard !Task.isCancelled else { return }
             library = loaded
         } catch is CancellationError {
@@ -83,7 +94,7 @@ struct RecordPicker: View {
     private func runSearch() async {
         catalog = nil
         catalogProblem = nil
-        guard isSearching else { return }
+        guard isSearching, let source, source.canSearch else { return }
         let asked = term
         do {
             try await Task.sleep(for: .milliseconds(300))
@@ -97,7 +108,13 @@ struct RecordPicker: View {
         }
     }
 
+    /// The record on the platter only brings the player back; any other is fetched, kept as recent, and loaded.
     private func pick(_ choice: RecordChoice) async {
+        guard let source else { return }
+        if choice.id == model.record?.id {
+            showPlayer()
+            return
+        }
         loadingID = choice.id
         pickProblem = nil
         do {
@@ -120,11 +137,11 @@ struct RecordPicker: View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.white.opacity(0.4))
+                .foregroundStyle(.white.opacity(searchFocused ? 0.7 : 0.4))
             TextField("Search Apple Music", text: $query)
                 .textFieldStyle(.plain)
                 .font(.system(size: 13))
-                .foregroundStyle(.white.opacity(0.9))
+                .foregroundStyle(.white.opacity(0.95))
                 .focused($searchFocused)
             if !query.isEmpty {
                 Button {
@@ -138,75 +155,63 @@ struct RecordPicker: View {
                 .accessibilityLabel("Clear search")
             }
         }
-        .padding(.horizontal, 8)
-        .frame(height: 32)
-        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(.white.opacity(0.08)))
+        .padding(.horizontal, 10)
+        .frame(height: 34)
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.white.opacity(0.06)))
+        .overlay(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(searchFocused ? Color.hudAccent.opacity(0.7) : .white.opacity(0.12), lineWidth: searchFocused ? 1 : 0.5)
+        )
+        .animation(.easeOut(duration: 0.15), value: searchFocused)
     }
 
-    // MARK: List
+    // MARK: Content
 
     @ViewBuilder
     private var content: some View {
-        if isSearching {
+        if source == nil {
+            message("Records arrive once Apple Music is connected.").frame(height: 96)
+        } else if isSearching {
             searchResults
         } else if let libraryProblem {
-            problemView(libraryProblem) { libraryAttempt += 1 }
+            problemView(libraryProblem) { libraryAttempt += 1 }.frame(height: 120)
         } else if let library {
-            if library.isEmpty {
-                libraryEmpty
+            let played = library.filter { $0.kind == .album }
+            if played.isEmpty {
+                message("Nothing played on Apple Music lately. Search for an album.").frame(height: 96)
             } else {
-                scrolling {
-                    section("Albums", library.filter { $0.kind == .album })
-                    section("Playlists", library.filter { $0.kind == .playlist })
-                }
+                scrolling { section("Recents", played) }
             }
         } else {
-            ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
+            ProgressView().controlSize(.small).frame(maxWidth: .infinity).frame(height: 96)
         }
     }
 
-    private var libraryEmpty: some View {
-        VStack(spacing: 4) {
-            Text("Your library is empty.")
-            if source.canSearch { Text("Search Apple Music to find a record.") }
-        }
-        .font(.system(size: 12))
-        .foregroundStyle(.white.opacity(0.5))
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    /// The library's matches at once, then the catalog's once it answers.
+    /// Apple Music catalog albums that match, once the search answers.
     private var searchResults: some View {
-        let mine = (library ?? []).filter { $0.title.localizedStandardContains(term) || $0.subtitle.localizedStandardContains(term) }
-        let mineIDs = Set(mine.map(\.id))
-        let found = (catalog ?? []).filter { !mineIDs.contains($0.id) }
-        let isEmpty = mine.isEmpty && catalog != nil && found.isEmpty && catalogProblem == nil
+        let found = (catalog ?? []).filter { $0.kind == .album }
         return scrolling {
-            if isEmpty {
-                message("No albums or playlists match “\(term)”.").frame(height: 96)
+            if let catalogProblem {
+                problemView(catalogProblem) { searchAttempt += 1 }.frame(height: 96)
+            } else if catalog == nil {
+                ProgressView().controlSize(.small).frame(maxWidth: .infinity).frame(height: 48)
+            } else if found.isEmpty {
+                message("No albums match \u{201C}\(term)\u{201D}.").frame(height: 96)
             } else {
-                section("In your library", mine)
-                header("Apple Music")
-                if let catalogProblem {
-                    problemView(catalogProblem) { searchAttempt += 1 }.frame(height: 96)
-                } else if catalog == nil {
-                    ProgressView().controlSize(.small).frame(maxWidth: .infinity).frame(height: 48)
-                } else {
-                    rows(found)
-                }
+                section("Apple Music", found)
             }
         }
     }
 
     private func scrolling<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         ScrollView {
-            VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
                 if let pickProblem {
                     message(pickProblem.message).padding(.vertical, 8)
                 }
                 content()
             }
+            .padding(.bottom, 8)
         }
         .scrollIndicators(.never)
     }
@@ -222,17 +227,16 @@ struct RecordPicker: View {
 
     private func header(_ title: String) -> some View {
         Text(title)
-            .hudLabelStyle()
+            .hudLabelStyle(0.45)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 8)
-            .padding(.top, 8)
-            .padding(.bottom, 4)
+            .padding(.top, 18)
+            .padding(.bottom, 8)
             .accessibilityAddTraits(.isHeader)
     }
 
     private func rows(_ choices: [RecordChoice]) -> some View {
         ForEach(choices) { choice in
-            RecordPickerRow(
+            HUDSearchRow(
                 choice: choice, isCurrent: choice.id == model.record?.id, isLoading: choice.id == loadingID
             ) {
                 Task { await pick(choice) }
@@ -266,25 +270,10 @@ struct RecordPicker: View {
         .padding(.horizontal, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
-
-    // MARK: Remove
-
-    private var removeRecord: some View {
-        Button { choose(nil) } label: {
-            Text("Remove record")
-                .font(.system(size: 13))
-                .foregroundStyle(.white.opacity(model.record == nil ? 0.3 : 0.7))
-                .padding(.horizontal, 8)
-                .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(model.record == nil || loadingID != nil)
-    }
 }
 
 /// One album or playlist: cover, title and artist. The record on the platter carries a checkmark.
-private struct RecordPickerRow: View {
+private struct HUDSearchRow: View {
     let choice: RecordChoice
     let isCurrent: Bool
     let isLoading: Bool
@@ -292,17 +281,20 @@ private struct RecordPickerRow: View {
 
     @State private var isHovered = false
 
+    private static let inset: CGFloat = 6
+
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 8) {
-                RecordPickerCover(choice: choice)
+            HStack(spacing: 12) {
+                HUDChoiceCover(choice: choice, side: 40, radius: 4)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(choice.title)
-                        .font(.system(size: 13, weight: isCurrent ? .semibold : .regular))
-                        .foregroundStyle(.white.opacity(isCurrent ? 0.95 : 0.75))
+                        .font(.system(size: 13, weight: isCurrent ? .semibold : .medium))
+                        .foregroundStyle(.white.opacity(0.95))
                     if let subtitle {
                         Text(subtitle)
-                            .hudLabelStyle(0.4)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.white.opacity(0.45))
                     }
                 }
                 .lineLimit(1)
@@ -316,9 +308,10 @@ private struct RecordPickerRow: View {
                         .foregroundStyle(Color.hudAccent)
                 }
             }
-            .padding(.horizontal, 8)
-            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(.white.opacity(isHovered ? 0.06 : 0)))
+            .padding(Self.inset)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(.white.opacity(isHovered ? 0.05 : 0)))
+            .padding(.horizontal, -Self.inset)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -331,35 +324,38 @@ private struct RecordPickerRow: View {
     private var subtitle: String? {
         switch choice.kind {
         case .album: choice.subtitle.isEmpty ? nil : choice.subtitle
-        case .playlist: choice.subtitle.isEmpty ? "Playlist" : "Playlist · \(choice.subtitle)"
+        case .playlist: choice.subtitle.isEmpty ? "Playlist" : "Playlist \u{00B7} \(choice.subtitle)"
         }
     }
 }
 
-/// A 40-point cover, loaded when its row appears.
-private struct RecordPickerCover: View {
+/// A choice's cover, loaded at the screen's pixel size when it appears, with a symbol until then.
+private struct HUDChoiceCover: View {
     let choice: RecordChoice
+    let side: CGFloat
+    let radius: CGFloat
 
+    @Environment(\.displayScale) private var displayScale
     @State private var image: CGImage?
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 4, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         shape
             .fill(.white.opacity(0.08))
             .overlay {
                 if let image {
-                    Image(decorative: image, scale: 2)
+                    Image(decorative: image, scale: displayScale)
                         .resizable()
                         .aspectRatio(contentMode: .fill)
                 } else {
                     Image(systemName: choice.kind == .playlist ? "music.note.list" : "music.note")
-                        .font(.system(size: 14))
+                        .font(.system(size: side * 0.3))
                         .foregroundStyle(.white.opacity(0.3))
                 }
             }
             .clipShape(shape)
-            .frame(width: 40, height: 40)
-            .task(id: choice.id) { image = await choice.artwork?.image(pixels: 80) }
+            .frame(width: side, height: side)
+            .task(id: choice.id) { image = await choice.artwork?.image(pixels: Int((side * displayScale).rounded(.up))) }
             .accessibilityHidden(true)
     }
 }

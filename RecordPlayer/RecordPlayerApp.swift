@@ -4,6 +4,11 @@ import SwiftUI
 struct RecordPlayerApp: App {
     init() {
         #if DEBUG
+        // `--fresh` clears every saved setting (last record, recent covers, panel choices) before anything reads
+        // them, so the app opens as on a first launch. Apple Music permission is the system's and stays.
+        if CommandLine.arguments.contains("--fresh"), let id = Bundle.main.bundleIdentifier {
+            UserDefaults.standard.removePersistentDomain(forName: id)
+        }
         // Command-line renders and checks run without waiting for a window.
         Task { @MainActor in
             if await TurntableSnapshot.runIfRequested() { exit(0) }

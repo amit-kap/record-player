@@ -35,11 +35,11 @@ enum RecordSourceProblem: Error, Equatable, Sendable {
     }
 }
 
-/// Where records come from: the user's library and, when it can, a catalog to search.
+/// Where records come from: what to offer before any search and, when it can, a catalog to search.
 @MainActor
 protocol RecordSource: AnyObject {
-    /// The library's albums and playlists, sorted by title. Throws a `RecordSourceProblem`.
-    func library() async throws -> [RecordChoice]
+    /// What the Browse screen lists before anything is typed. Throws a `RecordSourceProblem`.
+    func browse() async throws -> [RecordChoice]
     /// Whether `search` reaches anything.
     var canSearch: Bool { get }
     /// Catalog albums and playlists that match `term`. Throws a `RecordSourceProblem`.
@@ -57,7 +57,7 @@ final class FixedRecordSource: RecordSource {
 
     init(records: [Record]) { self.records = records }
 
-    func library() async throws -> [RecordChoice] {
+    func browse() async throws -> [RecordChoice] {
         records.map {
             RecordChoice(
                 id: $0.id, kind: .album, title: $0.title, subtitle: $0.artist, artwork: $0.artwork, isInLibrary: true
