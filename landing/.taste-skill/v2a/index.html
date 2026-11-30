@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Record Player — Apple Music on a record player for Mac</title>
+  <meta name="description" content="Record Player is a free Mac app with a 3D turntable: pick an album, drop the needle, and it plays your Apple Music, full tracks.">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:title" content="Record Player — Apple Music on a record player for Mac">
+  <meta property="og:description" content="A Mac app with a 3D turntable: pick an album, drop the needle, and it plays.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/og.jpg">
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@700&family=Source+Serif+4:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></symbol>
+  </defs>
+</svg>
+
+<header class="nav">
+  <div class="nav-in">
+    <a class="wordmark" href="#top">Record Player</a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="#how">How it plays</a>
+      <a href="#questions">Questions</a>
+      <a class="btn btn-small" data-download href="RecordPlayer-0.1.0.dmg">Download</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-text">
+      <h1 id="hero-title" data-reveal>Play Apple Music on a record player.</h1>
+      <div class="hero-sub">
+        <p class="lead" data-reveal style="--i:1">A Mac app with a 3D turntable: pick an album, drop the needle, and it plays.</p>
+        <p data-reveal style="--i:2">
+          <a class="btn" data-download href="RecordPlayer-0.1.0.dmg">
+            <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
+            Download for Mac
+          </a>
+        </p>
+        <ul class="facts" data-reveal style="--i:3">
+          <li>Version 0.1.0</li><li>7.9 MB</li><li>macOS 15+</li><li>Free</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="record-stage" data-reveal-record>
+      <div class="record" id="record">
+        <img class="record-deck" src="assets/deck.webp" width="2328" height="1816" alt="A turntable seen from above, with a record on the platter.">
+        <img class="record-label" id="label" src="assets/deck-label.png" width="518" height="518" alt="">
+        <button class="play" id="play" type="button" aria-pressed="false" aria-label="Play the sample">
+          <svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="showcase" aria-labelledby="showcase-title">
+    <div class="plate">
+      <div class="plate-disc" aria-hidden="true"></div>
+      <div class="plate-shot" data-reveal>
+        <img id="shot-library" src="assets/m6-picker-library.jpg" width="1033" height="1800" alt="The record picker listing albums from your library, with a search field for Apple Music.">
+        <img id="shot-search" src="assets/m6-picker-search.jpg" width="1033" height="1800" alt="The record picker showing Apple Music search results." hidden>
+      </div>
+    </div>
+    <div class="showcase-copy">
+      <div class="tabs" role="tablist" aria-label="Where records come from" data-reveal>
+        <button class="tab" role="tab" id="tab-library" aria-selected="true" aria-controls="shot-library" type="button">Library</button>
+        <button class="tab" role="tab" id="tab-search" aria-selected="false" aria-controls="shot-search" type="button" tabindex="-1">Search</button>
+      </div>
+      <div class="showcase-mid">
+        <h2 id="showcase-title" data-reveal>Any album or playlist</h2>
+        <p data-reveal style="--i:1">Records are albums or playlists, from your library or an Apple Music search.</p>
+      </div>
+      <div class="cells" data-reveal style="--i:2">
+        <a class="cell cell-ink" data-download href="RecordPlayer-0.1.0.dmg">
+          <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
+          Download
+        </a>
+        <a class="cell cell-tone" href="#how">
+          See how it plays
+          <svg class="ic" aria-hidden="true"><use href="#i-arrow-down"/></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="features" aria-labelledby="features-title">
+    <div class="features-head">
+      <h2 id="features-title" data-reveal>What's on the deck</h2>
+      <p data-reveal style="--i:1">Each part of the turntable, up close.</p>
+    </div>
+    <div class="tiles">
+      <figure class="tile-item r1" data-reveal style="--i:0">
+        <div class="tile tile-bone"><div class="disc"><img src="assets/m5-label-top.jpg" width="1800" height="1125" loading="lazy" alt="The record label from above, showing a song's cover." style="--x:.42;--y:.5;--z:2.6"></div></div>
+        <figcaption><b>Label</b><span>It shows each song's album cover, changing with the song.</span></figcaption>
+      </figure>
+      <figure class="tile-item wide" data-reveal style="--i:1">
+        <div class="tile tile-graphite"><div class="disc"><img src="assets/m4-tonearm.jpg" width="1800" height="1125" loading="lazy" alt="The tonearm close-up, with the needle over the record." style="--x:.5;--y:.55;--z:1.5"></div></div>
+        <figcaption><b>Tonearm</b><span>Drag it onto the record to play, or to another track band to skip there. Lift it to stop. It moves inward as the record plays.</span></figcaption>
+      </figure>
+      <figure class="tile-item r1" data-reveal style="--i:2">
+        <div class="tile tile-bone"><div class="disc"><img src="assets/m4-side.jpg" width="1800" height="1125" loading="lazy" alt="The turntable seen from the side at 45 degrees." style="--x:.5;--y:.52;--z:1.25"></div></div>
+        <figcaption><b>Side view</b><span>Top, side at 45°, or tonearm close-up. Keys 1, 2, 3.</span></figcaption>
+      </figure>
+      <figure class="tile-item" data-reveal style="--i:1">
+        <div class="tile tile-graphite"><div class="disc"><img src="assets/m7-change-drop-top.jpg" width="1800" height="1125" loading="lazy" alt="A new record dropping onto the platter." style="--x:.42;--y:.5;--z:1.7"></div></div>
+        <figcaption><b>Record change</b><span>The old record lifts off, the new one drops on.</span></figcaption>
+      </figure>
+      <figure class="tile-item" data-reveal style="--i:2">
+        <div class="tile tile-bone"><div class="disc"><img src="assets/m5-hud.jpg" width="1800" height="1159" loading="lazy" alt="The HUD panel showing the song, controls and view switch." style="--x:.8;--y:.4;--z:2"></div></div>
+        <figcaption><b>HUD</b><span>A panel with the song, controls and view switch. Show it or hide it.</span></figcaption>
+      </figure>
+      <figure class="tile-item" data-reveal style="--i:3">
+        <div class="tile tile-graphite"><div class="disc"><img src="assets/m7-empty-top.jpg" width="1800" height="1125" loading="lazy" alt="The empty platter, waiting for a record." style="--x:.42;--y:.5;--z:1.25"></div></div>
+        <figcaption><b>Empty platter</b><span>With no record on, Load record is the one lit action.</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="how" id="how" aria-labelledby="how-title">
+    <ol class="fields">
+      <li class="field f1">
+        <h2 id="how-title" data-reveal>How it plays</h2>
+        <p class="clause" data-reveal style="--i:1">First, the platter is empty.</p>
+        <div class="stage" data-reveal style="--i:2"><div class="disc"><img src="assets/m7-empty-top.jpg" width="1800" height="1125" loading="lazy" alt="An empty platter seen from above." style="--x:.42;--y:.5;--z:1.17"></div></div>
+      </li>
+      <li class="field f2">
+        <p class="clause" data-reveal>Then a record drops on.</p>
+        <div class="stage" data-reveal style="--i:1"><div class="disc"><img src="assets/m7-change-drop-top.jpg" width="1800" height="1125" loading="lazy" alt="A record dropping onto the platter." style="--x:.42;--y:.5;--z:1.17"></div></div>
+      </li>
+      <li class="field f3">
+        <p class="clause" data-reveal>Drop the needle and it plays.</p>
+        <div class="stage" data-reveal style="--i:1"><div class="disc"><img src="assets/m3-playing.jpg" width="1800" height="1125" loading="lazy" alt="The record playing, with the needle down." style="--x:.42;--y:.5;--z:1.17"></div></div>
+      </li>
+      <li class="field f4">
+        <p class="clause" data-reveal>Each song's cover turns on the label.</p>
+        <div class="stage" data-reveal style="--i:1"><div class="disc"><img src="assets/m5-label-top.jpg" width="1800" height="1125" loading="lazy" alt="A song's album cover on the label of the spinning record." style="--x:.42;--y:.5;--z:1.17"></div></div>
+      </li>
+    </ol>
+  </section>
+
+  <section class="faq" id="questions" aria-labelledby="faq-title">
+    <div class="faq-in">
+      <h2 id="faq-title" data-reveal>Common questions</h2>
+      <div class="cards" data-reveal style="--i:1">
+        <div class="card c0">
+          <h3><button class="card-btn" type="button" aria-expanded="true" aria-controls="a0" id="q0"><span class="card-tab">Subscription</span><span class="card-q">Do I need Apple Music?</span></button></h3>
+          <div class="card-a" id="a0" role="region" aria-labelledby="q0"><p>Yes. Record Player needs an Apple Music subscription.</p></div>
+        </div>
+        <div class="card c1">
+          <h3><button class="card-btn" type="button" aria-expanded="false" aria-controls="a1" id="q1"><span class="card-tab">Full tracks</span><span class="card-q">Does it play full tracks?</span></button></h3>
+          <div class="card-a" id="a1" role="region" aria-labelledby="q1" hidden><p>Yes. It plays full tracks, not 30-second previews.</p></div>
+        </div>
+        <div class="card c2">
+          <h3><button class="card-btn" type="button" aria-expanded="false" aria-controls="a2" id="q2"><span class="card-tab">Your Mac</span><span class="card-q">Which Macs does it run on?</span></button></h3>
+          <div class="card-a" id="a2" role="region" aria-labelledby="q2" hidden><p>macOS 15 or later, on Intel and Apple silicon.</p></div>
+        </div>
+        <div class="card c3">
+          <h3><button class="card-btn" type="button" aria-expanded="false" aria-controls="a3" id="q3"><span class="card-tab">Opening it</span><span class="card-q">Will my Mac warn me?</span></button></h3>
+          <div class="card-a" id="a3" role="region" aria-labelledby="q3" hidden><p>No. The app is notarized by Apple, so it opens without a Gatekeeper warning. Drag it to Applications.</p></div>
+        </div>
+        <div class="card c4">
+          <h3><button class="card-btn" type="button" aria-expanded="false" aria-controls="a4" id="q4"><span class="card-tab">Price</span><span class="card-q">What does it cost?</span></button></h3>
+          <div class="card-a" id="a4" role="region" aria-labelledby="q4" hidden><p>Record Player is free.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta" aria-labelledby="cta-title">
+    <div class="cta-deck"><img src="assets/deck.webp" width="2328" height="1816" loading="lazy" alt="The turntable from above, a record on the platter and the tonearm at rest."></div>
+    <div class="cta-copy">
+      <h2 id="cta-title" data-reveal>Drop the needle.</h2>
+      <p data-reveal style="--i:1">Put your Apple Music on a record player, on your Mac.</p>
+      <ul class="facts facts-lead" data-reveal style="--i:2"><li>Version 0.1.0</li><li>7.9 MB</li></ul>
+      <p data-reveal style="--i:3">
+        <a class="btn" data-download href="RecordPlayer-0.1.0.dmg">
+          <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
+          Download for Mac
+        </a>
+      </p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <svg class="foot-mark" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
+    <circle cx="600" cy="600" r="592" fill="#303029"/>
+    <circle cx="600" cy="600" r="196" fill="#ecebe7"/>
+    <circle cx="600" cy="600" r="12" fill="#0e0e0d"/>
+  </svg>
+  <div class="foot-in">
+    <p class="foot-name">Record Player</p>
+    <nav class="foot-links" aria-label="Footer">
+      <a data-download href="RecordPlayer-0.1.0.dmg">Download</a>
+      <a href="#how">How it plays</a>
+      <a href="#questions">Questions</a>
+    </nav>
+    <p class="foot-copy">© 2026 Amit Kaplinsky</p>
+  </div>
+</footer>
+
+<script src="main.js"></script>
+</body>
+</html>
