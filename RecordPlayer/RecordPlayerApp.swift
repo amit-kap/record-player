@@ -18,6 +18,13 @@ struct RecordPlayerApp: App {
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1280, height: 800)
         .windowResizability(.contentMinSize)
+        .commands {
+            // MusicKit can't sign out or give up access itself; turning access off in System Settings is the
+            // disconnect. macOS then reopens the app, which comes back on the steps to connect.
+            CommandGroup(after: .appSettings) {
+                Button("Disconnect Apple Music\u{2026}") { AppleMusicConnection.openSettings() }
+            }
+        }
         #if DEBUG
         .commands { MusicKitTestCommands() }
         #endif

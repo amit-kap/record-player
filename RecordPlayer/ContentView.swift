@@ -13,6 +13,8 @@ struct ContentView: View {
     @State private var isViewsShown = ContentView.hudFlag
         ?? UserDefaults.standard.object(forKey: ContentView.viewsKey) as? Bool ?? false
     @State private var pointer = PointerActivity()
+    /// Whether the panel shows the controls rather than the steps to connect Apple Music.
+    @State private var showsControls = Launch.setup.connection.map { $0.state == .connected || $0.state == .checking } ?? true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -24,7 +26,7 @@ struct ContentView: View {
             .frame(minWidth: HUDLayout.minimumSize.width, minHeight: HUDLayout.minimumSize.height)
             .overlay(alignment: .trailing) {
                 if isPlaybackShown {
-                    HUDDetailPanel(model: turntable, source: Launch.setup.source, choose: load, hide: togglePlayback)
+                    playbackPanel
                         .padding(HUDLayout.inset)
                         // Up into the title bar's space: the panel runs the window's full height.
                         .ignoresSafeArea()
@@ -99,7 +101,9 @@ struct ContentView: View {
             .onAppear { adjustedPoses = CameraPoseStore.load(deck: turntable.spec.id) }
             .background { keyboardShortcuts }
             .onAppear { mediaKeys.connect(to: turntable) }
-            .task { await loadAppleMusic() }
+            .task { await Launch.setup.connection?.start() }
+            .task(id: showsControls) { if showsControls { await loadAppleMusic() } }
+            .onChange(of: Launch.setup.connection?.state) { connectionChanged() }
             .onChange(of: turntable.nowPlaying) { mediaKeys.update(from: turntable) }
             .onChange(of: turntable.isMotorOn) { mediaKeys.update(from: turntable) }
         #if DEBUG
@@ -162,13 +166,47 @@ struct ContentView: View {
         #endif
     }
 
+    /// The controls, or until Apple Music can play, the steps to connect it. When the last step is done, the ticks
+    /// show for a moment, then the controls push the steps out to the left.
+    private var playbackPanel: some View {
+        ZStack {
+            if showsControls {
+                HUDDetailPanel(model: turntable, source: Launch.setup.source, choose: load, hide: togglePlayback)
+                    .transition(panelPush)
+            } else if let connection = Launch.setup.connection {
+                ConnectionPanel(connection: connection, hide: togglePlayback)
+                    .transition(panelPush)
+            }
+        }
+        // The glass stays put while its content moves through it.
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
+    }
+
+    private var panelPush: AnyTransition { reduceMotion ? .opacity : .push(from: .trailing) }
+
+    private func connectionChanged() {
+        guard let state = Launch.setup.connection?.state else { return }
+        switch state {
+        case .connected:
+            guard !showsControls else { return }
+            Task {
+                try? await Task.sleep(for: .seconds(0.9))
+                withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .easeInOut(duration: 0.45)) { showsControls = true }
+            }
+        case .checking:
+            break
+        default:
+            withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .easeInOut(duration: 0.45)) { showsControls = false }
+        }
+    }
+
     /// The alert to show: why the deck stopped instead of playing.
     private var toast: Toast? {
         turntable.problem.map { Toast(message: $0.message, actionTitle: "Try again") }
     }
 
-    /// Asks for Apple Music access on first run and puts the last record back. A first launch starts empty, with
-    /// Load record lit.
+    /// Puts the last record back once Apple Music can play. A first launch starts empty, with Load record lit.
     private func loadAppleMusic() async {
         guard let appleMusic = Launch.setup.appleMusic else { return }
         guard case .record(let id) = LastRecord.saved, let last = await appleMusic.record(id: id),
@@ -240,21 +278,23 @@ struct ContentView: View {
 /// `dev-build.sh` app, which MusicKit refuses).
 @MainActor
 private enum Launch {
-    static let setup: (model: TurntableModel, source: RecordSource?, appleMusic: AppleMusicPlayback?) = {
+    static let setup: (
+        model: TurntableModel, source: RecordSource?, appleMusic: AppleMusicPlayback?, connection: AppleMusicConnection?
+    ) = {
         #if DEBUG
         let arguments = CommandLine.arguments
         // A snapshot renders its own scene; the app never plays for it.
-        if arguments.contains("--snapshot") { return (TurntableModel(), nil, nil) }
+        if arguments.contains("--snapshot") { return (TurntableModel(), nil, nil, nil) }
         if arguments.contains("--test-records") || arguments.contains("--record") {
-            guard let library = LocalPlayback.testLibrary() else { return (TurntableModel(), nil, nil) }
+            guard let library = LocalPlayback.testLibrary() else { return (TurntableModel(), nil, nil, nil) }
             library.playback.isMuted = arguments.contains("--mute")
             let first = LastRecord.initial(from: library.records, preferred: library.preferred)
             library.playback.load(first)
             let source = FixedRecordSource(records: library.records)
-            return (TurntableModel(playback: library.playback, record: first), source, nil)
+            return (TurntableModel(playback: library.playback, record: first), source, nil, nil)
         }
         #endif
         let appleMusic = AppleMusicPlayback()
-        return (TurntableModel(playback: appleMusic), appleMusic, appleMusic)
+        return (TurntableModel(playback: appleMusic), appleMusic, appleMusic, AppleMusicConnection())
     }()
 }

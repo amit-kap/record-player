@@ -528,7 +528,7 @@ private struct StartTimedOut: LocalizedError {
 }
 
 /// Whether the Mac is online, kept current.
-private final class NetworkWatch: @unchecked Sendable {
+final class NetworkWatch: @unchecked Sendable {
     private let monitor = NWPathMonitor()
     private let lock = NSLock()
     private var online = true
