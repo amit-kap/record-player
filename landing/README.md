@@ -9,7 +9,7 @@
 3. **Signups:** none. A launch page has no waitlist.
 4. **Open items:**
    1. **The app image is a stand-in.** `assets/app.webp` is the M5 window playing a test record. Replace it with a fresh screenshot of the app playing an Apple Music album, with the panel open (Cmd-Shift-4, Space, click the window). Keep the file name, or update `width`/`height` on the `<img>`.
-   2. **The DMG isn't hosted.** The button points to `RecordPlayer-0.1.0.dmg`, next to the page. Change `DOWNLOAD_URL` in `main.js`.
+   2. **The DMG isn't hosted.** The button points to `RecordPlayer-0.2.0.dmg`, next to the page. Change `DOWNLOAD_URL` in `main.js`.
    3. **Deploying** isn't set up. The page is local only.
 5. **Checks:** taste-skill's inspector passes everything except "at least four pictures". Amit asked for exactly one image, so that rule is overridden on purpose.
 6. **Unused files:** the earlier long version is kept in `.taste-skill/v2a/`. `assets/` still holds its images; only `app.webp`, `icon.svg` and `og.jpg` are used.

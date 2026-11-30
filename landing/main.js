@@ -1,7 +1,7 @@
 // Record Player landing page. Plain script, no dependencies.
 
 // The one place to change the download link (the markup carries the same placeholder).
-const DOWNLOAD_URL = 'RecordPlayer-0.1.0.dmg';
+const DOWNLOAD_URL = 'RecordPlayer-0.2.0.dmg';
 document.querySelectorAll('[data-download]').forEach((a) => { a.href = DOWNLOAD_URL; });
 
 // ---- entrances: reveal once, in reading order ----
