@@ -48,7 +48,7 @@ struct ConnectionPanel: View {
                 .hudLabelStyle(0.6)
             Spacer()
             HUDButton(
-                symbol: "sidebar.right", size: 11, label: "Hide playback", help: "Hide playback (H)", side: 24,
+                symbol: "music.note", size: 11, label: "Hide playback", help: "Hide playback (H)", side: 24,
                 action: hide
             )
         }

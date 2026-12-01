@@ -53,7 +53,7 @@ struct HUDSearchPanel: View {
         VStack(alignment: .leading, spacing: 0) {
             HUDPanelHeader(model: model, hide: hide) { EmptyView() } trailing: { EmptyView() }
                 .padding(.bottom, 10)
-            Text("Search records")
+            Text("Music Library")
                 .font(.system(size: 20, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.95))
                 .accessibilityAddTraits(.isHeader)
@@ -68,7 +68,7 @@ struct HUDSearchPanel: View {
         .frame(width: HUDLayout.detailWidth)
         .frame(maxHeight: .infinity)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Search records")
+        .accessibilityLabel("Music Library")
         .onAppear { searchFocused = model.record == nil }
         .task(id: libraryAttempt) { await loadLibrary() }
         .task(id: SearchKey(term: isSearching ? term : "", attempt: searchAttempt)) { await runSearch() }
@@ -183,22 +183,30 @@ struct HUDSearchPanel: View {
                 scrolling { section("Recents", played) }
             }
         } else {
-            ProgressView().controlSize(.small).frame(maxWidth: .infinity).frame(height: 96)
+            loader
         }
     }
 
+    /// The loader in the middle of the space under the search field.
+    private var loader: some View {
+        HUDNoteLoader().frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
     /// Apple Music catalog albums that match, once the search answers.
+    @ViewBuilder
     private var searchResults: some View {
         let found = (catalog ?? []).filter { $0.kind == .album }
-        return scrolling {
-            if let catalogProblem {
-                problemView(catalogProblem) { searchAttempt += 1 }.frame(height: 96)
-            } else if catalog == nil {
-                ProgressView().controlSize(.small).frame(maxWidth: .infinity).frame(height: 48)
-            } else if found.isEmpty {
-                message("No albums match \u{201C}\(term)\u{201D}.").frame(height: 96)
-            } else {
-                section("Apple Music", found)
+        if catalog == nil, catalogProblem == nil {
+            loader
+        } else {
+            scrolling {
+                if let catalogProblem {
+                    problemView(catalogProblem) { searchAttempt += 1 }.frame(height: 96)
+                } else if found.isEmpty {
+                    message("No albums match \u{201C}\(term)\u{201D}.").frame(height: 96)
+                } else {
+                    section("Apple Music", found)
+                }
             }
         }
     }
@@ -357,5 +365,40 @@ private struct HUDChoiceCover: View {
             .frame(width: side, height: side)
             .task(id: choice.id) { image = await choice.artwork?.image(pixels: Int((side * displayScale).rounded(.up))) }
             .accessibilityHidden(true)
+    }
+}
+
+/// While records load: a rounded square with a music note gliding through it from left to right, again and again,
+/// like a carousel. It draws about 30 times a second and only while shown.
+struct HUDNoteLoader: View {
+    var side: CGFloat = 72
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Seconds for one note to cross the square.
+    private static let period = 1.2
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { context in
+            let phase = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
+                .truncatingRemainder(dividingBy: Self.period) / Self.period
+            ZStack {
+                // Two notes a square apart, so one enters on the left as the other leaves on the right. With reduced
+                // motion one note rests in the middle.
+                ForEach([-1.0, 0.0], id: \.self) { lap in
+                    Image(systemName: "music.note")
+                        .font(.system(size: side * 0.4, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.6))
+                        .offset(x: (phase + lap) * side)
+                }
+            }
+            .frame(width: side, height: side)
+            .background(shape.fill(.white.opacity(0.08)))
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(.white.opacity(0.1), lineWidth: 0.5))
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Loading")
     }
 }

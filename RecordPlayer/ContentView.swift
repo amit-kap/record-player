@@ -55,7 +55,7 @@ struct ContentView: View {
                 if !isPlaybackShown {
                     // Where the panel's own hide button sits, so the toggle stays in one place.
                     HUDShowButton(
-                        symbol: "sidebar.right", label: "Show playback", help: "Show playback (H)",
+                        symbol: "music.note", label: "Show playback", help: "Show playback (H)",
                         pointer: pointer, show: togglePlayback
                     )
                         .padding(.top, 29)

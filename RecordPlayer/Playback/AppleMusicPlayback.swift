@@ -230,10 +230,14 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
             streams[id] = (detailed, tracks.map { Optional($0) })
         }
         let cover = Self.artwork(detailed.artwork, id: id)
-        return try made(id: id, title: detailed.title, artist: detailed.artistName, artwork: cover, tracks: tracks) { _ in
+        var record = try made(id: id, title: detailed.title, artist: detailed.artistName, artwork: cover, tracks: tracks) { _ in
             // An album's tracks share its cover, so they carry none of their own.
             (detailed.title, nil)
         }
+        // "Music" is Apple's catch-all genre, listed after the real one.
+        record.genre = detailed.genreNames.first { $0 != "Music" }
+        record.year = detailed.releaseDate.map { Calendar(identifier: .gregorian).component(.year, from: $0) }
+        return record
     }
 
     private func record(id: String, playlist: Playlist) async throws -> Record {

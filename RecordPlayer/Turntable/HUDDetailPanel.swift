@@ -32,23 +32,25 @@ struct HUDDetailPanel: View {
     }
 
     var body: some View {
-        ZStack {
-            if showsPlayer {
-                HUDPlayerScreen(model: model, back: { show(player: false) }, hide: hide)
-                    .transition(slide(from: .trailing))
-            } else {
-                HUDSearchPanel(
-                    model: model, source: source,
-                    choose: { record in
-                        show(player: true)
-                        choose(record)
-                    },
-                    showPlayer: { show(player: true) }, hide: hide
-                )
-                .transition(slide(from: .leading))
-            }
+        // Both screens sit side by side and the row slides as one, so the player pushes the search out to the left
+        // and back brings it in from the left. The hidden screen is disabled, so its search field never keeps the
+        // keyboard. With reduced motion they are stacked and crossfade instead.
+        let row = reduceMotion ? AnyLayout(ZStackLayout()) : AnyLayout(HStackLayout(spacing: 0))
+        row {
+            HUDSearchPanel(
+                model: model, source: source,
+                choose: { record in
+                    show(player: true)
+                    choose(record)
+                },
+                showPlayer: { show(player: true) }, hide: hide
+            )
+            .screen(isShown: !showsPlayer, reduceMotion: reduceMotion)
+            HUDPlayerScreen(model: model, back: { show(player: false) }, hide: hide)
+                .screen(isShown: showsPlayer, reduceMotion: reduceMotion)
         }
-        .frame(width: HUDLayout.detailWidth)
+        .offset(x: !reduceMotion && showsPlayer ? -HUDLayout.detailWidth : 0)
+        .frame(width: HUDLayout.detailWidth, alignment: .leading)
         .frame(maxHeight: .infinity)
         .clipped()
         .hudGlass()
@@ -63,14 +65,22 @@ struct HUDDetailPanel: View {
         }
     }
 
-    /// Each screen leaves the way it came: the search to the left, the player to the right.
-    private func slide(from edge: Edge) -> AnyTransition {
-        reduceMotion ? .opacity : .move(edge: edge)
-    }
-
     private func show(player: Bool) {
         guard showsPlayer != player else { return }
         withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .easeInOut(duration: 0.35)) { showsPlayer = player }
+    }
+}
+
+private extension View {
+    /// One of the panel's two screens: full width, and only usable while shown. With reduced motion the screens
+    /// crossfade in place instead of sliding.
+    func screen(isShown: Bool, reduceMotion: Bool) -> some View {
+        frame(width: HUDLayout.detailWidth)
+            .frame(maxHeight: .infinity)
+            .opacity(reduceMotion && !isShown ? 0 : 1)
+            .disabled(!isShown)
+            .allowsHitTesting(isShown)
+            .accessibilityHidden(!isShown)
     }
 }
 
@@ -94,7 +104,7 @@ struct HUDPanelHeader<Leading: View, Trailing: View>: View {
             Spacer(minLength: 0)
             trailing()
             HUDButton(
-                symbol: "sidebar.right", size: 11, label: "Hide playback", help: "Hide playback (H)", side: 24,
+                symbol: "music.note", size: 11, label: "Hide playback", help: "Hide playback (H)", side: 24,
                 action: hide
             )
         }
@@ -119,6 +129,9 @@ private struct HUDPlayerScreen: View {
     let back: () -> Void
     let hide: () -> Void
 
+    /// The record whose sound has begun, so the progress shows.
+    @State private var startedRecord: String?
+
     private static let contentWidth = HUDLayout.detailWidth - 2 * HUDLayout.detailPadding
 
     var body: some View {
@@ -129,8 +142,11 @@ private struct HUDPlayerScreen: View {
                 .padding(.bottom, 16)
             info
                 .padding(.bottom, 16)
-            progress
-                .padding(.bottom, 12)
+            if hasStarted {
+                progress
+                    .padding(.bottom, 12)
+                    .transition(.opacity)
+            }
             transport
             HUDTrackList(model: model)
                 .padding(.top, 14)
@@ -139,8 +155,20 @@ private struct HUDPlayerScreen: View {
         .padding(HUDLayout.detailPadding)
         .frame(width: HUDLayout.detailWidth)
         .frame(maxHeight: .infinity)
+        .animation(.easeOut(duration: 0.2), value: hasStarted)
+        .onAppear(perform: noteStart)
+        .onChange(of: model.isLoadingSound) { noteStart() }
+        .onChange(of: model.nowPlaying) { noteStart() }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Player")
+    }
+
+    /// A track's sound has begun on this record; until then there is no time to show. Once shown, it stays through
+    /// track changes and pauses.
+    private var hasStarted: Bool { startedRecord != nil && startedRecord == model.record?.id }
+
+    private func noteStart() {
+        if model.nowPlaying != nil, !model.isLoadingSound { startedRecord = model.record?.id }
     }
 
     // MARK: Header
@@ -157,8 +185,8 @@ private struct HUDPlayerScreen: View {
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)
-            .help("Search records")
-            .accessibilityLabel("Back to search")
+            .help("Music Library")
+            .accessibilityLabel("Back to Music Library")
             Spacer(minLength: 0)
         } trailing: {
             EmptyView()
@@ -179,8 +207,8 @@ private struct HUDPlayerScreen: View {
                 .foregroundStyle(.white.opacity(model.record == nil ? 0.5 : 0.95))
                 .minimumScaleFactor(0.7)
                 .help(title)
-            if let artist {
-                Text(artist)
+            if let byline {
+                Text(byline)
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(.white.opacity(0.7))
             }
@@ -207,6 +235,13 @@ private struct HUDPlayerScreen: View {
     }
 
     private var album: String? { model.nowPlaying?.album }
+
+    /// "Artist · Genre · Year", leaving out what is unknown.
+    private var byline: String? {
+        let parts = [artist, model.record?.genre, model.record?.year.map(String.init)]
+            .compactMap { $0 }.filter { !$0.isEmpty }
+        return parts.isEmpty ? nil : parts.joined(separator: " \u{00B7} ")
+    }
 
     private var spokenSummary: String {
         if let track = model.nowPlaying {
@@ -315,8 +350,9 @@ private struct HUDPlayButtonStyle: ButtonStyle {
 
 // MARK: Cover
 
-/// The cover as a square, loaded at the screen's pixel size, with small corner marks. It keeps the last cover until
-/// the next one is ready, then crossfades.
+/// The cover as a square, loaded at the screen's pixel size. It starts on any size of the cover already decoded, so
+/// it slides in with the panel instead of appearing after it, and keeps the last cover until the next one is ready,
+/// then crossfades.
 private struct HUDCover: View {
     let artwork: Artwork?
     let side: CGFloat
@@ -324,6 +360,12 @@ private struct HUDCover: View {
     @Environment(\.displayScale) private var displayScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown: (id: String, image: CGImage)?
+
+    init(artwork: Artwork?, side: CGFloat) {
+        self.artwork = artwork
+        self.side = side
+        _shown = State(initialValue: artwork.flatMap { art in CoverPeek.shared.image(id: art.id).map { (art.id, $0) } })
+    }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 4, style: .continuous)
@@ -343,7 +385,6 @@ private struct HUDCover: View {
                 }
             }
             .clipShape(shape)
-            .overlay(HUDCornerTicks().stroke(.white.opacity(0.55), lineWidth: 1).padding(7))
             .overlay(shape.strokeBorder(.white.opacity(0.1), lineWidth: 0.5))
             .frame(width: side, height: side)
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: shown?.id)
@@ -352,6 +393,9 @@ private struct HUDCover: View {
                     shown = nil
                     return
                 }
+                if shown?.id != artwork.id, let peek = CoverPeek.shared.image(id: artwork.id) {
+                    shown = (artwork.id, peek)
+                }
                 guard let loaded = await artwork.image(pixels: pixels), !Task.isCancelled else { return }
                 shown = (artwork.id, loaded)
             }
@@ -359,24 +403,6 @@ private struct HUDCover: View {
     }
 
     private var pixels: Int { Int((side * displayScale).rounded(.up)) }
-}
-
-/// Four small right angles, one in each corner of its frame.
-private struct HUDCornerTicks: Shape {
-    var length: CGFloat = 9
-
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        for (corner, dx, dy) in [
-            (CGPoint(x: rect.minX, y: rect.minY), 1.0, 1.0), (CGPoint(x: rect.maxX, y: rect.minY), -1.0, 1.0),
-            (CGPoint(x: rect.minX, y: rect.maxY), 1.0, -1.0), (CGPoint(x: rect.maxX, y: rect.maxY), -1.0, -1.0),
-        ] {
-            path.move(to: CGPoint(x: corner.x + dx * length, y: corner.y))
-            path.addLine(to: corner)
-            path.addLine(to: CGPoint(x: corner.x, y: corner.y + dy * length))
-        }
-        return path
-    }
 }
 
 // MARK: Tracks
@@ -465,7 +491,7 @@ private struct HUDTrackList: View {
 
 // MARK: Details
 
-/// Track count, total length and platter speed, each with its icon.
+/// Track count and total length, each with its icon.
 private struct HUDRecordDetails: View {
     let record: Record?
 
@@ -477,9 +503,7 @@ private struct HUDRecordDetails: View {
                     detail("list.bullet", "\(record.tracks.count) " + (record.tracks.count == 1 ? "track" : "tracks"))
                     Spacer(minLength: 8)
                     detail("clock", clock(Int(record.tracks.map(\.duration).reduce(0, +).rounded())))
-                    Spacer(minLength: 8)
                 }
-                detail("opticaldisc", "33⅓ RPM")
             }
             .padding(.top, 12)
         }

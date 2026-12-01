@@ -24,6 +24,25 @@ struct Artwork: Sendable, Equatable {
     fileprivate func loadUncached(pixels: Int) async -> CGImage? { await load(pixels) }
 }
 
+/// The largest cover decoded so far for each artwork id, readable without waiting. A view that appears with a cover
+/// already loaded at another size (the search row's, say) shows it at once instead of an empty square.
+final class CoverPeek: @unchecked Sendable {
+    static let shared = CoverPeek()
+
+    private let lock = NSLock()
+    private var images: [String: (pixels: Int, image: CGImage)] = [:]
+
+    func image(id: String) -> CGImage? {
+        lock.withLock { images[id]?.image }
+    }
+
+    fileprivate func keep(_ image: CGImage, id: String, pixels: Int) {
+        lock.withLock {
+            if (images[id]?.pixels ?? 0) < pixels { images[id] = (pixels, image) }
+        }
+    }
+}
+
 /// Keeps decoded covers, so changing tracks back and forth does not decode them again.
 private actor ArtworkCache {
     static let shared = ArtworkCache()
@@ -44,7 +63,10 @@ private actor ArtworkCache {
         loading[key] = task
         let image = await task.value
         loading[key] = nil
-        if let image { images[key] = image }
+        if let image {
+            images[key] = image
+            CoverPeek.shared.keep(image, id: artwork.id, pixels: pixels)
+        }
         return image
     }
 }
@@ -67,6 +89,10 @@ struct Record: Sendable, Equatable, Identifiable {
     var artist: String
     var artwork: Artwork?
     var tracks: [RecordTrack]
+    /// The album's main genre, when known.
+    var genre: String? = nil
+    /// The year the album came out, when known.
+    var year: Int? = nil
 }
 
 /// Plays the tracks of one record. The turntable decides when and from where; this only makes the sound.
