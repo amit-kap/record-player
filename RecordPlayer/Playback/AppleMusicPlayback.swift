@@ -96,37 +96,50 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
     private static let catalogAlbum = "music:catalog-album:"
     private static let catalogPlaylist = "music:catalog-playlist:"
 
-    func library() async throws -> [RecordChoice] {
+    /// The albums recently played on Apple Music, newest first. Apple Music catalog only (Amit, 2026-11-30): albums
+    /// that exist only in My library are left out, and nothing is read from My library.
+    func browse() async throws -> [RecordChoice] {
         try await ensureAccess()
         do {
-            async let albumItems = Self.all(Album.self)
-            async let playlistItems = Self.all(Playlist.self)
-            let (foundAlbums, foundPlaylists) = try await (albumItems, playlistItems)
+            // Albums, playlists and stations come back together; only the albums are kept.
+            // Apple Music gives at most 10 a page; three pages are read.
+            var request = MusicRecentlyPlayedContainerRequest()
+            request.limit = 10
+            var page = try await request.response().items
+            var items = Array(page)
+            for _ in 0..<2 {
+                guard page.hasNextBatch, let next = try await page.nextBatch() else { break }
+                items.append(contentsOf: next)
+                page = next
+            }
+            let played: [Album] = items.compactMap { item in
+                if case .album(let album) = item { return album }
+                return nil
+            }
             var choices: [RecordChoice] = []
-            for album in foundAlbums {
-                let id = Self.libraryAlbum + album.id.rawValue
+            var seen: Set<String> = []
+            for album in played {
+                // A library-only album has an id like "l.xxxx"; a catalog album's id is a number.
+                guard !album.id.rawValue.hasPrefix("l."), !album.id.rawValue.hasPrefix("i.") else { continue }
+                let id = Self.catalogAlbum + album.id.rawValue
+                guard seen.insert(id).inserted else { continue }
                 albums[id] = album
-                choices.append(Self.choice(id: id, album: album, isInLibrary: true))
+                choices.append(Self.choice(id: id, album: album, isInLibrary: false))
             }
-            for playlist in foundPlaylists {
-                let id = Self.libraryPlaylist + playlist.id.rawValue
-                playlists[id] = playlist
-                choices.append(Self.choice(id: id, playlist: playlist, isInLibrary: true))
-            }
-            choices.sort { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
-            logger.info("Library: \(foundAlbums.count, privacy: .public) albums, \(foundPlaylists.count, privacy: .public) playlists")
+            logger.info("Recently played: \(played.count, privacy: .public) albums, \(choices.count, privacy: .public) from the catalog")
             return choices
         } catch {
-            logger.error("Library request failed: \(String(describing: error), privacy: .public)")
-            throw Self.problem(from: error, doing: "read your library")
+            logger.error("Recently played request failed: \(String(describing: error), privacy: .public)")
+            throw Self.problem(from: error, doing: "read what you played recently")
         }
     }
 
+    /// Search reaches the Apple Music catalog, albums only.
     var canSearch: Bool { true }
 
     func search(_ term: String) async throws -> [RecordChoice] {
         try await ensureAccess()
-        var request = MusicCatalogSearchRequest(term: term, types: [Album.self, Playlist.self])
+        var request = MusicCatalogSearchRequest(term: term, types: [Album.self])
         request.limit = 25
         do {
             let response = try await request.response()
@@ -135,11 +148,6 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
                 let id = Self.catalogAlbum + album.id.rawValue
                 albums[id] = album
                 choices.append(Self.choice(id: id, album: album, isInLibrary: false))
-            }
-            for playlist in response.playlists {
-                let id = Self.catalogPlaylist + playlist.id.rawValue
-                playlists[id] = playlist
-                choices.append(Self.choice(id: id, playlist: playlist, isInLibrary: false))
             }
             return choices
         } catch where (error as? URLError)?.code == .cancelled || error is CancellationError {
@@ -222,10 +230,14 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
             streams[id] = (detailed, tracks.map { Optional($0) })
         }
         let cover = Self.artwork(detailed.artwork, id: id)
-        return try made(id: id, title: detailed.title, artist: detailed.artistName, artwork: cover, tracks: tracks) { _ in
+        var record = try made(id: id, title: detailed.title, artist: detailed.artistName, artwork: cover, tracks: tracks) { _ in
             // An album's tracks share its cover, so they carry none of their own.
             (detailed.title, nil)
         }
+        // "Music" is Apple's catch-all genre, listed after the real one.
+        record.genre = detailed.genreNames.first { $0 != "Music" }
+        record.year = detailed.releaseDate.map { Calendar(identifier: .gregorian).component(.year, from: $0) }
+        return record
     }
 
     private func record(id: String, playlist: Playlist) async throws -> Record {

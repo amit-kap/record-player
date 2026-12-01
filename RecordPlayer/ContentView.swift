@@ -10,8 +10,8 @@ struct ContentView: View {
     /// for that launch only. Plain state rather than `@AppStorage`, so a toggle's animation reaches the transition.
     @State private var isPlaybackShown = ContentView.hudFlag
         ?? UserDefaults.standard.object(forKey: ContentView.playbackKey) as? Bool ?? true
-    @State private var isViewsShown = ContentView.hudFlag
-        ?? UserDefaults.standard.object(forKey: ContentView.viewsKey) as? Bool ?? false
+    /// The views strip starts hidden at every launch (Amit, 2026-11-30); V shows it for that launch.
+    @State private var isViewsShown = ContentView.hudFlag ?? false
     @State private var pointer = PointerActivity()
     /// Whether the panel shows the controls rather than the steps to connect Apple Music.
     @State private var showsControls = Launch.setup.connection.map { $0.state == .connected || $0.state == .checking } ?? true
@@ -55,7 +55,7 @@ struct ContentView: View {
                 if !isPlaybackShown {
                     // Where the panel's own hide button sits, so the toggle stays in one place.
                     HUDShowButton(
-                        symbol: "sidebar.right", label: "Show playback", help: "Show playback (H)",
+                        symbol: "music.note", label: "Show playback", help: "Show playback (H)",
                         pointer: pointer, show: togglePlayback
                     )
                         .padding(.top, 29)
@@ -110,25 +110,30 @@ struct ContentView: View {
             .task {
                 if CommandLine.arguments.contains("--adjust") { isAdjustingCamera = true }
                 if CommandLine.arguments.contains("--musickit-test") { MusicKitTestWindow.show() }
-                // `--picker-window` shows the picker in a window of its own, for screenshots of a covered app.
-                if CommandLine.arguments.contains("--picker-window"), let source = Launch.setup.source {
+                // `--panel-window` shows a copy of the playback panel in a window of its own, for screenshots of a
+                // covered app.
+                if CommandLine.arguments.contains("--panel-window") {
                     let window = NSWindow(
-                        contentRect: NSRect(x: 80, y: 80, width: 380, height: 640), styleMask: [.titled],
+                        contentRect: NSRect(x: 80, y: 80, width: 332, height: 800), styleMask: [.titled],
                         backing: .buffered, defer: false
                     )
-                    window.title = "Record picker"
+                    window.title = "Playback panel"
                     window.appearance = NSAppearance(named: .darkAqua)
-                    window.contentView = NSHostingView(rootView: RecordPicker(model: turntable, source: source) { _ in })
+                    window.contentView = NSHostingView(
+                        rootView: HUDDetailPanel(model: turntable, source: Launch.setup.source, choose: load, hide: {})
+                            .padding(16)
+                            .background(Color.black)
+                    )
                     window.orderFront(nil)
                     window.isReleasedWhenClosed = false
                 }
-                // `--pick <title>` loads the first library record with that title and plays it, without saving it.
+                // `--pick <title>` loads the first album found for that title and plays it, without saving it.
                 if let flag = CommandLine.arguments.firstIndex(of: "--pick"), CommandLine.arguments.count > flag + 1,
                    let source = Launch.setup.source {
                     let title = CommandLine.arguments[flag + 1]
                     do {
                         // A library match first, else the first Apple Music album a search finds.
-                        let found = try await source.library().first(where: { $0.title.localizedStandardContains(title) })
+                        let found = try await (source.canSearch ? source.search(title) : source.browse()).first(where: { $0.title.localizedStandardContains(title) })
                         let searched = found == nil ? try await source.search(title).first { $0.kind == .album } : nil
                         guard let choice = found ?? searched
                         else { FileHandle.standardError.write(Data("pick: no \(title)\n".utf8)); return }
@@ -206,10 +211,11 @@ struct ContentView: View {
         turntable.problem.map { Toast(message: $0.message, actionTitle: "Try again") }
     }
 
-    /// Puts the last record back once Apple Music can play. A first launch starts empty, with Load record lit.
+    /// Puts the last album back once Apple Music can play. A first launch starts empty, on the Browse screen. Only an
+    /// Apple Music catalog album is put back (Amit, 2026-11-30).
     private func loadAppleMusic() async {
         guard let appleMusic = Launch.setup.appleMusic else { return }
-        guard case .record(let id) = LastRecord.saved, let last = await appleMusic.record(id: id),
+        guard case .record(let id) = LastRecord.saved, id.hasPrefix("music:catalog-album:"), let last = await appleMusic.record(id: id),
               turntable.record == nil else { return }
         turntable.place(last)
     }
@@ -224,7 +230,6 @@ struct ContentView: View {
     private static let hudMotion = Animation.easeOut(duration: 0.3)
 
     private static let playbackKey = "hudShown"
-    private static let viewsKey = "viewsShown"
 
     /// `--hud` and `--no-hud` show or hide the panel and the strip for one launch, for checking both on screen.
     private static var hudFlag: Bool? {
@@ -245,7 +250,6 @@ struct ContentView: View {
 
     private func toggleViews() {
         withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Self.hudMotion) { isViewsShown.toggle() }
-        UserDefaults.standard.set(isViewsShown, forKey: Self.viewsKey)
         pointer.moved()
     }
 

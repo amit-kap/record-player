@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The full-height panel on the left: the cover, the song under the needle, its controls and the record's tracks.
-/// Press H or its button to hide it.
+/// The full-height panel on the right. It opens on the search for records, or on the player when a record is on the
+/// platter. Picking a record slides to the player; its back arrow slides back to the search. Press H or its button
+/// to hide it.
 struct HUDDetailPanel: View {
     let model: TurntableModel
     /// Where records come from. Nil while none is available.
@@ -10,39 +11,19 @@ struct HUDDetailPanel: View {
     let choose: (Record?) -> Void
     let hide: () -> Void
 
-    private static let contentWidth = HUDLayout.detailWidth - 2 * HUDLayout.detailPadding
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var showsPlayer: Bool
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            header
-                .padding(.bottom, 10)
-            HUDCover(artwork: artwork, side: Self.contentWidth)
-                .padding(.bottom, 16)
-            info
-                .padding(.bottom, 16)
-            progress
-                .padding(.bottom, 12)
-            transport
-            HUDTrackList(model: model)
-                .padding(.top, 14)
-            loadRecord
-                .padding(.bottom, 12)
-            HUDRecordDetails(record: model.record)
-        }
-        .padding(HUDLayout.detailPadding)
-        .frame(width: HUDLayout.detailWidth)
-        .frame(maxHeight: .infinity)
-        .hudGlass()
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Player")
+    init(model: TurntableModel, source: RecordSource?, choose: @escaping (Record?) -> Void, hide: @escaping () -> Void) {
+        self.model = model
+        self.source = source
+        self.choose = choose
+        self.hide = hide
+        _showsPlayer = State(initialValue: (model.record != nil || model.change != nil) && !Self.opensSearch)
     }
 
-    // MARK: Load
-
-    /// `--records` (debug) opens the list at launch, for screenshots.
-    @State private var showsRecords = HUDDetailPanel.opensList
-
-    private static var opensList: Bool {
+    /// `--records` (debug) opens the search even with a record on the platter, for screenshots.
+    private static var opensSearch: Bool {
         #if DEBUG
         CommandLine.arguments.contains("--records")
         #else
@@ -50,51 +31,80 @@ struct HUDDetailPanel: View {
         #endif
     }
 
-    /// Opens the list of records. It is the next step while the platter is empty, so then it carries the accent.
-    private var loadRecord: some View {
-        let isEmpty = model.record == nil && model.change == nil
-        return Button {
-            showsRecords = true
-        } label: {
-            HStack(spacing: 8) {
-                Image(systemName: "plus")
-                    .font(.system(size: 10, weight: .semibold))
-                Text("Load record")
-                    .hudLabelStyle(0.8)
-            }
-            .foregroundStyle(isEmpty ? Color.hudAccent : .white.opacity(0.8))
-            .frame(maxWidth: .infinity, minHeight: 32)
-            .background(
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .strokeBorder(isEmpty ? Color.hudAccent.opacity(0.7) : .white.opacity(0.16), lineWidth: isEmpty ? 1 : 0.5)
-            )
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(source == nil)
-        .popover(isPresented: $showsRecords, arrowEdge: .leading) {
-            if let source {
-                RecordPicker(model: model, source: source) { record in
-                    showsRecords = false
+    var body: some View {
+        // Both screens sit side by side and the row slides as one, so the player pushes the search out to the left
+        // and back brings it in from the left. The hidden screen is disabled, so its search field never keeps the
+        // keyboard. With reduced motion they are stacked and crossfade instead.
+        let row = reduceMotion ? AnyLayout(ZStackLayout()) : AnyLayout(HStackLayout(spacing: 0))
+        row {
+            HUDSearchPanel(
+                model: model, source: source,
+                choose: { record in
+                    show(player: true)
                     choose(record)
-                }
+                },
+                showPlayer: { show(player: true) }, hide: hide
+            )
+            .screen(isShown: !showsPlayer, reduceMotion: reduceMotion)
+            HUDPlayerScreen(model: model, back: { show(player: false) }, hide: hide)
+                .screen(isShown: showsPlayer, reduceMotion: reduceMotion)
+        }
+        .offset(x: !reduceMotion && showsPlayer ? -HUDLayout.detailWidth : 0)
+        .frame(width: HUDLayout.detailWidth, alignment: .leading)
+        .frame(maxHeight: .infinity)
+        .clipped()
+        .hudGlass()
+        // Any record arriving on the platter brings the player (picked here, put back at launch, or loaded by a
+        // debug flag); an empty platter brings the search.
+        .onChange(of: model.record?.id) { _, new in
+            if new == nil {
+                show(player: false)
+            } else if !Self.opensSearch {
+                show(player: true)
             }
         }
     }
 
-    // MARK: Header
+    private func show(player: Bool) {
+        guard showsPlayer != player else { return }
+        withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .easeInOut(duration: 0.35)) { showsPlayer = player }
+    }
+}
 
-    /// What the turntable is doing, and the button that hides the panel.
-    private var header: some View {
+private extension View {
+    /// One of the panel's two screens: full width, and only usable while shown. With reduced motion the screens
+    /// crossfade in place instead of sliding.
+    func screen(isShown: Bool, reduceMotion: Bool) -> some View {
+        frame(width: HUDLayout.detailWidth)
+            .frame(maxHeight: .infinity)
+            .opacity(reduceMotion && !isShown ? 0 : 1)
+            .disabled(!isShown)
+            .allowsHitTesting(isShown)
+            .accessibilityHidden(!isShown)
+    }
+}
+
+/// What the turntable is doing and the button that hides the panel, with `leading` before them and `trailing`
+/// between them.
+struct HUDPanelHeader<Leading: View, Trailing: View>: View {
+    let model: TurntableModel
+    let hide: () -> Void
+    @ViewBuilder var leading: () -> Leading
+    @ViewBuilder var trailing: () -> Trailing
+
+    var body: some View {
         HStack(spacing: 8) {
+            leading()
             Circle()
                 .fill(model.isPlaying ? Color.hudAccent : .white.opacity(0.25))
                 .frame(width: 5, height: 5)
             Text(state)
                 .hudLabelStyle(0.6)
-            Spacer()
+                .lineLimit(1)
+            Spacer(minLength: 0)
+            trailing()
             HUDButton(
-                symbol: "sidebar.right", size: 11, label: "Hide playback", help: "Hide playback (H)", side: 24,
+                symbol: "music.note", size: 11, label: "Hide playback", help: "Hide playback (H)", side: 24,
                 action: hide
             )
         }
@@ -109,6 +119,78 @@ struct HUDDetailPanel: View {
         if model.problem != nil { return "Stopped" }
         guard model.nowPlaying != nil else { return "Ready" }
         return model.isPlaying ? "Now playing" : "Paused"
+    }
+}
+
+/// The player: the cover, the song under the needle, its controls and the record's tracks. The back arrow returns to
+/// the search.
+private struct HUDPlayerScreen: View {
+    let model: TurntableModel
+    let back: () -> Void
+    let hide: () -> Void
+
+    /// The record whose sound has begun, so the progress shows.
+    @State private var startedRecord: String?
+
+    private static let contentWidth = HUDLayout.detailWidth - 2 * HUDLayout.detailPadding
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            header
+                .padding(.bottom, 10)
+            HUDCover(artwork: artwork, side: Self.contentWidth)
+                .padding(.bottom, 16)
+            info
+                .padding(.bottom, 16)
+            if hasStarted {
+                progress
+                    .padding(.bottom, 12)
+                    .transition(.opacity)
+            }
+            transport
+            HUDTrackList(model: model)
+                .padding(.top, 14)
+            HUDRecordDetails(record: model.record)
+        }
+        .padding(HUDLayout.detailPadding)
+        .frame(width: HUDLayout.detailWidth)
+        .frame(maxHeight: .infinity)
+        .animation(.easeOut(duration: 0.2), value: hasStarted)
+        .onAppear(perform: noteStart)
+        .onChange(of: model.isLoadingSound) { noteStart() }
+        .onChange(of: model.nowPlaying) { noteStart() }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Player")
+    }
+
+    /// A track's sound has begun on this record; until then there is no time to show. Once shown, it stays through
+    /// track changes and pauses.
+    private var hasStarted: Bool { startedRecord != nil && startedRecord == model.record?.id }
+
+    private func noteStart() {
+        if model.nowPlaying != nil, !model.isLoadingSound { startedRecord = model.record?.id }
+    }
+
+    // MARK: Header
+
+    /// Back to the search, then the state and hide.
+    private var header: some View {
+        HUDPanelHeader(model: model, hide: hide) {
+            Button(action: back) {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .frame(width: 24, height: 24)
+                    .background(Circle().fill(.white.opacity(0.08)))
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .help("Music Library")
+            .accessibilityLabel("Back to Music Library")
+            Spacer(minLength: 0)
+        } trailing: {
+            EmptyView()
+        }
     }
 
     // MARK: Song
@@ -125,8 +207,8 @@ struct HUDDetailPanel: View {
                 .foregroundStyle(.white.opacity(model.record == nil ? 0.5 : 0.95))
                 .minimumScaleFactor(0.7)
                 .help(title)
-            if let artist {
-                Text(artist)
+            if let byline {
+                Text(byline)
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(.white.opacity(0.7))
             }
@@ -153,6 +235,13 @@ struct HUDDetailPanel: View {
     }
 
     private var album: String? { model.nowPlaying?.album }
+
+    /// "Artist · Genre · Year", leaving out what is unknown.
+    private var byline: String? {
+        let parts = [artist, model.record?.genre, model.record?.year.map(String.init)]
+            .compactMap { $0 }.filter { !$0.isEmpty }
+        return parts.isEmpty ? nil : parts.joined(separator: " \u{00B7} ")
+    }
 
     private var spokenSummary: String {
         if let track = model.nowPlaying {
@@ -261,8 +350,9 @@ private struct HUDPlayButtonStyle: ButtonStyle {
 
 // MARK: Cover
 
-/// The cover as a square, loaded at the screen's pixel size, with small corner marks. It keeps the last cover until
-/// the next one is ready, then crossfades.
+/// The cover as a square, loaded at the screen's pixel size. It starts on any size of the cover already decoded, so
+/// it slides in with the panel instead of appearing after it, and keeps the last cover until the next one is ready,
+/// then crossfades.
 private struct HUDCover: View {
     let artwork: Artwork?
     let side: CGFloat
@@ -270,6 +360,12 @@ private struct HUDCover: View {
     @Environment(\.displayScale) private var displayScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown: (id: String, image: CGImage)?
+
+    init(artwork: Artwork?, side: CGFloat) {
+        self.artwork = artwork
+        self.side = side
+        _shown = State(initialValue: artwork.flatMap { art in CoverPeek.shared.image(id: art.id).map { (art.id, $0) } })
+    }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 4, style: .continuous)
@@ -289,7 +385,6 @@ private struct HUDCover: View {
                 }
             }
             .clipShape(shape)
-            .overlay(HUDCornerTicks().stroke(.white.opacity(0.55), lineWidth: 1).padding(7))
             .overlay(shape.strokeBorder(.white.opacity(0.1), lineWidth: 0.5))
             .frame(width: side, height: side)
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: shown?.id)
@@ -298,6 +393,9 @@ private struct HUDCover: View {
                     shown = nil
                     return
                 }
+                if shown?.id != artwork.id, let peek = CoverPeek.shared.image(id: artwork.id) {
+                    shown = (artwork.id, peek)
+                }
                 guard let loaded = await artwork.image(pixels: pixels), !Task.isCancelled else { return }
                 shown = (artwork.id, loaded)
             }
@@ -305,24 +403,6 @@ private struct HUDCover: View {
     }
 
     private var pixels: Int { Int((side * displayScale).rounded(.up)) }
-}
-
-/// Four small right angles, one in each corner of its frame.
-private struct HUDCornerTicks: Shape {
-    var length: CGFloat = 9
-
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        for (corner, dx, dy) in [
-            (CGPoint(x: rect.minX, y: rect.minY), 1.0, 1.0), (CGPoint(x: rect.maxX, y: rect.minY), -1.0, 1.0),
-            (CGPoint(x: rect.minX, y: rect.maxY), 1.0, -1.0), (CGPoint(x: rect.maxX, y: rect.maxY), -1.0, -1.0),
-        ] {
-            path.move(to: CGPoint(x: corner.x + dx * length, y: corner.y))
-            path.addLine(to: corner)
-            path.addLine(to: CGPoint(x: corner.x, y: corner.y + dy * length))
-        }
-        return path
-    }
 }
 
 // MARK: Tracks
@@ -334,8 +414,7 @@ private struct HUDTrackList: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let rowHeight: CGFloat = 28
-    private static let rowInset: CGFloat = 8
+    private static let rowHeight: CGFloat = 32
 
     var body: some View {
         VStack(spacing: 0) {
@@ -355,7 +434,10 @@ private struct HUDTrackList: View {
                         }
                     }
                     .padding(.vertical, 8)
+                    .padding(.horizontal, HUDListRow.bleed)
                 }
+                // Wider than the column, so the rows' highlights keep their corners.
+                .padding(.horizontal, -HUDListRow.bleed)
                 .onChange(of: model.currentTrack) {
                     withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) {
                         reader.scrollTo(model.currentTrack, anchor: .center)
@@ -398,11 +480,8 @@ private struct HUDTrackList: View {
                 .font(.system(size: 11, weight: .medium, design: .monospaced).monospacedDigit())
                 .foregroundStyle(.white.opacity(isCurrent ? 0.7 : 0.38))
         }
-        .padding(.horizontal, Self.rowInset)
         .frame(height: Self.rowHeight)
-        .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(.white.opacity(isCurrent ? 0.07 : 0)))
-        .padding(.horizontal, -Self.rowInset)
-        .animation(.easeOut(duration: 0.2), value: isCurrent)
+        .hudListRow(isSelected: isCurrent, radius: 10)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(number), \(track.title), \(clock(Int(track.duration.rounded())))")
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
@@ -411,7 +490,7 @@ private struct HUDTrackList: View {
 
 // MARK: Details
 
-/// Track count, total length and platter speed, each with its icon.
+/// Track count and total length, each with its icon.
 private struct HUDRecordDetails: View {
     let record: Record?
 
@@ -423,9 +502,7 @@ private struct HUDRecordDetails: View {
                     detail("list.bullet", "\(record.tracks.count) " + (record.tracks.count == 1 ? "track" : "tracks"))
                     Spacer(minLength: 8)
                     detail("clock", clock(Int(record.tracks.map(\.duration).reduce(0, +).rounded())))
-                    Spacer(minLength: 8)
                 }
-                detail("opticaldisc", "33⅓ RPM")
             }
             .padding(.top, 12)
         }
