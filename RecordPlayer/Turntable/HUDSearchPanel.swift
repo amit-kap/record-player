@@ -189,21 +189,44 @@ struct HUDSearchPanel: View {
 
     /// The loader in the middle of the space under the search field.
     private var loader: some View {
-        HUDNoteLoader().frame(maxWidth: .infinity, maxHeight: .infinity)
+        searchState(isLoading: true)
+    }
+
+    /// The loader, or when nothing matched, the same square crossed out with a nudge to change the words under it.
+    /// One view for both, so the loader's note glides to a stop and is crossed out in place.
+    private func searchState(isLoading: Bool) -> some View {
+        VStack(spacing: 16) {
+            HUDSearchMark(isLoading: isLoading)
+            if !isLoading {
+                VStack(spacing: 4) {
+                    Text("No albums match \u{201C}\(term)\u{201D}")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.85))
+                        .lineLimit(2)
+                    Text("Try another spelling or fewer words.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.white.opacity(0.5))
+                }
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 8)
+                .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .animation(.easeInOut(duration: 0.4), value: isLoading)
+        .accessibilityElement(children: .combine)
     }
 
     /// Apple Music catalog albums that match, once the search answers.
     @ViewBuilder
     private var searchResults: some View {
         let found = (catalog ?? []).filter { $0.kind == .album }
-        if catalog == nil, catalogProblem == nil {
-            loader
+        if catalogProblem == nil, catalog == nil || found.isEmpty {
+            searchState(isLoading: catalog == nil)
         } else {
             scrolling {
                 if let catalogProblem {
                     problemView(catalogProblem) { searchAttempt += 1 }.frame(height: 96)
-                } else if found.isEmpty {
-                    message("No albums match \u{201C}\(term)\u{201D}.").frame(height: 96)
                 } else {
                     section("Apple Music", found)
                 }
@@ -220,7 +243,10 @@ struct HUDSearchPanel: View {
                 content()
             }
             .padding(.bottom, 8)
+            .padding(.horizontal, HUDListRow.bleed)
         }
+        // Wider than the column, so the rows' highlights reach past it without being clipped.
+        .padding(.horizontal, -HUDListRow.bleed)
         .scrollIndicators(.never)
     }
 
@@ -287,10 +313,6 @@ private struct HUDSearchRow: View {
     let isLoading: Bool
     let action: () -> Void
 
-    @State private var isHovered = false
-
-    private static let inset: CGFloat = 6
-
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
@@ -316,14 +338,10 @@ private struct HUDSearchRow: View {
                         .foregroundStyle(Color.hudAccent)
                 }
             }
-            .padding(Self.inset)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(.white.opacity(isHovered ? 0.05 : 0)))
-            .padding(.horizontal, -Self.inset)
-            .contentShape(Rectangle())
+            .padding(.vertical, 8)
+            .hudListRow(isSelected: false, radius: 12)
         }
         .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
     }
@@ -368,37 +386,132 @@ private struct HUDChoiceCover: View {
     }
 }
 
-/// While records load: a rounded square with a music note gliding through it from left to right, again and again,
-/// like a carousel. It draws about 30 times a second and only while shown.
-struct HUDNoteLoader: View {
+/// The square shown while albums load and when none match. Loading, a music note glides through it left to right,
+/// again and again, like a carousel. When loading ends with nothing found, the next note glides to the middle and
+/// stops, then Apple's slash draws across it (`music.note` to `music.note.slash`), lifts off and draws again. With
+/// reduced motion the note rests in the middle and is simply crossed out.
+struct HUDSearchMark: View {
+    let isLoading: Bool
     var side: CGFloat = 72
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// When the gliding began to slow, and where the carousel was then.
+    @State private var stop: (date: Date, phase: Double)?
+    /// The note has stopped in the middle.
+    @State private var isSettled = false
+    @State private var isCrossed = false
 
     /// Seconds for one note to cross the square.
     private static let period = 1.2
+    /// Seconds for the last note to glide to the middle.
+    private static let settle = 0.6
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { context in
-            let phase = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
-                .truncatingRemainder(dividingBy: Self.period) / Self.period
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || isSettled)) { context in
             ZStack {
-                // Two notes a square apart, so one enters on the left as the other leaves on the right. With reduced
-                // motion one note rests in the middle.
-                ForEach([-1.0, 0.0], id: \.self) { lap in
-                    Image(systemName: "music.note")
+                if isSettled {
+                    Image(systemName: isCrossed ? "music.note.slash" : "music.note")
                         .font(.system(size: side * 0.4, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.6))
-                        .offset(x: (phase + lap) * side)
+                        .contentTransition(.symbolEffect(.replace.magic(fallback: .replace)))
+                } else {
+                    // Two notes a square apart, so one enters on the left as the other leaves on the right.
+                    let base = position(at: context.date)
+                    ForEach([-1.0, 0.0], id: \.self) { lap in
+                        Image(systemName: "music.note")
+                            .font(.system(size: side * 0.4, weight: .medium))
+                            .offset(x: (base + lap) * side)
+                    }
                 }
             }
-            .frame(width: side, height: side)
+            .foregroundStyle(.white.opacity(0.5))
+            .hudStateTile(side: side)
+        }
+        .task(id: isLoading) { await run() }
+        .accessibilityElement()
+        .accessibilityLabel(isLoading ? "Loading" : "No match")
+    }
+
+    /// How far the carousel has turned, from 0 (a note in the middle) to 1 (the next note in the middle). Slowing,
+    /// it eases out to 1 and stays.
+    private func position(at date: Date) -> Double {
+        if reduceMotion { return 0 }
+        let phase = { (date: Date) in date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: Self.period) / Self.period }
+        guard let stop else { return phase(date) }
+        let t = min(date.timeIntervalSince(stop.date) / Self.settle, 1)
+        let eased = 1 - (1 - t) * (1 - t)
+        return stop.phase + (1 - stop.phase) * eased
+    }
+
+    private func run() async {
+        if isLoading {
+            stop = nil
+            isSettled = false
+            isCrossed = false
+            return
+        }
+        if reduceMotion {
+            isSettled = true
+            isCrossed = true
+            return
+        }
+        if !isSettled {
+            let now = Date()
+            stop = (now, position(at: now))
+            try? await Task.sleep(for: .seconds(Self.settle))
+            guard !Task.isCancelled else { return }
+            isSettled = true
+        }
+        // Crossed for 1.6 seconds, plain for 0.6, again and again while shown.
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(isCrossed ? 1.6 : 0.25))
+            guard !Task.isCancelled else { return }
+            withAnimation { isCrossed.toggle() }
+            if !isCrossed { try? await Task.sleep(for: .seconds(0.35)) }
+        }
+    }
+}
+
+/// A list row on either screen: room on both sides, and a soft rounded highlight that fades in on hover and stays on
+/// the selected row. It reaches `bleed` past the content column, so the text sits a little in from the panel's
+/// headings; its scroll view must be widened by `bleed` to keep the corners.
+struct HUDListRow: ViewModifier {
+    static let bleed: CGFloat = 8
+    static let inset: CGFloat = 12
+
+    let isSelected: Bool
+    let radius: CGFloat
+
+    @State private var isHovered = false
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, Self.inset)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .fill(.white.opacity(isSelected ? 0.07 : isHovered ? 0.045 : 0))
+            )
+            .padding(.horizontal, -Self.bleed)
+            .contentShape(Rectangle())
+            .onHover { isHovered = $0 }
+            .animation(.easeOut(duration: 0.2), value: isHovered)
+            .animation(.easeOut(duration: 0.25), value: isSelected)
+    }
+}
+
+extension View {
+    func hudListRow(isSelected: Bool, radius: CGFloat) -> some View {
+        modifier(HUDListRow(isSelected: isSelected, radius: radius))
+    }
+}
+
+private extension View {
+    /// The rounded square that holds the loader and the no-match mark.
+    func hudStateTile(side: CGFloat) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        return frame(width: side, height: side)
             .background(shape.fill(.white.opacity(0.08)))
             .clipShape(shape)
             .overlay(shape.strokeBorder(.white.opacity(0.1), lineWidth: 0.5))
-        }
-        .accessibilityElement()
-        .accessibilityLabel("Loading")
     }
 }

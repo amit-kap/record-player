@@ -414,8 +414,7 @@ private struct HUDTrackList: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let rowHeight: CGFloat = 28
-    private static let rowInset: CGFloat = 8
+    private static let rowHeight: CGFloat = 32
 
     var body: some View {
         VStack(spacing: 0) {
@@ -435,7 +434,10 @@ private struct HUDTrackList: View {
                         }
                     }
                     .padding(.vertical, 8)
+                    .padding(.horizontal, HUDListRow.bleed)
                 }
+                // Wider than the column, so the rows' highlights keep their corners.
+                .padding(.horizontal, -HUDListRow.bleed)
                 .onChange(of: model.currentTrack) {
                     withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) {
                         reader.scrollTo(model.currentTrack, anchor: .center)
@@ -478,11 +480,8 @@ private struct HUDTrackList: View {
                 .font(.system(size: 11, weight: .medium, design: .monospaced).monospacedDigit())
                 .foregroundStyle(.white.opacity(isCurrent ? 0.7 : 0.38))
         }
-        .padding(.horizontal, Self.rowInset)
         .frame(height: Self.rowHeight)
-        .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(.white.opacity(isCurrent ? 0.07 : 0)))
-        .padding(.horizontal, -Self.rowInset)
-        .animation(.easeOut(duration: 0.2), value: isCurrent)
+        .hudListRow(isSelected: isCurrent, radius: 10)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(number), \(track.title), \(clock(Int(track.duration.rounded())))")
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
