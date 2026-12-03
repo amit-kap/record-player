@@ -111,6 +111,8 @@ protocol RecordPlayback: AnyObject {
     var onRecordEnded: (() -> Void)? { get set }
     /// Called when a `play` was refused, with the reason. The sound has not started.
     var onPlaybackFailed: ((RecordSourceProblem) -> Void)? { get set }
+    /// Called when the sound stops while the deck keeps going (a stream waiting for data), and when it resumes.
+    var onStallChanged: ((Bool) -> Void)? { get set }
 
     /// Plays from `time` seconds into `track`, and carries on through the following tracks.
     func play(track: Int, at time: Double)

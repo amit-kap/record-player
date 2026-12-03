@@ -59,7 +59,7 @@ final class AppleMusicConnection {
     /// Whether the current step went wrong and needs the user, rather than simply being next.
     var needsAction: Bool { state == .accessOff || state == .notSignedIn || state == .noSubscription }
 
-    private let network = NetworkWatch()
+    private let network = NetworkStatus.shared
     private let logger = Logger(subsystem: "com.amitka.recordplayer", category: "connection")
     @ObservationIgnored private var watching = false
 
@@ -91,6 +91,7 @@ final class AppleMusicConnection {
         await refresh()
         Task { await followAccount() }
         Task { await recheckWhenActive() }
+        Task { await recheckWhenOnline() }
     }
 
     /// Step 1: shows the system prompt. It shows only once; after a no, `openSettings` is the way back.
@@ -150,6 +151,19 @@ final class AppleMusicConnection {
     private func recheckWhenActive() async {
         for await _ in NotificationCenter.default.notifications(named: NSApplication.didBecomeActiveNotification) {
             await refresh()
+        }
+    }
+
+    /// Coming back online reads the account again, since it could not be read without the internet.
+    private func recheckWhenOnline() async {
+        var wasOnline = network.isOnline
+        while !Task.isCancelled {
+            await withCheckedContinuation { continuation in
+                withObservationTracking { _ = network.quality } onChange: { continuation.resume() }
+            }
+            let isOnline = network.isOnline
+            if isOnline, !wasOnline { await refresh() }
+            wasOnline = isOnline
         }
     }
 }
