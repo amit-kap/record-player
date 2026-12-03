@@ -4,7 +4,7 @@ import TurntableCore
 /// The turntable seen from above. Drag the tonearm or press the buttons on the plinth.
 struct TurntableView: View {
     let model: TurntableModel
-    var theme: TurntableTheme = .dark
+    var theme: TurntableTheme = .studio
     var cameraView: TurntableCameraView = .top
     /// Camera poses the user has adjusted, by view.
     var adjustedPoses: [TurntableCameraView: CameraPose] = [:]

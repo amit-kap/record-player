@@ -117,6 +117,17 @@ M6 (2026-11-29; record picker; a Sonnet agent wrote the picker view, the supervi
 - Checked: 46 unit tests pass; the playback check passes with 5 new refusal checks; in the signed app, the library, a search, no results, a restored record, and *Wasting Light* playing (0:15 in, no error).
 - Not checked: clicks in the popover with a real pointer, search speed against the 2-second limit (it felt well under), offline and no-subscription messages on a real failure, and the two *Wasting Light* tracks with no catalog match (they may still be refused).
 
+Look & Feel panel, step 1 (2026-12-02, on branch `network-feedback` beside its unrelated changes; design in Duet, `Record Player.duet`, screen "Look & Feel · Themes"; not committed):
+- Done: a full-height panel on the left (L or the palette button), one panel at a time with the playback panel. Cards for the theme (⌘1–⌘2) and the camera view (1–4), each with a picture, its name, a tick and its key. The deck makes room at the left as it does at the right. It starts hidden at every launch.
+- The views strip and V are gone; the views live only in the panel (Amit).
+- Themes: Studio (the deck as modelled) and Midnight (glossy black plinth). A theme can refinish parts of the model by name (`TurntableTheme.parts`). Picking one fades finishes, lamps and studio strength over 0.6 s; the studio image, record and strobe dots stay as built. The choice is saved.
+- New camera view: Close-up, the label from the front with the grooves out of focus.
+- Pictures: `theme-<id>.png` (drawn in the app icon's style, from `design/assets/theme-icons/`) and `view-closeUp.png` (a snapshot).
+- Debug flags: `--look`, `--switch-theme <id>`, and `--theme <id>` for snapshots.
+- Checked: the dev build and the Xcode Debug build; snapshots of both themes and the Close-up; the running app with the panel, a saved Midnight, and a switch to Studio.
+- Not checked: clicks and keys with a real pointer, how the 0.6 s fade looks in motion, Reduce Motion.
+- Next: lighting presets (step 2), then Arctic White and Walnut (step 3).
+
 Network feedback (2026-12-01, branch `network-feedback`; Amit: on a hotspot "the streaming is not at its best", and asked about no network on Wi‑Fi or cable; built by a Sonnet agent, reviewed and checked by the supervising session; not committed):
 - Done: one live notice at the top of the deck, by priority: a refused play, then offline, a stalled stream, a hotspot or limited connection, and "Back online" for 2.5 s after being offline.
 - `NetworkStatus` (one shared watcher) reads offline, limited (expensive or constrained, which is how macOS reports an iPhone hotspot) or good. Apple Music's account is read again when the Mac comes back online.

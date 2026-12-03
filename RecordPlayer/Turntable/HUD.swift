@@ -1,19 +1,24 @@
 import SwiftUI
 import TurntableCore
 
-/// Where the HUD sits. The playback panel fills the right edge from top to bottom and the deck is framed in the
-/// space left of it. The camera views are a strip along the bottom, over the deck's space. H hides the panel, V the strip.
+/// Where the HUD sits. The playback panel fills the right edge from top to bottom, the look and feel panel the left
+/// edge, one at a time; the deck is framed in the space beside it. H shows or hides the playback, L the look.
 enum HUDLayout {
     /// Gap between a panel and the window's edges, and between the playback panel and the deck.
     static let inset: CGFloat = 16
     static let detailWidth: CGFloat = 300
     /// Padding inside the playback panel.
     static let detailPadding: CGFloat = 16
-    /// Size of one view's thumbnail in the strip.
+    /// Size of a card's picture in the look and feel panel.
     static let thumbnail = CGSize(width: 128, height: 72)
 
     /// What the deck keeps clear at the right while the playback panel shows.
     static let rightRoom = inset + detailWidth + inset
+    /// The same at the left while the look and feel panel shows.
+    static let leftRoom = rightRoom
+    /// Height the window's close, minimise and zoom buttons take at the top left. The look and feel panel starts
+    /// below them.
+    static let windowButtonsHeight: CGFloat = 36
 
     /// The smallest window that leaves the deck fully visible beside the panel.
     static let minimumSize = CGSize(width: 1100, height: 720)
@@ -161,31 +166,38 @@ private struct HUDButtonBody: View {
 /// glides the deck left as the panel comes and back as it goes.
 struct HUDFramedTurntable: View, Animatable {
     let model: TurntableModel
+    let theme: TurntableTheme
     let cameraView: TurntableCameraView
     let adjustedPoses: [TurntableCameraView: CameraPose]
+    /// How much of each panel's space is kept clear, 0...1.
+    var leftRoom: Double
     var room: Double
 
-    nonisolated var animatableData: Double {
-        get { room }
-        set { room = newValue }
+    nonisolated var animatableData: AnimatablePair<Double, Double> {
+        get { AnimatablePair(leftRoom, room) }
+        set { (leftRoom, room) = (newValue.first, newValue.second) }
     }
 
     var body: some View {
         GeometryReader { proxy in
             // The scene takes its first poses from the first view it is made with, so it waits for a real size.
             if proxy.size.width > HUDLayout.rightRoom, proxy.size.height > 0 {
-                TurntableView(model: model, cameraView: cameraView, adjustedPoses: poses(in: proxy.size))
+                TurntableView(
+                    model: model, theme: theme, cameraView: cameraView, adjustedPoses: poses(in: proxy.size)
+                )
             }
         }
         .ignoresSafeArea()
     }
 
     private func poses(in size: CGSize) -> [TurntableCameraView: CameraPose] {
-        guard room > 0 else { return adjustedPoses }
+        guard room > 0 || leftRoom > 0 else { return adjustedPoses }
         var poses: [TurntableCameraView: CameraPose] = [:]
         for view in TurntableCameraView.allCases {
             let pose = adjustedPoses[view] ?? model.spec.pose(for: view)
-            poses[view] = pose.leavingRoom(left: 0, right: HUDLayout.rightRoom * room, in: size)
+            poses[view] = pose.leavingRoom(
+                left: HUDLayout.leftRoom * leftRoom, right: HUDLayout.rightRoom * room, in: size
+            )
         }
         return poses
     }

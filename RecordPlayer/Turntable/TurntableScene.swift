@@ -20,7 +20,18 @@ final class TurntableScene {
 
     private let spec: TurntableSpec
     private var geometry: TurntableGeometry { spec.geometry }
-    private let theme: TurntableTheme
+    private var theme: TurntableTheme
+    /// The theme being faded from, and how far the fade is, 0...1.
+    private var themeChange: (from: TurntableTheme, progress: Float)?
+    /// How long one theme takes to fade into the next, in seconds.
+    private static let themeChangeTime: Float = 0.6
+    /// The parts themes refinish, in the deck and in its mirrored copy, with the materials they were loaded with.
+    private var themedParts: [String: [(model: ModelEntity, original: [any Material])]] = [:]
+    /// The upside-down copy of the deck that the table mirrors.
+    private var mirrorCopy: Entity?
+    /// The spots that make up the key lamp, each with its offset on the lamp's face, and the rim.
+    private var keyLamps: [(entity: Entity, offset: SIMD3<Float>)] = []
+    private var rimLamp = Entity()
     /// Where the gaps between tracks are drawn on the record now, 0...1 between the first and last groove.
     private var drawnStarts: [Float]
     /// The grooved surface of the record, whose material is rebuilt when the record changes.
@@ -120,6 +131,8 @@ final class TurntableScene {
         buildReflection()
         buildLights()
         try await applyEnvironment()
+        collectThemedParts()
+        applyLook(from: nil, progress: 1)
 
         camera.camera.fieldOfViewInDegrees = Self.verticalFOV * 180 / .pi
         camera.camera.near = 0.05
@@ -198,6 +211,100 @@ final class TurntableScene {
         }
     }
 
+    // MARK: Theme
+
+    /// Changes the theme: a fade of the deck's finishes, the lamps and the studio's strength. The studio image, the
+    /// record and the strobe dots stay as the scene was built, so themes keep those the same.
+    func show(_ newTheme: TurntableTheme, animated: Bool = true) {
+        guard newTheme != theme else { return }
+        let old = themeChange.map { _ in theme } ?? theme
+        themeChange = animated ? (old, 0) : nil
+        theme = newTheme
+        if !animated { applyLook(from: nil, progress: 1) }
+    }
+
+    private func advanceThemeChange(by dt: Float) {
+        guard var change = themeChange else { return }
+        change.progress = min(1, change.progress + dt / Self.themeChangeTime)
+        let t = change.progress
+        applyLook(from: change.from, progress: t * t * (3 - 2 * t))
+        themeChange = change.progress < 1 ? change : nil
+    }
+
+    private func collectThemedParts() {
+        let names = Set(TurntableTheme.all.flatMap { $0.parts.keys })
+        for name in names {
+            for copy in [deck, mirrorCopy].compactMap({ $0 }) {
+                guard let part = copy.findEntity(named: name) else { continue }
+                func collect(_ entity: Entity) {
+                    if let model = entity as? ModelEntity, let materials = model.model?.materials {
+                        themedParts[name, default: []].append((model, materials))
+                    }
+                    entity.children.forEach(collect)
+                }
+                collect(part)
+            }
+        }
+    }
+
+    /// Shows the look part way from `from` to the current theme; nil or 1 is the current theme alone.
+    private func applyLook(from: TurntableTheme?, progress t: Float) {
+        let to = theme
+        let from = t >= 1 ? nil : from
+        for (name, copies) in themedParts {
+            let source = from?.parts[name], target = to.parts[name]
+            for (model, original) in copies {
+                guard source != nil || target != nil else {
+                    model.model?.materials = original
+                    continue
+                }
+                model.model?.materials = original.map { material in
+                    guard var refinished = material as? PhysicallyBasedMaterial else { return material }
+                    let own = (refinished.baseColor.tint, refinished.roughness.scale, refinished.metallic.scale)
+                    let a = source.map(Self.look) ?? own
+                    let b = target.map(Self.look) ?? own
+                    refinished.baseColor.tint = a.0.blended(withFraction: CGFloat(t), of: b.0) ?? b.0
+                    refinished.roughness.scale = a.1 + (b.1 - a.1) * t
+                    refinished.metallic.scale = a.2 + (b.2 - a.2) * t
+                    return refinished
+                }
+            }
+        }
+        let key = from.map { Self.mix($0.key, to.key, t) } ?? to.key
+        for (entity, offset) in keyLamps {
+            var lamp = key
+            lamp.position += offset
+            lamp.intensity /= Float(keyLamps.count)
+            aim(entity, as: lamp, at: Self.keyTarget)
+        }
+        aim(rimLamp, as: from.map { Self.mix($0.rim, to.rim, t) } ?? to.rim, at: rimTarget)
+        let environment = from.map { $0.environment + (to.environment - $0.environment) * t } ?? to.environment
+        let tableStudio = from.map { $0.surface.studio + (to.surface.studio - $0.surface.studio) * t } ?? to.surface.studio
+        setStrength(of: studio, environment)
+        setStrength(of: groundStudio, environment * tableStudio)
+    }
+
+    private func setStrength(of entity: Entity, _ strength: Float) {
+        guard var light = entity.components[ImageBasedLightComponent.self] else { return }
+        light.intensityExponent = log2(max(strength, 0.001))
+        entity.components.set(light)
+    }
+
+    private static func look(_ finish: TurntableTheme.PartFinish) -> (NSColor, Float, Float) {
+        let c = finish.color
+        return (NSColor(srgbRed: CGFloat(c.x), green: CGFloat(c.y), blue: CGFloat(c.z), alpha: 1), finish.roughness, finish.metallic)
+    }
+
+    private static func mix(_ a: TurntableTheme.Lamp, _ b: TurntableTheme.Lamp, _ t: Float) -> TurntableTheme.Lamp {
+        TurntableTheme.Lamp(
+            position: a.position + (b.position - a.position) * t,
+            intensity: a.intensity + (b.intensity - a.intensity) * t,
+            color: a.color + (b.color - a.color) * t,
+            innerAngle: a.innerAngle + (b.innerAngle - a.innerAngle) * t,
+            outerAngle: a.outerAngle + (b.outerAngle - a.outerAngle) * t
+        )
+    }
+
     // MARK: Frame updates
 
     func update(deltaTime: Float, model: TurntableModel) {
@@ -211,6 +318,7 @@ final class TurntableScene {
         lift += (liftTarget - lift) * (1 - exp(-dt * 9))
         poseArm()
         advanceViewChange(by: dt)
+        advanceThemeChange(by: dt)
         model.advance(needleOnRecord: model.isNeedleDown && arrived && lift < 0.15)
 
         for (control, entity) in buttons {
@@ -245,7 +353,8 @@ final class TurntableScene {
     /// Nothing is moving and nothing is waiting to: the next frame would be the same picture.
     func isAtRest(for model: TurntableModel) -> Bool {
         guard !model.wantsSpin, !model.isDragging, model.change == nil, platter.speed == 0 else { return false }
-        guard viewChange == nil, labelFade == nil, labelLoads.isEmpty, vinylBuild == nil else { return false }
+        guard viewChange == nil, themeChange == nil, labelFade == nil, labelLoads.isEmpty, vinylBuild == nil
+        else { return false }
         let arrived = abs(model.targetSwing - currentSwing) < 0.0002
         let liftTarget: Float = model.isNeedleDown && arrived ? 0 : 1
         guard arrived, abs(liftTarget - lift) < 0.002, abs(pose.blur - blur) < 0.002 else { return false }
@@ -259,7 +368,8 @@ final class TurntableScene {
     func isOnlySpinning(for model: TurntableModel) -> Bool {
         guard !model.isDragging, model.change == nil, model.pressedControl == nil else { return false }
         guard abs(platter.speed - PlatterMotion.fullSpeed) < 0.001 * PlatterMotion.fullSpeed else { return false }
-        guard viewChange == nil, labelFade == nil, labelLoads.isEmpty, vinylBuild == nil else { return false }
+        guard viewChange == nil, themeChange == nil, labelFade == nil, labelLoads.isEmpty, vinylBuild == nil
+        else { return false }
         let liftTarget: Float = model.isNeedleDown ? 0 : 1
         guard abs(model.targetSwing - currentSwing) < 0.002, abs(liftTarget - lift) < 0.002,
               abs(pose.blur - blur) < 0.002 else { return false }
@@ -521,6 +631,7 @@ final class TurntableScene {
         }
         prepare(mirror)
         root.addChild(mirror)
+        mirrorCopy = copy
     }
 
     private func poseArm() {
@@ -657,7 +768,7 @@ final class TurntableScene {
     }
 
     private func buildLights() {
-        let target = SIMD3<Float>(0, 0, 0.02)
+        let target = Self.keyTarget
         // A real lamp has a size, which is what makes shadow edges soft. A spot here is a point, so the key is
         // several spots spread over the lamp's face, each with its own shadow.
         let toDeck = simd_normalize(target - theme.key.position)
@@ -678,9 +789,28 @@ final class TurntableScene {
             var lamp = theme.key
             lamp.position += offset
             lamp.intensity /= Float(count)
-            root.addChild(spot(lamp, at: target, shadow: true))
+            let entity = spot(lamp, at: target, shadow: true)
+            root.addChild(entity)
+            keyLamps.append((entity, offset))
         }
-        root.addChild(spot(theme.rim, at: [geometry.spindle.x, 0, geometry.spindle.y], shadow: false))
+        rimLamp = spot(theme.rim, at: rimTarget, shadow: false)
+        root.addChild(rimLamp)
+    }
+
+    private static let keyTarget = SIMD3<Float>(0, 0, 0.02)
+    private var rimTarget: SIMD3<Float> { [geometry.spindle.x, 0, geometry.spindle.y] }
+
+    /// Points a spot built by `spot` at `lamp`'s position, colour and strength.
+    private func aim(_ entity: Entity, as lamp: TurntableTheme.Lamp, at target: SIMD3<Float>) {
+        guard var light = entity.components[SpotLightComponent.self] else { return }
+        light.color = NSColor(
+            red: CGFloat(lamp.color.x), green: CGFloat(lamp.color.y), blue: CGFloat(lamp.color.z), alpha: 1
+        )
+        light.intensity = lamp.intensity
+        light.innerAngleInDegrees = lamp.innerAngle
+        light.outerAngleInDegrees = lamp.outerAngle
+        entity.components.set(light)
+        entity.look(at: target, from: lamp.position, relativeTo: nil)
     }
 
     private func spot(_ lamp: TurntableTheme.Lamp, at target: SIMD3<Float>, shadow: Bool) -> Entity {
