@@ -1,12 +1,16 @@
 ---
 name: record-player
 status: develop
+kind: product
+phase: build
+version: 0.2.0 (build 2)
+open: 14
 track: personal
 platform: macOS
 interest:
-next: "Start M1 (developer setup done 2026-11-29); Amit: try the record change and say if the motion is right"
-repo:
-updated: 2026-11-29
+next: "M8: send the friends' build to the first friend; Amit: check M4, M5 and M7 (backlog V1–V8)"
+repo: https://github.com/amit-kap/record-player
+updated: 2026-12-03
 ---
 
 # record-player
@@ -48,3 +52,4 @@ AMIT SAYS (answers on 2026-11-11):
 
 /
 - 2026-12-01: AMIT SAYS: "later" to crash and error reporting for the friends' build (proposed: Sentry free plan; needs his account and DSN). Live network and streaming notices built on branch `network-feedback`. Drift: none
+- 2026-12-03: Moved to the Projects develop flow: product, build phase (M8 current). The long Status in `plan.md` was split into `decisions.md` (68 dated decisions), `changelog.md` (finished work) and `backlog.md` (14 open items, mostly checks); `plan.md` keeps a short Status. Added `AGENTS.md` and `CLAUDE.md`.
