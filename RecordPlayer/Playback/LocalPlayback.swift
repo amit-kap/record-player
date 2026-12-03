@@ -17,6 +17,8 @@ final class LocalPlayback: NSObject, RecordPlayback {
     private(set) var trackIndex = 0
     var onRecordEnded: (() -> Void)?
     var onPlaybackFailed: ((RecordSourceProblem) -> Void)?
+    /// Local files never stall.
+    var onStallChanged: ((Bool) -> Void)?
     /// Local files sound at once.
     var isStarting: Bool { false }
 

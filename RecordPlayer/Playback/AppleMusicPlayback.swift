@@ -1,7 +1,7 @@
 import ImageIO
 import MusicKit
-import Network
 import OSLog
+import TurntableCore
 
 /// Plays Apple Music albums and playlists as records, through MusicKit's own player, and offers the library and
 /// the catalog to the picker.
@@ -10,6 +10,7 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
     private(set) var record: Record?
     var onRecordEnded: (() -> Void)?
     var onPlaybackFailed: ((RecordSourceProblem) -> Void)?
+    var onStallChanged: ((Bool) -> Void)?
 
     /// The tracks of `record`.
     private var tracks: [Track] = []
@@ -26,6 +27,9 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
     /// The position last seen while playing, to tell the end of the record from a pause.
     private var lastHeard: (track: Int, time: Double)?
     private var watch: Task<Void, Never>?
+    /// Notices the sound stopping while the player still says it plays.
+    private var stall = StreamStall()
+    private var isStalled = false
 
     private let player = ApplicationMusicPlayer.shared
     private let logger = Logger(subsystem: "com.amitka.recordplayer", category: "apple-music")
@@ -365,8 +369,8 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
 
     // MARK: Problems
 
-    /// Watches the network, so a failure can say "offline" when that is the reason.
-    private let network = NetworkWatch()
+    /// Read so a failure can say "offline" when that is the reason.
+    private let network = NetworkStatus.shared
 
     /// A plain reason for `error`, met while trying to do `doing`.
     private static func problem(from error: Error, doing: String) -> RecordSourceProblem {
@@ -415,6 +419,7 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
         starting = (track, time)
         parked = nil
         lastHeard = nil
+        resetStall()
         let needsQueue = queuedRecordID != record.id || playerTrack != track
         let queue = tracks
         let streamed = streams[record.id].flatMap { stream in stream.tracks[track].map { (stream.album, $0) } }
@@ -453,6 +458,7 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
                 }
                 if abs(player.playbackTime - time) > 1 { player.playbackTime = time }
                 starting = nil
+                resetStall()
                 startWatching()
             } catch is CancellationError {
                 // A pause or another start took over.
@@ -477,6 +483,7 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
         startTask = nil
         starting = nil
         stopWatching()
+        resetStall()
         if queuedRecordID != nil { player.pause() }
         parked = record == nil ? nil : position
     }
@@ -486,6 +493,7 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
         startTask = nil
         starting = nil
         stopWatching()
+        resetStall()
         if queuedRecordID != nil { player.stop() }
         queuedRecordID = nil
         matched = nil
@@ -512,6 +520,30 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
         }
     }
 
+    /// Feeds the stall detector. A new track starts the count again, since its time jumps.
+    private func watchStall(track: Int?) {
+        if track != stallTrack {
+            stallTrack = track
+            stall.reset()
+        }
+        let interrupted = player.state.playbackStatus == .interrupted
+        setStalled(stall.feed(now: ProcessInfo.processInfo.systemUptime, time: player.playbackTime, isInterrupted: interrupted))
+    }
+
+    private var stallTrack: Int?
+
+    private func resetStall() {
+        stall.reset()
+        stallTrack = nil
+        setStalled(false)
+    }
+
+    private func setStalled(_ value: Bool) {
+        guard value != isStalled else { return }
+        isStalled = value
+        onStallChanged?(value)
+    }
+
     private func stopWatching() {
         watch?.cancel()
         watch = nil
@@ -522,11 +554,17 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
         guard starting == nil, let record else { return }
         if isSounding, let track = playerTrack {
             lastHeard = (track, player.playbackTime)
+            watchStall(track: track)
             return
         }
         // Stopped without being asked: the end of the record when the last track had all but finished.
         guard let heard = lastHeard, heard.track == record.tracks.count - 1,
-              heard.time > record.tracks[heard.track].duration - 3 else { return }
+              heard.time > record.tracks[heard.track].duration - 3 else {
+            // Not the end: the player may be buffering, or another app may have taken the audio.
+            watchStall(track: lastHeard?.track)
+            return
+        }
+        resetStall()
         logger.info("Record ended")
         stopWatching()
         parked = (heard.track, record.tracks[heard.track].duration)
@@ -537,23 +575,4 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
 /// Apple Music took the start but never began to sound.
 private struct StartTimedOut: LocalizedError {
     var errorDescription: String? { "It didn\u{2019}t start within 30 seconds." }
-}
-
-/// Whether the Mac is online, kept current.
-final class NetworkWatch: @unchecked Sendable {
-    private let monitor = NWPathMonitor()
-    private let lock = NSLock()
-    private var online = true
-
-    init() {
-        monitor.pathUpdateHandler = { [weak self] path in
-            guard let self else { return }
-            lock.withLock { self.online = path.status == .satisfied }
-        }
-        monitor.start(queue: DispatchQueue(label: "network-watch"))
-    }
-
-    var isOnline: Bool { lock.withLock { online } }
-
-    deinit { monitor.cancel() }
 }

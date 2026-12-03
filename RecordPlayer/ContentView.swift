@@ -16,6 +16,11 @@ struct ContentView: View {
     /// Whether the panel shows the controls rather than the steps to connect Apple Music.
     @State private var showsControls = Launch.setup.connection.map { $0.state == .connected || $0.state == .checking } ?? true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private let network = NetworkStatus.shared
+    /// Notices the user dismissed, kept hidden until their cause changes.
+    @State private var dismissedNotices: Set<Notice> = []
+    @State private var isBackOnlineShown = false
+    @State private var wasOfflineShown = false
 
     var body: some View {
         HUDFramedTurntable(
@@ -67,7 +72,7 @@ struct ContentView: View {
             .overlay(alignment: .top) {
                 // Centred over the deck, clear of the playback panel.
                 if let toast {
-                    HUDToast(toast: toast, act: { turntable.retry() }, dismiss: { turntable.dismissProblem() })
+                    HUDToast(toast: toast, act: { turntable.retry() }, dismiss: dismissToast)
                         .padding(.top, HUDLayout.inset)
                         .padding(.horizontal, HUDLayout.inset)
                         .padding(.trailing, isPlaybackShown ? HUDLayout.rightRoom - HUDLayout.inset : 0)
@@ -104,6 +109,9 @@ struct ContentView: View {
             .task { await Launch.setup.connection?.start() }
             .task(id: showsControls) { if showsControls { await loadAppleMusic() } }
             .onChange(of: Launch.setup.connection?.state) { connectionChanged() }
+            .onChange(of: notice) { _, new in if new == .offline { wasOfflineShown = true } }
+            .onChange(of: network.quality) { old, new in networkChanged(from: old, to: new) }
+            .onChange(of: turntable.isStreamStalled) { _, stalled in if !stalled { dismissedNotices.remove(.stalled) } }
             .onChange(of: turntable.nowPlaying) { mediaKeys.update(from: turntable) }
             .onChange(of: turntable.isMotorOn) { mediaKeys.update(from: turntable) }
         #if DEBUG
@@ -206,9 +214,75 @@ struct ContentView: View {
         }
     }
 
-    /// The alert to show: why the deck stopped instead of playing.
+    /// The notices about the network and the stream, most urgent first.
+    private enum Notice: Hashable {
+        case offline, stalled, limited, backOnline
+    }
+
+    /// The notice to show now, when no playback problem is showing.
+    private var notice: Notice? {
+        let candidate: Notice? = if network.quality == .offline {
+            .offline
+        } else if turntable.isStreamStalled {
+            .stalled
+        } else if network.quality == .limited {
+            .limited
+        } else if isBackOnlineShown {
+            .backOnline
+        } else {
+            nil
+        }
+        return candidate.flatMap { dismissedNotices.contains($0) ? nil : $0 }
+    }
+
+    /// The alert to show, by priority: a playback problem, then offline, stalled, limited, back online.
     private var toast: Toast? {
-        turntable.problem.map { Toast(message: $0.message, actionTitle: "Try again") }
+        if let problem = turntable.problem { return Toast(message: problem.message, actionTitle: "Try again") }
+        switch notice {
+        case .offline:
+            return Toast(
+                kind: .notice("wifi.slash"),
+                message: "No internet connection. Music will play again once you\u{2019}re back on Wi\u{2011}Fi or a cable."
+            )
+        case .stalled:
+            let slow = network.quality == .limited ? " This connection is too slow to stream smoothly." : ""
+            return Toast(kind: .notice("hourglass"), message: "Waiting for Apple Music\u{2026}" + slow)
+        case .limited:
+            return Toast(
+                kind: .notice("personalhotspot"),
+                message: "You\u{2019}re on a hotspot or a limited connection. Apple Music may pause or skip songs here."
+            )
+        case .backOnline:
+            return Toast(kind: .notice("wifi"), message: "Back online.")
+        case nil:
+            return nil
+        }
+    }
+
+    private func dismissToast() {
+        if turntable.problem != nil {
+            turntable.dismissProblem()
+        } else if let notice {
+            dismissedNotices.insert(notice)
+        }
+    }
+
+    /// A dismissed offline or limited notice comes back with the next change; going back online is told once, and
+    /// only after the offline notice was shown.
+    private func networkChanged(from old: NetworkStatus.Quality, to new: NetworkStatus.Quality) {
+        dismissedNotices.remove(.offline)
+        if new != .limited { dismissedNotices.remove(.limited) }
+        guard old == .offline, new != .offline, wasOfflineShown else {
+            if new == .offline { isBackOnlineShown = false }
+            return
+        }
+        wasOfflineShown = false
+        dismissedNotices.remove(.backOnline)
+        isBackOnlineShown = true
+        Task {
+            try? await Task.sleep(for: .seconds(2.5))
+            isBackOnlineShown = false
+        }
     }
 
     /// Puts the last album back once Apple Music can play. A first launch starts empty, on the Browse screen. Only an

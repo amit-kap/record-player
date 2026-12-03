@@ -40,6 +40,8 @@ final class TurntableModel {
 
     /// Why the last start was refused. The arm has gone home; it clears on the next start or record.
     private(set) var problem: RecordSourceProblem?
+    /// The sound has stopped while the deck keeps going: a stream waiting for data.
+    private(set) var isStreamStalled = false
 
     /// Where each track starts, as 0...1 between the first and last groove.
     var trackStarts: [Float] { layout.trackStarts }
@@ -70,6 +72,8 @@ final class TurntableModel {
         self.targetSwing = spec.geometry.restSwing
         playback?.onRecordEnded = { [weak self] in self?.recordEnded() }
         playback?.onPlaybackFailed = { [weak self] problem in self?.playbackFailed(problem) }
+        playback?.onStallChanged = { [weak self] stalled in self?.setStalled(stalled) }
+        setStalled(false)
     }
 
     /// The platter turns while the motor runs under the needle, and as soon as the arm is carried over the record.
@@ -137,6 +141,7 @@ final class TurntableModel {
 
     private func lowerNeedle() {
         problem = nil
+        setStalled(false)
         isNeedleDown = true
         isMotorOn = true
         let start = layout.position(forProgress: geometry.progress(swing: targetSwing))
@@ -144,9 +149,18 @@ final class TurntableModel {
         showPosition(start)
     }
 
+    /// `--stall` keeps the stall on for one launch, for screenshots.
+    private func setStalled(_ stalled: Bool) {
+        #if DEBUG
+        if CommandLine.arguments.contains("--stall") { isStreamStalled = true; return }
+        #endif
+        isStreamStalled = stalled
+    }
+
     private func returnArm() {
         isNeedleDown = false
         isMotorOn = false
+        setStalled(false)
         pendingStart = nil
         targetSwing = geometry.restSwing
     }
@@ -170,7 +184,7 @@ final class TurntableModel {
         guard !isDragging, isReady else { return }
         if isNeedleDown {
             isMotorOn.toggle()
-            if isMotorOn { problem = nil }
+            if isMotorOn { problem = nil } else { setStalled(false) }
         } else {
             play(track: 0)
         }
@@ -193,6 +207,7 @@ final class TurntableModel {
     func play(track: Int) {
         guard !isDragging, isReady, (0..<layout.trackCount).contains(track) else { return }
         problem = nil
+        setStalled(false)
         let start = RecordLayout.Position(track: track, time: 0)
         targetSwing = geometry.swing(forProgress: layout.progress(track: track, time: 0))
         isNeedleDown = true
@@ -211,6 +226,7 @@ final class TurntableModel {
         playback?.pause()
         returnArm()
         problem = nil
+        setStalled(false)
         incoming = (record, RecordLayout(durations: record?.tracks.map(\.duration) ?? []))
         change = RecordChange(hasOutgoing: self.record != nil, hasIncoming: record != nil)
     }
@@ -221,6 +237,7 @@ final class TurntableModel {
         guard self.record == nil, change == nil, !isDragging, !isNeedleDown else { return }
         self.record = record
         problem = nil
+        setStalled(false)
         layout = RecordLayout(durations: record.tracks.map(\.duration))
         currentTrack = 0
         elapsedSeconds = 0
@@ -257,6 +274,7 @@ final class TurntableModel {
     /// Puts the refusal away without trying again.
     func dismissProblem() {
         problem = nil
+        setStalled(false)
     }
 
     /// Plays again from the track the refusal stopped on.

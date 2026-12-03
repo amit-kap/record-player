@@ -471,3 +471,83 @@ struct RecordChangeTests {
         for i in 0...100 { #expect(RecordChange.dropHeight(Float(i) / 100) >= 0) }
     }
 }
+
+@Suite("StreamStall")
+struct StreamStallTests {
+    /// Feeds one sample every half second, with the time advancing by `rate` per second.
+    private func run(_ stall: inout StreamStall, from start: Double, seconds: Double, time: inout Double, rate: Double) -> Bool {
+        var now = start
+        var result = stall.isStalled
+        while now < start + seconds {
+            now += 0.5
+            time += rate * 0.5
+            result = stall.feed(now: now, time: time, isInterrupted: false)
+        }
+        return result
+    }
+
+    @Test func playingIsNeverStalled() {
+        var stall = StreamStall()
+        var time = 10.0
+        let r1 = run(&stall, from: 0, seconds: 20, time: &time, rate: 1)
+        #expect(!r1)
+    }
+
+    @Test func frozenTimeStallsAfterTwoSeconds() {
+        var stall = StreamStall()
+        var time = 10.0
+        let r2 = run(&stall, from: 0, seconds: 1.5, time: &time, rate: 1)
+        #expect(!r2)
+        let r3 = run(&stall, from: 1.5, seconds: 1, time: &time, rate: 0)
+        #expect(!r3)
+        let r4 = run(&stall, from: 2.5, seconds: 2, time: &time, rate: 0)
+        #expect(r4)
+    }
+
+    @Test func clearsAtOnceWhenTimeMovesAgain() {
+        var stall = StreamStall()
+        var time = 10.0
+        let r5 = run(&stall, from: 0, seconds: 5, time: &time, rate: 0)
+        #expect(r5)
+        let r6 = stall.feed(now: 5.5, time: time + 0.5, isInterrupted: false)
+        #expect(!r6)
+    }
+
+    @Test func slowCrawlStalls() {
+        var stall = StreamStall()
+        var time = 10.0
+        let r7 = run(&stall, from: 0, seconds: 5, time: &time, rate: 0.1)
+        #expect(r7)
+    }
+
+    @Test func interruptionIsNotAStall() {
+        var stall = StreamStall()
+        for i in 1...20 {
+            let stalled = stall.feed(now: Double(i) * 0.5, time: 10, isInterrupted: true)
+            #expect(!stalled)
+        }
+    }
+
+    @Test func interruptionClearsAStall() {
+        var stall = StreamStall()
+        var time = 10.0
+        let r9 = run(&stall, from: 0, seconds: 5, time: &time, rate: 0)
+        #expect(r9)
+        let r10 = stall.feed(now: 5.5, time: time, isInterrupted: true)
+        #expect(!r10)
+        // The count starts over afterwards.
+        let r11 = stall.feed(now: 6, time: time, isInterrupted: false)
+        #expect(!r11)
+    }
+
+    @Test func resetForgetsTheHistory() {
+        var stall = StreamStall()
+        var time = 10.0
+        let r12 = run(&stall, from: 0, seconds: 5, time: &time, rate: 0)
+        #expect(r12)
+        stall.reset()
+        #expect(!stall.isStalled)
+        let r13 = stall.feed(now: 5.5, time: time, isInterrupted: false)
+        #expect(!r13)
+    }
+}

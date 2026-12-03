@@ -117,6 +117,15 @@ M6 (2026-11-29; record picker; a Sonnet agent wrote the picker view, the supervi
 - Checked: 46 unit tests pass; the playback check passes with 5 new refusal checks; in the signed app, the library, a search, no results, a restored record, and *Wasting Light* playing (0:15 in, no error).
 - Not checked: clicks in the popover with a real pointer, search speed against the 2-second limit (it felt well under), offline and no-subscription messages on a real failure, and the two *Wasting Light* tracks with no catalog match (they may still be refused).
 
+Network feedback (2026-12-01, branch `network-feedback`; Amit: on a hotspot "the streaming is not at its best", and asked about no network on Wi‑Fi or cable; built by a Sonnet agent, reviewed and checked by the supervising session; not committed):
+- Done: one live notice at the top of the deck, by priority: a refused play, then offline, a stalled stream, a hotspot or limited connection, and "Back online" for 2.5 s after being offline.
+- `NetworkStatus` (one shared watcher) reads offline, limited (expensive or constrained, which is how macOS reports an iPhone hotspot) or good. Apple Music's account is read again when the Mac comes back online.
+- `StreamStall` (TurntableCore) calls a stream stalled when the playback time moves under 0.5 s in 2 s. It never counts another app taking the audio.
+- One toast view animates between notices (symbol replace, text crossfade). Each notice can be dismissed until its cause changes.
+- Debug flags: `--network good|limited|offline`, `--stall`.
+- Checked: 53 unit tests pass (7 new); the Xcode Debug build; live on Amit's hotspot the hotspot notice shows; forced offline and stalled notices render.
+- Not checked: a real stall mid-song (how MusicKit reports it), pulling the cable or turning Wi‑Fi off live, the motion between notices.
+
 M1 (2026-11-29, branch `m1-apple-music-playback`; done):
 - Signing switched to the team (`Apple Development`, Debug and Release). The development certificate was created through Xcode's automatic signing, with Amit's yes. The Xcode build signs and runs.
 - Added the Apple Music usage text, and a debug-only test window (`Playback/MusicKitTest.swift`): Window → Apple Music Test (⇧⌘M) or `--musickit-test`.
