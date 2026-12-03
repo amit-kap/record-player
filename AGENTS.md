@@ -1,4 +1,6 @@
 # Record Player: rules for agents
+
+Verify: `scripts/test.sh`
 This project follows the Projects develop flow (`~/Personal/Projects/_process/develop.md`) as a product in the build phase, version 0.2.0 (build 2).
 
 ## Start of every session
