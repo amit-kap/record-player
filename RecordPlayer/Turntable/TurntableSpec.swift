@@ -8,13 +8,14 @@ enum TurntableControl: CaseIterable, Sendable {
 
 /// A camera angle the user can switch to.
 enum TurntableCameraView: String, CaseIterable, Sendable {
-    case top, side, tonearm
+    case top, side, tonearm, closeUp
 
     var title: String {
         switch self {
         case .top: "Top"
         case .side: "Side"
         case .tonearm: "Tonearm"
+        case .closeUp: "Close-up"
         }
     }
 }
@@ -186,6 +187,10 @@ extension TurntableSpec {
             .tonearm: CameraPose(
                 yaw: 90, elevation: 54.4, halfExtent: [0.090, 0.056], offset: [0, 0.008, 0],
                 followsStylus: true, blur: 1
+            ),
+            // The label up close, from the front and above, with the grooves falling away out of focus.
+            .closeUp: CameraPose(
+                yaw: 15, elevation: 42, halfExtent: [0.105, 0.066], offset: [-0.048, 0.024, 0], blur: 0.8
             ),
         ]
     )

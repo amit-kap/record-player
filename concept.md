@@ -47,3 +47,4 @@ AMIT SAYS (answers on 2026-11-11):
 - 2026-11-29: AMIT SAYS: "Name is Record Player, macOS 15 is fine". The friends' build is "Record Player", D Gloss icon, macOS 15 or later. Drift: none
 
 /
+- 2026-12-01: AMIT SAYS: "later" to crash and error reporting for the friends' build (proposed: Sentry free plan; needs his account and DSN). Live network and streaming notices built on branch `network-feedback`. Drift: none

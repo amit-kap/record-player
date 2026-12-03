@@ -22,12 +22,14 @@ struct DeckRenderView: NSViewRepresentable {
         let view = MTKView(frame: .zero, device: MTLCreateSystemDefaultDevice())
         context.coordinator.attach(to: view)
         context.coordinator.show(cameraView, adjustedPoses: adjustedPoses, in: size)
+        context.coordinator.show(theme)
         context.coordinator.start(model: model, theme: theme, onReady: onReady)
         return view
     }
 
     func updateNSView(_ view: MTKView, context: Context) {
         context.coordinator.show(cameraView, adjustedPoses: adjustedPoses, in: size)
+        context.coordinator.show(theme)
     }
 
     static func dismantleNSView(_ view: MTKView, coordinator: DeckRenderer) {
@@ -76,6 +78,8 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
     private var unseenTimer: Timer?
     /// The view, poses and size asked for last. They can arrive while the scene is still being built.
     private var wanted: (view: TurntableCameraView, poses: [TurntableCameraView: CameraPose], size: CGSize)?
+    /// The theme asked for last. It can arrive while the scene is still being built.
+    private var wantedTheme: TurntableTheme?
     private var occlusion: (any NSObjectProtocol)?
     /// Whether the window could be seen when last checked.
     private var wasSeen = true
@@ -105,7 +109,7 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
         self.model = model
         Task {
             guard let scene = try? await TurntableScene(
-                spec: model.spec, theme: theme, trackStarts: model.trackStarts
+                spec: model.spec, theme: wantedTheme ?? theme, trackStarts: model.trackStarts
             ), let renderer = try? RealityRenderer() else { return }
             renderer.entities.append(scene.root)
             renderer.activeCamera = scene.camera
@@ -114,6 +118,7 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
                 scene.adjustedPoses = wanted.poses
                 scene.show(wanted.view, in: wanted.size, animated: false)
             }
+            if let wantedTheme { scene.show(wantedTheme, animated: false) }
             blur?.collect(from: scene.root)
             self.scene = scene
             self.renderer = renderer
@@ -129,6 +134,15 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
         guard let scene else { return }
         if scene.adjustedPoses != adjustedPoses { scene.adjustedPoses = adjustedPoses }
         scene.show(cameraView, in: size)
+        wake()
+    }
+
+    /// Fades the deck to `theme`.
+    func show(_ theme: TurntableTheme) {
+        guard wantedTheme != theme else { return }
+        wantedTheme = theme
+        guard let scene else { return }
+        scene.show(theme)
         wake()
     }
 

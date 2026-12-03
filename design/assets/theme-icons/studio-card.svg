@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720"><defs>
+<path id="d-sq" d="M924 512 L923.9 615.2 L923.7 648.2 L923.3 672.1 L922.7 691.5 L922 708.2 L921.1 722.9 L920 736.1 L918.8 748.1 L917.4 759.2 L915.8 769.6 L914.1 779.2 L912.2 788.2 L910.1 796.8 L907.8 804.8 L905.4 812.4 L902.8 819.6 L900 826.5 L897 833 L893.9 839.2 L890.5 845.1 L887 850.7 L883.2 856.1 L879.2 861.2 L875.1 866 L870.7 870.7 L866 875.1 L861.2 879.2 L856.1 883.2 L850.7 887 L845.1 890.5 L839.2 893.9 L833 897 L826.5 900 L819.6 902.8 L812.4 905.4 L804.8 907.8 L796.8 910.1 L788.2 912.2 L779.2 914.1 L769.6 915.8 L759.2 917.4 L748.1 918.8 L736.1 920 L722.9 921.1 L708.2 922 L691.5 922.7 L672.1 923.3 L648.2 923.7 L615.2 923.9 L512 924 L408.8 923.9 L375.8 923.7 L351.9 923.3 L332.5 922.7 L315.8 922 L301.1 921.1 L287.9 920 L275.9 918.8 L264.8 917.4 L254.4 915.8 L244.8 914.1 L235.8 912.2 L227.2 910.1 L219.2 907.8 L211.6 905.4 L204.4 902.8 L197.5 900 L191 897 L184.8 893.9 L178.9 890.5 L173.3 887 L167.9 883.2 L162.8 879.2 L158 875.1 L153.3 870.7 L148.9 866 L144.8 861.2 L140.8 856.1 L137 850.7 L133.5 845.1 L130.1 839.2 L127 833 L124 826.5 L121.2 819.6 L118.6 812.4 L116.2 804.8 L113.9 796.8 L111.8 788.2 L109.9 779.2 L108.2 769.6 L106.6 759.2 L105.2 748.1 L104 736.1 L102.9 722.9 L102 708.2 L101.3 691.5 L100.7 672.1 L100.3 648.2 L100.1 615.2 L100 512 L100.1 408.8 L100.3 375.8 L100.7 351.9 L101.3 332.5 L102 315.8 L102.9 301.1 L104 287.9 L105.2 275.9 L106.6 264.8 L108.2 254.4 L109.9 244.8 L111.8 235.8 L113.9 227.2 L116.2 219.2 L118.6 211.6 L121.2 204.4 L124 197.5 L127 191 L130.1 184.8 L133.5 178.9 L137 173.3 L140.8 167.9 L144.8 162.8 L148.9 158 L153.3 153.3 L158 148.9 L162.8 144.8 L167.9 140.8 L173.3 137 L178.9 133.5 L184.8 130.1 L191 127 L197.5 124 L204.4 121.2 L211.6 118.6 L219.2 116.2 L227.2 113.9 L235.8 111.8 L244.8 109.9 L254.4 108.2 L264.8 106.6 L275.9 105.2 L287.9 104 L301.1 102.9 L315.8 102 L332.5 101.3 L351.9 100.7 L375.8 100.3 L408.8 100.1 L512 100 L615.2 100.1 L648.2 100.3 L672.1 100.7 L691.5 101.3 L708.2 102 L722.9 102.9 L736.1 104 L748.1 105.2 L759.2 106.6 L769.6 108.2 L779.2 109.9 L788.2 111.8 L796.8 113.9 L804.8 116.2 L812.4 118.6 L819.6 121.2 L826.5 124 L833 127 L839.2 130.1 L845.1 133.5 L850.7 137 L856.1 140.8 L861.2 144.8 L866 148.9 L870.7 153.3 L875.1 158 L879.2 162.8 L883.2 167.9 L887 173.3 L890.5 178.9 L893.9 184.8 L897 191 L900 197.5 L902.8 204.4 L905.4 211.6 L907.8 219.2 L910.1 227.2 L912.2 235.8 L914.1 244.8 L915.8 254.4 L917.4 264.8 L918.8 275.9 L920 287.9 L921.1 301.1 L922 315.8 L922.7 332.5 L923.3 351.9 L923.7 375.8 L923.9 408.8Z"></path>
+<clipPath id="d-shape"><use href="#d-sq"></use></clipPath>
+<clipPath id="d-record"><circle cx="440" cy="584" r="402"></circle></clipPath>
+<filter id="d-blur3" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feGaussianBlur stdDeviation="3"></feGaussianBlur></filter>
+<filter id="d-blur5" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feGaussianBlur stdDeviation="5"></feGaussianBlur></filter>
+<filter id="d-blur16" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feGaussianBlur stdDeviation="16"></feGaussianBlur></filter>
+<filter id="d-blur18" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feGaussianBlur stdDeviation="18"></feGaussianBlur></filter>
+<filter id="d-blur36" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feGaussianBlur stdDeviation="36"></feGaussianBlur></filter>
+<linearGradient id="d-coat" gradientUnits="userSpaceOnUse" x1="38" y1="182" x2="842" y2="986"><stop offset="0" stop-color="#fff" stop-opacity=".1"></stop><stop offset=".35" stop-color="#fff" stop-opacity=".02"></stop><stop offset=".55" stop-color="#fff" stop-opacity="0"></stop><stop offset="1" stop-color="#fff" stop-opacity=".04"></stop></linearGradient>
+<filter id="d-shadow" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.85 0"></feColorMatrix><feGaussianBlur stdDeviation="9"></feGaussianBlur></filter>
+<linearGradient id="d-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c4c4c8"></stop><stop offset=".5" stop-color="#86868a"></stop><stop offset="1" stop-color="#55555a"></stop></linearGradient>
+<radialGradient id="d-lamp" gradientUnits="userSpaceOnUse" cx="230" cy="180" r="460"><stop offset="0" stop-color="#fff" stop-opacity=".18"></stop><stop offset=".5" stop-color="#fff" stop-opacity=".05"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></radialGradient>
+<linearGradient id="d-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".08"></stop><stop offset=".4" stop-color="#fff" stop-opacity="0"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient>
+<linearGradient id="d-gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".1"></stop><stop offset=".5" stop-color="#fff" stop-opacity="0"></stop></linearGradient>
+<linearGradient id="d-bevel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".6"></stop><stop offset=".15" stop-color="#fff" stop-opacity=".1"></stop><stop offset=".7" stop-color="#fff" stop-opacity="0"></stop><stop offset="1" stop-color="#fff" stop-opacity=".16"></stop></linearGradient>
+<filter id="d-blur8" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feGaussianBlur stdDeviation="8"></feGaussianBlur></filter>
+<radialGradient id="d-sheen" gradientUnits="userSpaceOnUse" cx="440" cy="584" r="400"><stop offset="0" stop-color="#fff" stop-opacity="0"></stop><stop offset=".3" stop-color="#fff" stop-opacity=".26"></stop><stop offset=".7" stop-color="#fff" stop-opacity=".12"></stop><stop offset="1" stop-color="#fff" stop-opacity=".03"></stop></radialGradient>
+<linearGradient id="d-rim" gradientUnits="userSpaceOnUse" x1="38" y1="182" x2="842" y2="986"><stop offset="0" stop-color="#fff" stop-opacity=".6"></stop><stop offset=".45" stop-color="#fff" stop-opacity="0"></stop><stop offset="1" stop-color="#fff" stop-opacity=".14"></stop></linearGradient>
+<linearGradient id="d-armgloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0b0c"></stop><stop offset=".35" stop-color="#18181a"></stop><stop offset=".6" stop-color="#333336"></stop><stop offset=".7" stop-color="#ededee"></stop><stop offset=".78" stop-color="#3e3e41"></stop><stop offset="1" stop-color="#232325"></stop></linearGradient>
+<linearGradient id="d-armgloss-rear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232325"></stop><stop offset=".22" stop-color="#3e3e41"></stop><stop offset=".3" stop-color="#ededee"></stop><stop offset=".4" stop-color="#333336"></stop><stop offset=".65" stop-color="#18181a"></stop><stop offset="1" stop-color="#0b0b0c"></stop></linearGradient>
+<radialGradient id="d-cap" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#77777a"></stop><stop offset=".3" stop-color="#2a2a2c"></stop><stop offset="1" stop-color="#060607"></stop></radialGradient>
+<radialGradient id="d-labelshade" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".22"></stop><stop offset=".55" stop-color="#fff" stop-opacity="0"></stop><stop offset="1" stop-color="#000" stop-opacity=".18"></stop></radialGradient>
+</defs>
+<rect width="1280" height="720" fill="url(#d-body)"/>
+<rect width="1280" height="720" fill="url(#d-gloss)"/>
+<rect width="1280" height="720" fill="url(#d-lamp)" transform="scale(1.6)"/>
+<g transform="translate(329 -60) scale(.7)"><g id="record">
+<circle id="record-shadow" cx="440" cy="584" r="404" fill="#000" opacity=".7" transform="translate(0 18)" filter="url(#d-blur16)"></circle>
+<circle id="vinyl" cx="440" cy="584" r="402" fill="#070708"></circle>
+<g id="grooves" fill="none" stroke="#1c1c1e" stroke-width="3">
+<circle cx="440" cy="584" r="336"></circle>
+<circle cx="440" cy="584" r="268"></circle>
+</g>
+<g id="reflection" clip-path="url(#d-record)">
+<g filter="url(#d-blur18)">
+<path d="M440 584 L57.5 481.5 A396 396 0 0 1 272.6 225.1 Z" fill="url(#d-sheen)"></path>
+<path d="M440 584 L104.2 374.2 A396 396 0 0 1 175 289.7 Z" fill="url(#d-sheen)" opacity=".6"></path>
+<path d="M440 584 L822.5 686.5 A396 396 0 0 1 607.4 942.9 Z" fill="url(#d-sheen)" opacity=".5"></path>
+<path d="M440 584 L775.8 793.8 A396 396 0 0 1 705 878.3 Z" fill="url(#d-sheen)" opacity=".3"></path>
+</g>
+</g>
+<g id="clear-coat" clip-path="url(#d-record)">
+<rect x="38" y="182" width="804" height="804" fill="url(#d-coat)"></rect>
+<ellipse cx="236" cy="372" rx="170" ry="80" transform="rotate(-38 236 372)" fill="#fff" opacity=".14" filter="url(#d-blur36)"></ellipse>
+</g>
+<circle id="record-rim" cx="440" cy="584" r="401" fill="none" stroke="url(#d-rim)" stroke-width="2.5"></circle>
+<g id="label">
+<circle cx="440" cy="584" r="126" fill="#f5f4f2"></circle>
+<circle cx="440" cy="584" r="126" fill="url(#d-labelshade)"></circle>
+</g>
+<circle id="spindle" cx="440" cy="584" r="11" fill="url(#d-cap)"></circle>
+</g>
+<g id="tonearm">
+<g id="tonearm-shadow"><use href="#d-arm" transform="translate(10 18)" filter="url(#d-shadow)"></use></g>
+<g id="d-arm">
+<g id="counterweight" transform="translate(790 268) rotate(-78.13)">
+<rect x="0" y="-8" width="60" height="16" fill="url(#d-armgloss-rear)"></rect>
+<rect x="52" y="-30" width="60" height="60" rx="14" fill="url(#d-armgloss-rear)"></rect>
+</g>
+<g id="arm-tube" transform="translate(790 268) rotate(101.87)"><rect x="0" y="-11" width="438" height="22" rx="11" fill="url(#d-armgloss)"></rect></g>
+<g id="headshell" transform="translate(700 696) rotate(126.87)"><rect x="0" y="-22" width="80" height="44" rx="10" fill="url(#d-armgloss)"></rect></g>
+<circle id="pivot" cx="790" cy="268" r="44" fill="url(#d-cap)" stroke="#2e2e30" stroke-width="1.5"></circle>
+</g>
+<circle id="pivot-dot" cx="790" cy="268" r="14" fill="#f5f4f2"></circle>
+</g>
+</g>
+</svg>

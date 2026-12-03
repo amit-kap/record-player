@@ -6,12 +6,14 @@ struct ContentView: View {
     @State private var cameraView: TurntableCameraView = .top
     @State private var adjustedPoses: [TurntableCameraView: CameraPose] = [:]
     @State private var isAdjustingCamera = false
-    /// Whether the playback panel and the views strip show, each on its own: the saved choice, or a launch flag's
-    /// for that launch only. Plain state rather than `@AppStorage`, so a toggle's animation reaches the transition.
+    /// Whether the playback panel shows: the saved choice, or a launch flag's for that launch only. Plain state
+    /// rather than `@AppStorage`, so a toggle's animation reaches the transition.
     @State private var isPlaybackShown = ContentView.hudFlag
         ?? UserDefaults.standard.object(forKey: ContentView.playbackKey) as? Bool ?? true
-    /// The views strip starts hidden at every launch (Amit, 2026-11-30); V shows it for that launch.
-    @State private var isViewsShown = ContentView.hudFlag ?? false
+    /// Whether the look and feel panel shows instead. It starts hidden at every launch; `--look` shows it.
+    @State private var isLookShown = ContentView.lookFlag
+    /// The saved theme.
+    @State private var theme = TurntableTheme.named(UserDefaults.standard.string(forKey: ContentView.themeKey)) ?? .studio
     @State private var pointer = PointerActivity()
     /// Whether the panel shows the controls rather than the steps to connect Apple Music.
     @State private var showsControls = Launch.setup.connection.map { $0.state == .connected || $0.state == .checking } ?? true
@@ -24,10 +26,12 @@ struct ContentView: View {
 
     var body: some View {
         HUDFramedTurntable(
-            model: turntable, cameraView: cameraView, adjustedPoses: adjustedPoses, room: isPlaybackShown ? 1 : 0
+            model: turntable, theme: theme, cameraView: cameraView, adjustedPoses: adjustedPoses,
+            leftRoom: isLookShown ? 1 : 0, room: isPlaybackShown ? 1 : 0
         )
             // With reduced motion the deck moves at once, while the panels only fade.
             .animation(reduceMotion ? nil : Self.hudMotion, value: isPlaybackShown)
+            .animation(reduceMotion ? nil : Self.hudMotion, value: isLookShown)
             .frame(minWidth: HUDLayout.minimumSize.width, minHeight: HUDLayout.minimumSize.height)
             .overlay(alignment: .trailing) {
                 if isPlaybackShown {
@@ -38,23 +42,28 @@ struct ContentView: View {
                         .transition(reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity))
                 }
             }
-            .overlay(alignment: .bottom) {
-                // Centred under the deck, in the space the playback panel leaves.
-                Group {
-                    if isViewsShown {
-                        HUDViewStrip(cameraView: $cameraView, hide: toggleViews)
-                            .padding(.bottom, HUDLayout.inset)
-                            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-                    } else {
-                        HUDShowButton(
-                            symbol: "rectangle.split.3x1", label: "Show views", help: "Show views (V)",
-                            pointer: pointer, show: toggleViews
-                        )
-                        .padding(.bottom, HUDLayout.inset)
-                        .transition(.opacity)
-                    }
+            .overlay(alignment: .leading) {
+                if isLookShown {
+                    HUDLookPanel(theme: $theme, cameraView: $cameraView, hide: toggleLook)
+                        .padding(HUDLayout.inset)
+                        // Below the window's own buttons.
+                        .padding(.top, HUDLayout.windowButtonsHeight - HUDLayout.inset)
+                        .ignoresSafeArea()
+                        .transition(reduceMotion ? .opacity : .move(edge: .leading).combined(with: .opacity))
                 }
-                .padding(.trailing, isPlaybackShown ? HUDLayout.rightRoom : 0)
+            }
+            .overlay(alignment: .topLeading) {
+                if !isLookShown {
+                    // Mirrors the playback button at the top right, below the window's own buttons.
+                    HUDShowButton(
+                        symbol: "paintpalette", label: "Show look and feel", help: "Show look and feel (L)",
+                        pointer: pointer, show: toggleLook
+                    )
+                        .padding(.top, HUDLayout.windowButtonsHeight + 8)
+                        .padding(.leading, 25)
+                        .ignoresSafeArea()
+                        .transition(.opacity)
+                }
             }
             .overlay(alignment: .topTrailing) {
                 if !isPlaybackShown {
@@ -76,6 +85,7 @@ struct ContentView: View {
                         .padding(.top, HUDLayout.inset)
                         .padding(.horizontal, HUDLayout.inset)
                         .padding(.trailing, isPlaybackShown ? HUDLayout.rightRoom - HUDLayout.inset : 0)
+                        .padding(.leading, isLookShown ? HUDLayout.leftRoom - HUDLayout.inset : 0)
                         .ignoresSafeArea()
                         .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
                 }
@@ -104,6 +114,7 @@ struct ContentView: View {
                 }
             }
             .onAppear { adjustedPoses = CameraPoseStore.load(deck: turntable.spec.id) }
+            .onChange(of: theme) { UserDefaults.standard.set(theme.id, forKey: Self.themeKey) }
             .background { keyboardShortcuts }
             .onAppear { mediaKeys.connect(to: turntable) }
             .task { await Launch.setup.connection?.start() }
@@ -118,6 +129,14 @@ struct ContentView: View {
             .task {
                 if CommandLine.arguments.contains("--adjust") { isAdjustingCamera = true }
                 if CommandLine.arguments.contains("--musickit-test") { MusicKitTestWindow.show() }
+                // `--switch-theme <id>` fades to that theme two seconds after launch, for checking the change.
+                if let flag = CommandLine.arguments.firstIndex(of: "--switch-theme"), CommandLine.arguments.count > flag + 1,
+                   let target = TurntableTheme.named(CommandLine.arguments[flag + 1]) {
+                    Task {
+                        try? await Task.sleep(for: .seconds(2))
+                        theme = target
+                    }
+                }
                 // `--panel-window` shows a copy of the playback panel in a window of its own, for screenshots of a
                 // covered app.
                 if CommandLine.arguments.contains("--panel-window") {
@@ -304,26 +323,47 @@ struct ContentView: View {
     private static let hudMotion = Animation.easeOut(duration: 0.3)
 
     private static let playbackKey = "hudShown"
+    private static let themeKey = "theme"
 
-    /// `--hud` and `--no-hud` show or hide the panel and the strip for one launch, for checking both on screen.
+    /// `--look` (debug) shows the look and feel panel at launch, in place of the playback panel.
+    private static var lookFlag: Bool {
+        #if DEBUG
+        CommandLine.arguments.contains("--look")
+        #else
+        false
+        #endif
+    }
+
+    /// `--hud` and `--no-hud` show or hide the playback panel for one launch, for checking both on screen.
     private static var hudFlag: Bool? {
         #if DEBUG
         if CommandLine.arguments.contains("--no-hud") { return false }
+        if CommandLine.arguments.contains("--look") { return false }
         if CommandLine.arguments.contains("--hud") { return true }
         #endif
         return nil
     }
 
-    /// A toggle is the user's choice, so it is saved.
+    /// A toggle is the user's choice, so it is saved. Showing one panel hides the other.
     private func togglePlayback() {
-        withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Self.hudMotion) { isPlaybackShown.toggle() }
+        withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Self.hudMotion) {
+            isPlaybackShown.toggle()
+            if isPlaybackShown { isLookShown = false }
+        }
         UserDefaults.standard.set(isPlaybackShown, forKey: Self.playbackKey)
         // The button that brings it back shows for a moment, even when the pointer is elsewhere.
         pointer.moved()
     }
 
-    private func toggleViews() {
-        withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Self.hudMotion) { isViewsShown.toggle() }
+    /// The look and feel panel is for a moment's change, so whether it shows is not saved.
+    private func toggleLook() {
+        withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Self.hudMotion) {
+            isLookShown.toggle()
+            if isLookShown, isPlaybackShown {
+                isPlaybackShown = false
+                UserDefaults.standard.set(false, forKey: Self.playbackKey)
+            }
+        }
         pointer.moved()
     }
 
@@ -338,13 +378,17 @@ struct ContentView: View {
                 .keyboardShortcut(.rightArrow, modifiers: [])
             Button("Show or hide playback") { togglePlayback() }
                 .keyboardShortcut("h", modifiers: [])
-            Button("Show or hide views") { toggleViews() }
-                .keyboardShortcut("v", modifiers: [])
+            Button("Show or hide look and feel") { toggleLook() }
+                .keyboardShortcut("l", modifiers: [])
             Button("Adjust camera") { withAnimation(.easeOut(duration: 0.15)) { isAdjustingCamera.toggle() } }
                 .keyboardShortcut("a", modifiers: [])
             ForEach(Array(TurntableCameraView.allCases.enumerated()), id: \.element) { index, view in
                 Button("\(view.title) view") { cameraView = view }
                     .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [])
+            }
+            ForEach(Array(TurntableTheme.all.enumerated()), id: \.element.id) { index, option in
+                Button("\(option.title) theme") { theme = option }
+                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
             }
         }
         .opacity(0)

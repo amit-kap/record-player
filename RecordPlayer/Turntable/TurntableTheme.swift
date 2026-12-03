@@ -6,15 +6,19 @@ import simd
 /// The deck is lit the way a dark, glossy product is photographed: a studio around it that shows up as
 /// reflections, one lamp that throws the shadows (the key), and a thin light from behind that draws the edges
 /// (the rim).
-struct TurntableTheme: Sendable {
-    struct Finish: Sendable {
+struct TurntableTheme: Sendable, Identifiable, Equatable {
+    /// Saved as the user's choice, so it never changes once shipped.
+    let id: String
+    let title: String
+
+    struct Finish: Sendable, Equatable {
         var white: CGFloat
         var roughness: Float
         var metallic: Float
     }
 
     /// A lamp: where it stands, how bright it is in lumen, its colour, and its cone in degrees.
-    struct Lamp: Sendable {
+    struct Lamp: Sendable, Equatable {
         var position: SIMD3<Float>
         var intensity: Float
         var color: SIMD3<Float>
@@ -23,7 +27,7 @@ struct TurntableTheme: Sendable {
     }
 
     /// The table the deck stands on: dark brushed metal that mirrors the lamps and the studio.
-    struct Surface: Sendable {
+    struct Surface: Sendable, Equatable {
         var finish: Finish
         /// How strongly the brushing stretches reflections into streaks, 0...1.
         var brushed: Float
@@ -33,6 +37,16 @@ struct TurntableTheme: Sendable {
         /// table.
         var studio: Float
     }
+
+    /// A coloured finish for a part of the model file, in place of the one it was modelled with.
+    struct PartFinish: Sendable, Equatable {
+        var color: SIMD3<Float>
+        var roughness: Float
+        var metallic: Float
+    }
+
+    /// Parts of the model file, by name, refinished for this theme. Parts not named keep the model's own finish.
+    var parts: [String: PartFinish] = [:]
 
     var surface: Surface
     var strobeDots: Finish
@@ -64,7 +78,10 @@ struct TurntableTheme: Sendable {
     /// Intensity of the small blue light the strobe lamp casts while the platter spins.
     var strobeLight: Float
 
-    static let dark = TurntableTheme(
+    /// The deck as modelled: a silver top plate on a black plinth.
+    static let studio = TurntableTheme(
+        id: "studio",
+        title: "Studio",
         surface: Surface(finish: Finish(white: 0.30, roughness: 0.3, metallic: 1), brushed: 0.0, mirror: 0.7, studio: 1.0),
         strobeDots: Finish(white: 0.42, roughness: 0.5, metallic: 0),
         vinyl: Finish(white: 0.012, roughness: 0.38, metallic: 0),
@@ -88,4 +105,27 @@ struct TurntableTheme: Sendable {
         environment: 1.8,
         strobeLight: 350
     )
+
+    /// A glossy black top plate, like the app icon. Everything else is the studio's.
+    static let midnight: TurntableTheme = {
+        var theme = studio.retitled(id: "midnight", title: "Midnight")
+        let gloss = PartFinish(color: [0.02, 0.02, 0.022], roughness: 0.18, metallic: 0)
+        theme.parts["Static_Plinth"] = gloss
+        theme.parts["Plinth"] = gloss
+        return theme
+    }()
+
+    /// The themes the user can pick, in the order the panel shows them.
+    static let all: [TurntableTheme] = [.studio, .midnight]
+
+    static func named(_ id: String?) -> TurntableTheme? { all.first { $0.id == id } }
+
+    private func retitled(id: String, title: String) -> TurntableTheme {
+        TurntableTheme(
+            id: id, title: title, parts: parts, surface: surface, strobeDots: strobeDots, vinyl: vinyl,
+            vinylSmooth: vinylSmooth, vinylStreak: vinylStreak, label: label, key: key, keySize: keySize,
+            keySamples: keySamples, rim: rim, studio: studio, studioTurn: studioTurn, studioTilt: studioTilt,
+            studioLampLevel: studioLampLevel, environment: environment, strobeLight: strobeLight
+        )
+    }
 }

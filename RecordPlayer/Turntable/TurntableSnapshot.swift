@@ -78,7 +78,7 @@ enum TurntableSnapshot {
         playback.load(library.records[0])
         let model = TurntableModel(playback: playback)
         guard let scene = try? await TurntableScene(
-            spec: model.spec, theme: .dark, trackStarts: model.trackStarts
+            spec: model.spec, theme: snapshotTheme, trackStarts: model.trackStarts
         ) else {
             print("no scene")
             exit(1)
@@ -294,6 +294,11 @@ enum TurntableSnapshot {
         }
     }
 
+    /// `--theme <id>` renders the deck in that theme, for checking one without the app.
+    private static var snapshotTheme: TurntableTheme {
+        TurntableTheme.named(value(after: "--theme", in: CommandLine.arguments)) ?? .studio
+    }
+
     private static func value(after flag: String, in arguments: [String]) -> String? {
         guard let index = arguments.firstIndex(of: flag), arguments.count > index + 1 else { return nil }
         return arguments[index + 1]
@@ -309,7 +314,7 @@ enum TurntableSnapshot {
         let first = empty ? nil : library?.records.first
         playback?.load(first)
         let model = TurntableModel(playback: playback, record: playback == nil ? .placeholder : first)
-        let scene = try await TurntableScene(spec: model.spec, theme: .dark, trackStarts: model.trackStarts)
+        let scene = try await TurntableScene(spec: model.spec, theme: snapshotTheme, trackStarts: model.trackStarts)
         scene.show(view, in: CGSize(width: width, height: height), animated: false)
         // Marketing stills: `--floor stone` puts the deck on a stone slab, `--zoom 2.5` pulls the camera back.
         if value(after: "--floor", in: CommandLine.arguments) == "stone" {
