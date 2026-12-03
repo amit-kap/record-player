@@ -6,7 +6,7 @@ phase: build
 version: 0.2.0 (build 2)
 open: 14
 track: personal
-platform: macOS
+platform: macos
 interest:
 next: "M8: send the friends' build to the first friend; Amit: check M4, M5 and M7 (backlog V1–V8)"
 repo: https://github.com/amit-kap/record-player
