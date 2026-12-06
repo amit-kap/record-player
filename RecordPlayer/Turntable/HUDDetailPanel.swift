@@ -132,7 +132,7 @@ private struct HUDPlayerScreen: View {
     /// The record whose sound has begun, so the progress shows.
     @State private var startedRecord: String?
 
-    private static let contentWidth = HUDLayout.detailWidth - 2 * HUDLayout.detailPadding
+    private static let contentWidth = HUDLayout.coverSide
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
