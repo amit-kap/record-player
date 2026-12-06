@@ -45,6 +45,7 @@ struct ContentView: View {
             .overlay(alignment: .leading) {
                 if isLookShown {
                     HUDLookPanel(theme: $theme, cameraView: $cameraView, hide: toggleLook)
+                        .hudPanelShape()
                         .padding(HUDLayout.inset)
                         // Below the window's own buttons.
                         .padding(.top, HUDLayout.windowButtonsHeight - HUDLayout.inset)
@@ -56,7 +57,7 @@ struct ContentView: View {
                 if !isLookShown {
                     // Mirrors the playback button at the top right, below the window's own buttons.
                     HUDShowButton(
-                        symbol: "paintpalette", label: "Show look and feel", help: "Show look and feel (L)",
+                        symbol: "slider.vertical.3", label: "Show look and feel", help: "Show look and feel (L)",
                         pointer: pointer, show: toggleLook
                     )
                         .padding(.top, HUDLayout.windowButtonsHeight + 8)
@@ -211,8 +212,7 @@ struct ContentView: View {
             }
         }
         // The glass stays put while its content moves through it.
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
+        .hudPanelShape()
     }
 
     private var panelPush: AnyTransition { reduceMotion ? .opacity : .push(from: .trailing) }
