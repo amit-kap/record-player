@@ -8,16 +8,22 @@ struct ContentView: View {
     @State private var isAdjustingCamera = false
     /// Whether the playback panel shows: the saved choice, or a launch flag's for that launch only. Plain state
     /// rather than `@AppStorage`, so a toggle's animation reaches the transition.
-    @State private var isPlaybackShown = ContentView.hudFlag
-        ?? UserDefaults.standard.object(forKey: ContentView.playbackKey) as? Bool ?? true
+    /// Until Apple Music can play it always shows, since it holds the steps to connect.
+    @State private var isPlaybackShown = !ContentView.isConnected || (ContentView.hudFlag
+        ?? UserDefaults.standard.object(forKey: ContentView.playbackKey) as? Bool ?? true)
     /// Whether the look and feel panel shows instead. It starts hidden at every launch; `--look` shows it.
-    @State private var isLookShown = ContentView.lookFlag
+    @State private var isLookShown = ContentView.isConnected && ContentView.lookFlag
     /// The saved theme.
     @State private var theme = TurntableTheme.named(UserDefaults.standard.string(forKey: ContentView.themeKey)) ?? .studio
     @State private var pointer = PointerActivity()
     /// Whether the panel shows the controls rather than the steps to connect Apple Music.
-    @State private var showsControls = Launch.setup.connection.map { $0.state == .connected || $0.state == .checking } ?? true
+    @State private var showsControls = ContentView.isConnected
+
+    private static var isConnected: Bool {
+        Launch.setup.connection.map { $0.state == .connected || $0.state == .checking } ?? true
+    }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.displayScale) private var displayScale
     private let network = NetworkStatus.shared
     /// Notices the user dismissed, kept hidden until their cause changes.
     @State private var dismissedNotices: Set<Notice> = []
@@ -223,13 +229,24 @@ struct ContentView: View {
         case .connected:
             guard !showsControls else { return }
             Task {
-                try? await Task.sleep(for: .seconds(0.9))
+                // While the ticks show, the last record and its cover load, so the controls push in whole, cover
+                // and all, instead of the player and its cover arriving after them.
+                let ticked = ContinuousClock.now
+                await prepareControls()
+                try? await Task.sleep(until: ticked + .seconds(0.9))
                 withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .easeInOut(duration: 0.45)) { showsControls = true }
             }
         case .checking:
             break
         default:
             withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .easeInOut(duration: 0.45)) { showsControls = false }
+            // The steps must be seen, so a hidden playback panel opens, in place of the look and feel.
+            if !isPlaybackShown {
+                withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Self.hudMotion) {
+                    isLookShown = false
+                    isPlaybackShown = true
+                }
+            }
         }
     }
 
@@ -307,10 +324,28 @@ struct ContentView: View {
     /// Puts the last album back once Apple Music can play. A first launch starts empty, on the Browse screen. Only an
     /// Apple Music catalog album is put back (Amit, 2026-11-30).
     private func loadAppleMusic() async {
-        guard let appleMusic = Launch.setup.appleMusic else { return }
+        guard turntable.record == nil, let appleMusic = Launch.setup.appleMusic else { return }
         guard case .record(let id) = LastRecord.saved, id.hasPrefix("music:catalog-album:"), let last = await appleMusic.record(id: id),
               turntable.record == nil else { return }
         turntable.place(last)
+    }
+
+    /// Puts the last record back and loads its cover at the player's size, giving up after two seconds so a slow
+    /// network never holds the controls back.
+    private func prepareControls() async {
+        let pixels = Int((HUDLayout.coverSide * displayScale).rounded(.up))
+        // Whichever ends first: the loading, or two seconds.
+        let (done, finish) = AsyncStream<Void>.makeStream()
+        Task {
+            await loadAppleMusic()
+            _ = await turntable.record?.artwork?.image(pixels: pixels)
+            finish.yield()
+        }
+        Task {
+            try? await Task.sleep(for: .seconds(2))
+            finish.yield()
+        }
+        for await _ in done { break }
     }
 
     /// Loading a record by hand is the user's choice, so it is saved.

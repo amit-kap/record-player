@@ -52,7 +52,7 @@ A Mac app where you pick an album or playlist from Apple Music, it drops onto a 
 - Apple TV app, paid on the App Store (added 2026-11-29). Researched as a commercial idea after the desktop version ships.
 
 ## Acceptance criteria
-1. **Sign-in:** on first run the app asks for Apple Music access; after allowing it, the picker shows library content.
+1. **Sign-in:** on first run the app asks for Apple Music access; after allowing it, the picker shows library content. While Apple Music is not connected, the playback panel always opens with the steps, even if it was hidden. After the last step, the controls push in with the last record and its cover already in place (added 2026-12-06).
 2. **Playback:** a full track from an Apple Music subscription plays to the end, not a 30-second preview.
 3. **Library:** the picker lists library albums and playlists with artwork.
 4. **Search:** typing a query returns catalog albums and playlists within 2 seconds on a normal connection.
