@@ -1,3 +1,4 @@
+import OSLog
 import SwiftUI
 
 /// The full-height panel on the right. It opens on the search for records, or on the player when a record is on the
@@ -20,6 +21,8 @@ struct HUDDetailPanel: View {
         self.choose = choose
         self.hide = hide
         _showsPlayer = State(initialValue: (model.record != nil || model.change != nil) && !Self.opensSearch)
+        Logger(subsystem: "com.amitka.recordplayer", category: "connection")
+            .notice("panel: opens on \(model.record == nil ? "search" : "player", privacy: .public)")
     }
 
     /// `--records` (debug) opens the search even with a record on the platter, for screenshots.
@@ -365,6 +368,8 @@ private struct HUDCover: View {
         self.artwork = artwork
         self.side = side
         _shown = State(initialValue: artwork.flatMap { art in CoverPeek.shared.image(id: art.id).map { (art.id, $0) } })
+        Logger(subsystem: "com.amitka.recordplayer", category: "connection")
+            .notice("cover: \(artwork == nil ? "no artwork" : CoverPeek.shared.image(id: artwork!.id) == nil ? "not loaded yet" : "ready", privacy: .public)")
     }
 
     var body: some View {
