@@ -50,6 +50,13 @@ extension View {
         .environment(\.colorScheme, .dark)
     }
 
+    /// A full-height panel as one piece: clipped to its glass, so it slides in and out with its content inside rather
+    /// than each card and label fading on its own. Both side panels use it.
+    func hudPanelShape() -> some View {
+        clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
+    }
+
     /// The look of a metadata label.
     func hudLabelStyle(_ opacity: Double = 0.5) -> some View {
         font(.hudLabel)

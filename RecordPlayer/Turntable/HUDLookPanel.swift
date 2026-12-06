@@ -7,28 +7,22 @@ struct HUDLookPanel: View {
     @Binding var cameraView: TurntableCameraView
     let hide: () -> Void
 
-    private let columns = [
-        GridItem(.flexible(), spacing: 8, alignment: .top), GridItem(.flexible(), spacing: 8, alignment: .top),
-    ]
-
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-            section("Theme") {
-                ForEach(Array(TurntableTheme.all.enumerated()), id: \.element.id) { index, option in
-                    HUDLookCard(
-                        title: option.title, image: HUDLookImages.theme(option.id), shortcut: "⌘\(index + 1)",
-                        isSelected: option.id == theme.id
-                    ) { theme = option }
-                }
+            section("Theme", count: TurntableTheme.all.count) { index in
+                let option = TurntableTheme.all[index]
+                HUDLookCard(
+                    title: option.title, image: HUDLookImages.theme(option.id), shortcut: "⌘\(index + 1)",
+                    isSelected: option.id == theme.id
+                ) { theme = option }
             }
-            section("Camera") {
-                ForEach(Array(TurntableCameraView.allCases.enumerated()), id: \.element) { index, view in
-                    HUDLookCard(
-                        title: view.title, image: HUDLookImages.view(view), shortcut: "\(index + 1)",
-                        isSelected: view == cameraView
-                    ) { cameraView = view }
-                }
+            section("Camera", count: TurntableCameraView.allCases.count) { index in
+                let view = TurntableCameraView.allCases[index]
+                HUDLookCard(
+                    title: view.title, image: HUDLookImages.view(view), shortcut: "\(index + 1)",
+                    isSelected: view == cameraView
+                ) { cameraView = view }
             }
             Spacer(minLength: 0)
         }
@@ -48,7 +42,7 @@ struct HUDLookPanel: View {
                 .lineLimit(1)
             Spacer(minLength: 0)
             HUDButton(
-                symbol: "paintpalette", size: 11, label: "Hide look and feel", help: "Hide look and feel (L)",
+                symbol: "slider.vertical.3", size: 11, label: "Hide look and feel", help: "Hide look and feel (L)",
                 side: 24, action: hide
             )
         }
@@ -58,12 +52,21 @@ struct HUDLookPanel: View {
         .accessibilityElement(children: .contain)
     }
 
-    private func section(_ title: String, @ViewBuilder cards: () -> some View) -> some View {
+    /// A titled grid of cards, two to a row. Not lazy: every card is built with the panel, so they all slide in with
+    /// it instead of appearing on their own.
+    private func section(_ title: String, count: Int, @ViewBuilder card: @escaping (Int) -> some View) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
                 .hudLabelStyle(0.45)
                 .padding(.top, 20)
-            LazyVGrid(columns: columns, alignment: .leading, spacing: 12) { cards() }
+            Grid(alignment: .topLeading, horizontalSpacing: 8, verticalSpacing: 12) {
+                ForEach(Array(stride(from: 0, to: count, by: 2)), id: \.self) { first in
+                    GridRow {
+                        card(first)
+                        if first + 1 < count { card(first + 1) } else { Color.clear.gridCellUnsizedAxes([.horizontal, .vertical]) }
+                    }
+                }
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)

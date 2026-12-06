@@ -10,7 +10,7 @@ platform: macos
 interest:
 next: "M8: send the friends' build to the first friend; Amit: check M4, M5 and M7 (backlog V1–V8)"
 repo: https://github.com/amit-kap/record-player
-updated: 2026-12-03
+updated: 2026-12-06
 ---
 
 # record-player

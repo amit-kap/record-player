@@ -2,6 +2,7 @@
 Finished work, newest first. Agents add to it and search it; they never read it whole. New lines go under **Unreleased**, one line each (develop.md I4).
 
 ## Unreleased
+- **Look & Feel panel motion and icon** `ux` The left panel slides in and out as one clipped piece like the playback panel (shared `hudPanelShape()`, non-lazy card grid), and its button is `slider.vertical.3` instead of the palette.
 - **Look & Feel panel** `feat` A full-height left panel (L or the palette button) with theme cards (Studio, Midnight; ⌘1–⌘2) and camera view cards (1–4, with the new Close-up view), a 0.6 s theme fade and a saved choice; the views strip and V are removed. #10 · DECISIONS 65–68
 - **Network and stream notices** `feat` One live toast at the top of the deck shows a refused play, offline, a stalled stream, a hotspot or limited connection, or "Back online", driven by `NetworkStatus` and `StreamStall`, with debug flags `--network good|limited|offline` and `--stall`. #9 · DECISIONS 63–64
 - **Search states animation and softer list rows** `ux` Rows share one soft `HUDListRow` style, and the loading note and the no-results mark (`HUDNoteLoader`, `HUDSearchMark`) animate. #8 · DECISIONS 60–61
