@@ -15,6 +15,10 @@ struct DeckRenderView: NSViewRepresentable {
     let size: CGSize
     /// Called once, when the scene is built.
     let onReady: @MainActor (TurntableScene) -> Void
+    /// Called once, when the first whole picture of the deck is on screen, so it can be revealed.
+    var onShown: @MainActor () -> Void = {}
+    /// How far the deck is from its first picture, 0...1, as it is built and dressed.
+    var onProgress: @MainActor (Double) -> Void = { _ in }
 
     func makeCoordinator() -> DeckRenderer { DeckRenderer() }
 
@@ -23,7 +27,7 @@ struct DeckRenderView: NSViewRepresentable {
         context.coordinator.attach(to: view)
         context.coordinator.show(cameraView, adjustedPoses: adjustedPoses, in: size)
         context.coordinator.show(theme)
-        context.coordinator.start(model: model, theme: theme, onReady: onReady)
+        context.coordinator.start(model: model, theme: theme, onReady: onReady, onShown: onShown, onProgress: onProgress)
         return view
     }
 
@@ -83,6 +87,11 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
     private var occlusion: (any NSObjectProtocol)?
     /// Whether the window could be seen when last checked.
     private var wasSeen = true
+    /// Called once the first whole picture is drawn; nil after.
+    private var onShown: (@MainActor () -> Void)?
+    /// When the scene was built. The deck is shown once its record is dressed, or after `dressingWait` at most.
+    private var builtAt: CFTimeInterval?
+    private static let dressingWait: CFTimeInterval = 1.5
 
     func attach(to view: MTKView) {
         self.view = view
@@ -105,11 +114,15 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
         }
     }
 
-    func start(model: TurntableModel, theme: TurntableTheme, onReady: @escaping @MainActor (TurntableScene) -> Void) {
+    func start(
+        model: TurntableModel, theme: TurntableTheme, onReady: @escaping @MainActor (TurntableScene) -> Void,
+        onShown: @escaping @MainActor () -> Void, onProgress: @escaping @MainActor (Double) -> Void
+    ) {
         self.model = model
+        self.onShown = onShown
         Task {
             guard let scene = try? await TurntableScene(
-                spec: model.spec, theme: wantedTheme ?? theme, trackStarts: model.trackStarts
+                spec: model.spec, theme: wantedTheme ?? theme, trackStarts: model.trackStarts, progress: onProgress
             ), let renderer = try? RealityRenderer() else { return }
             renderer.entities.append(scene.root)
             renderer.activeCamera = scene.camera
@@ -122,6 +135,8 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
             blur?.collect(from: scene.root)
             self.scene = scene
             self.renderer = renderer
+            builtAt = CACurrentMediaTime()
+            onProgress(0.9)
             onReady(scene)
             wake()
         }
@@ -237,6 +252,10 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
         let elapsed = min(now - lastFrame, 0.1)
         lastFrame = now
         scene.update(deltaTime: Float(elapsed), model: model)
+        // The first whole picture: the camera glides in as the deck fades up, or with reduced motion it only fades.
+        // Read after an update, which is what starts the label's load.
+        let showsFirst = onShown != nil && (scene.isDressed || now - (builtAt ?? now) >= Self.dressingWait)
+        if showsFirst, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { scene.settleIn() }
 
         // Without the blur pass, RealityKit draws straight into the window.
         guard let drawable = view.currentDrawable,
@@ -263,6 +282,10 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
         }
         commands.present(drawable)
         commands.commit()
+        if showsFirst, let onShown {
+            self.onShown = nil
+            onShown()
+        }
 
         calmFrames = scene.isOnlySpinning(for: model) ? calmFrames + 1 : 0
         let rate = calmFrames >= Self.calmBeforeSlowing ? min(Self.spinningFrameRate, Self.frameRate) : Self.frameRate

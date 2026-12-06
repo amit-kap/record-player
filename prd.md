@@ -73,6 +73,7 @@ A Mac app where you pick an album or playlist from Apple Music, it drops onto a 
 19. **Model-ready:** the deck's layout, controls, part names and camera views come from one description; no other code names the AT-LP140XP.
 20. **HUD:** one action shows or hides the HUD; it shows the current song and its play/pause, previous and next controls work.
 21. **Song artwork:** when a new song starts, the label shows that song's album cover within 1 second.
+22. **Launch reveal (added 2026-12-06):** while the deck is being built, a thin progress bar with a percentage shows where the deck will be (after a 0.25 s wait, so a quick launch never flashes it). The deck appears only once its record and label are ready (or after 1.5 s), fading up while the camera glides in; it never pops in. With Reduce Motion it only crossfades. Nothing animates once it is shown.
 
 ## Budget and success test
 Budget: 27 working days. The default was 4 weeks; on 2026-11-13 Amit made camera views, the HUD and song artwork mandatory for the first version, which adds 7 days.

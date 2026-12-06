@@ -187,16 +187,60 @@ struct HUDFramedTurntable: View, Animatable {
         set { (leftRoom, room) = (newValue.first, newValue.second) }
     }
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The deck's first whole picture is on screen. Until then it is hidden, and the loader shows in its place.
+    @State private var isDeckShown = false
+    /// The loader waits a moment before it fades up, so a quick launch never flashes it.
+    @State private var isLoaderShown = false
+    /// How far the deck is from its first picture, 0...1.
+    @State private var loadProgress = 0.0
+
     var body: some View {
         GeometryReader { proxy in
             // The scene takes its first poses from the first view it is made with, so it waits for a real size.
             if proxy.size.width > HUDLayout.rightRoom, proxy.size.height > 0 {
                 TurntableView(
-                    model: model, theme: theme, cameraView: cameraView, adjustedPoses: poses(in: proxy.size)
+                    model: model, theme: theme, cameraView: cameraView, adjustedPoses: poses(in: proxy.size),
+                    onShown: revealDeck, onProgress: advanceLoader
                 )
+                    .opacity(isDeckShown ? 1 : 0)
+            }
+        }
+        .background(.black)
+        .overlay {
+            if !isDeckShown {
+                HUDLoadingBar(progress: loadProgress)
+                    .opacity(isLoaderShown ? 1 : 0)
+                    // Centred in the room the panels leave, where the deck will be.
+                    .offset(x: (HUDLayout.leftRoom * leftRoom - HUDLayout.rightRoom * room) / 2)
+                    // It leaves quicker than the deck arrives, so it is gone before the deck is clear.
+                    .transition(.opacity.animation(.easeOut(duration: 0.2)))
+                    .task {
+                        try? await Task.sleep(for: .seconds(0.25))
+                        withAnimation(.easeOut(duration: 0.3)) { isLoaderShown = true }
+                    }
             }
         }
         .ignoresSafeArea()
+    }
+
+    /// The deck fades up while its camera glides in (`TurntableScene.settleIn`); with reduced motion it only fades.
+    /// Nothing keeps animating once it is shown: the loader is removed and its timeline with it.
+    private func revealDeck() {
+        let reveal = { withAnimation(reduceMotion ? .easeInOut(duration: 0.4) : .easeOut(duration: 0.8)) { isDeckShown = true } }
+        guard isLoaderShown else { return reveal() }
+        // The bar runs to 100% first, so the loader ends where it says it does.
+        advanceLoader(to: 1)
+        Task {
+            try? await Task.sleep(for: .seconds(0.3))
+            reveal()
+        }
+    }
+
+    /// The bar runs on to each new step, never back.
+    private func advanceLoader(to progress: Double) {
+        guard progress > loadProgress else { return }
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) { loadProgress = progress }
     }
 
     private func poses(in size: CGSize) -> [TurntableCameraView: CameraPose] {
@@ -222,5 +266,37 @@ extension CameraPose {
         pose.halfExtent = room.halfExtent
         pose.offset += room.target - framing.target
         return pose
+    }
+}
+
+/// The deck's loader: a short thin bar with the percentage under it. The number counts with the bar as it runs, and
+/// both stand still between steps, so nothing animates while nothing changes.
+struct HUDLoadingBar: View, Animatable {
+    var progress: Double
+
+    nonisolated var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    private static let width: CGFloat = 140
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Capsule()
+                .fill(.white.opacity(0.1))
+                .frame(width: Self.width, height: 3)
+                .overlay(alignment: .leading) {
+                    Capsule()
+                        .fill(.white.opacity(0.75))
+                        .frame(width: Self.width * min(max(progress, 0), 1), height: 3)
+                }
+            Text("\(Int((min(max(progress, 0), 1) * 100).rounded()))%")
+                .font(.system(size: 11, weight: .medium).monospacedDigit())
+                .foregroundStyle(.white.opacity(0.5))
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Loading the turntable")
+        .accessibilityValue("\(Int((progress * 100).rounded())) percent")
     }
 }
