@@ -332,13 +332,13 @@ struct ContentView: View {
     }
 
     /// Puts the last record back and loads its cover at the player's size, so the controls push in whole. Right
-    /// after access is allowed Apple Music still fetches its token, the album and the cover, which can take a few
-    /// seconds; after six the controls come anyway, so a slow network never strands the steps.
+    /// after access is allowed Apple Music still fetches its token, the album and the cover. After two seconds the
+    /// controls come anyway, with the empty cover, and a late cover fades in when it lands.
     private func prepareControls() async {
         let pixels = Int((HUDLayout.coverSide * displayScale).rounded(.up))
         let logger = Logger(subsystem: "com.amitka.recordplayer", category: "connection")
         let start = ContinuousClock.now
-        // Whichever ends first: the loading, or six seconds.
+        // Whichever ends first: the loading, or two seconds.
         let (done, finish) = AsyncStream<Void>.makeStream()
         Task {
             await loadAppleMusic()
@@ -348,7 +348,7 @@ struct ContentView: View {
             finish.yield()
         }
         Task {
-            try? await Task.sleep(for: .seconds(6))
+            try? await Task.sleep(for: .seconds(2))
             finish.yield()
         }
         for await _ in done { break }
