@@ -1,3 +1,4 @@
+import OSLog
 import SwiftUI
 
 struct ContentView: View {
@@ -330,22 +331,28 @@ struct ContentView: View {
         turntable.place(last)
     }
 
-    /// Puts the last record back and loads its cover at the player's size, giving up after two seconds so a slow
-    /// network never holds the controls back.
+    /// Puts the last record back and loads its cover at the player's size, so the controls push in whole. Right
+    /// after access is allowed Apple Music still fetches its token, the album and the cover, which can take a few
+    /// seconds; after six the controls come anyway, so a slow network never strands the steps.
     private func prepareControls() async {
         let pixels = Int((HUDLayout.coverSide * displayScale).rounded(.up))
-        // Whichever ends first: the loading, or two seconds.
+        let logger = Logger(subsystem: "com.amitka.recordplayer", category: "connection")
+        let start = ContinuousClock.now
+        // Whichever ends first: the loading, or six seconds.
         let (done, finish) = AsyncStream<Void>.makeStream()
         Task {
             await loadAppleMusic()
-            _ = await turntable.record?.artwork?.image(pixels: pixels)
+            logger.notice("prepare: record \(turntable.record?.title ?? "none", privacy: .public) after \(ContinuousClock.now - start, privacy: .public)")
+            let cover = await turntable.record?.artwork?.image(pixels: pixels)
+            logger.notice("prepare: cover \(cover == nil ? "missing" : "loaded", privacy: .public) after \(ContinuousClock.now - start, privacy: .public)")
             finish.yield()
         }
         Task {
-            try? await Task.sleep(for: .seconds(2))
+            try? await Task.sleep(for: .seconds(6))
             finish.yield()
         }
         for await _ in done { break }
+        logger.notice("prepare: controls push in after \(ContinuousClock.now - start, privacy: .public)")
     }
 
     /// Loading a record by hand is the user's choice, so it is saved.
