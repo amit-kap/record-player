@@ -1,5 +1,5 @@
 # Record Player: changelog
-Finished work, newest first. Agents add to it and search it; they never read it whole. New lines go under **Unreleased**, one line each (develop.md I4).
+Finished work, newest first. Agents add to it and search it; they never read it whole. New lines go under **Unreleased**, one line each.
 
 ## Unreleased
 - **Launch loader and deck reveal** `ux` A cold launch shows a thin progress bar with a running percentage (scene build steps, then the dressed record) where the deck will be; at 100% the deck fades up as its camera glides in, instead of popping on screen. Reduce Motion crossfades. DECISIONS 69

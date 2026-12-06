@@ -1,5 +1,5 @@
 # Record Player: backlog
-What is left to do. Finished items go to changelog.md (develop.md I4).
+What is left to do. The format and the rules are in `~/Personal/Projects/_process/develop.md`.
 
 ID key: P = Playback and network, O = Onboarding, L = Look & Feel, V = Checks not yet done, B = Build info.
 
@@ -7,7 +7,7 @@ ID key: P = Playback and network, O = Onboarding, L = Look & Feel, V = Checks no
 
 ## Open items
 - [ ] **B1** `feat` Show version and build in the app
-  Show "RecordPlayer 0.2 (build N)" in the About box. N is `git rev-list --count main`, computed at build time and never stored: replace the hand-set `CURRENT_PROJECT_VERSION = 2` with a build step, and set `MARKETING_VERSION` to `0.2.0` (`_process/develop.md` section 3).
+  Show "RecordPlayer 0.2 (build N)" in the About box. N is `git rev-list --count main`, computed at build time and never stored: replace the hand-set `CURRENT_PROJECT_VERSION = 2` with a build step, and set `MARKETING_VERSION` to `0.2.0` (`_process/develop.md`, Version).
 ### P: Playback and network
 - [ ] **P1** `bug` Fix playback over iPhone hotspot
   Playback pauses and skips over an iPhone hotspot: macOS reports it as "expensive, constrained" and Apple's player service picks the `pach` stream that fails to decode (decisions 53–54). It is an edge case, tested last (Amit); still open is whether the iPhone's own Data Mode is the cause, and making the Music app play is the last resort.
@@ -44,10 +44,19 @@ ID key: P = Playback and network, O = Onboarding, L = Look & Feel, V = Checks no
 - [ ] **V8** `chore` Check media keys and camera views
   Listed as not checked before Amit's M1 hands-on check (which covered play from the tonearm and start button, pause, next, previous, a dragged seek, a record change and the cover on the label): the media keys; the tonearm drag in the side and tonearm views and between the panels; how the camera glide and following camera feel in motion; 60 fps with the blur on, during a label swap, and during a record change; the record change motion and the fading record's shadow; VoiceOver and Reduce Motion; the lighting in the running app (60 fps with five shadowed lamps, the tonearm blur, the creeping dots in motion).
 
+## In progress
+
+## Needs input
+
 ## Parked
 - **Crash and error reporting** for the friends' build: Amit said "later" on 2026-12-01 (proposed: Sentry free plan; needs his account and DSN).
 - **A control to switch decks**: left for Later in `prd.md`; model switching waits for Amit's list of models.
 - **Trim the mirrored copy** to the plinth and feet: it still holds the whole deck, which costs little with 42 meshes, and trimming would break reflections at low camera angles.
 
 ## Milestones
-In the build phase the milestones M1–M8 live in `plan.md`.
+Details, criteria and the earlier milestones (M1, M2, M3, M6) are in `plan.md` and `prd.md`.
+
+- **M4** Camera views and a model-ready deck: built, waits for Amit's check.
+- **M5** HUD and song artwork: built, waits for Amit's check.
+- **M7** Record change and states: built, waits for Amit's check.
+- **M8** Friends' build: the notarized DMG script works; waits for a friend to send the first build to.

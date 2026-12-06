@@ -1,20 +1,8 @@
 # Record Player: rules for agents
 
 Verify: `scripts/test.sh`
-This project follows the Projects develop flow (`~/Personal/Projects/_process/develop.md`) as a product in the build phase, version 0.2.0 (build 2).
 
-## Start of every session
-1. Read this file, the header of `concept.md`, and the milestones and status in `plan.md`.
-2. Read the Inbox in `backlog.md`.
-3. Never read `changelog.md` or `decisions.md` whole. Search them for the ID or number you need.
-
-## End of every session
-1. Update the `concept.md` header: `next`, `open`, `version`, `updated`.
-2. Tick a milestone in `plan.md` only after it was run and seen to work against its criteria in `prd.md`, and where the plan says "Waits for Amit's check", after Amit checked it.
-3. A behaviour change goes into `prd.md` in the same PR.
-4. A technical choice goes into `decisions.md` as a new numbered entry; finished work goes into `changelog.md` as one line under **Unreleased**. Neither goes back into the Status of `plan.md`.
-5. A change of direction is a dated line in the `## Decisions` of `concept.md`.
-6. A new finding is one line in the `backlog.md` Inbox, not work to do now.
+Follows `~/Personal/Projects/_process/develop.md`.
 
 ## Hard rules
 1. Apple Music catalog only. My library and playlists are not offered anywhere (Amit, 2026-11-30).
@@ -26,14 +14,15 @@ This project follows the Projects develop flow (`~/Personal/Projects/_process/de
 7. Everything specific to a deck lives in `TurntableSpec`; no other code names the AT-LP140XP. The model carries no branding.
 8. No Mac-only code goes into the shared core (player interface, deck description, scene), so a later Apple TV port stays cheap.
 9. Queue Apple Music albums as albums, starting at the chosen song (decisions 36–37).
-10. Merges into `main` are squash merges.
+10. A milestone is done only after it was run and seen to work against its criteria in `prd.md`, and where it says "waits for Amit's check", after Amit checked it.
 11. Notary credentials live in the keychain profile `notary`.
+12. A behaviour change goes into `prd.md` in the same change. A technical choice goes into `decisions.md` as a new numbered entry. A change of direction is a dated line under `## Decisions` in `concept.md`.
 
 ## Verify
 1. Build and run in Xcode; check the milestone's criteria in `prd.md`.
 2. Unit tests: `scripts/test.sh` (pure logic such as tonearm angle ↔ track and time).
 3. Muted headless playback check: `RecordPlayer --playback-check`. It exits non-zero on failure.
-4. Playback and 3D are verified by hand against the acceptance criteria in `prd.md`; say in the PR what was not checked with a real pointer.
+4. Playback and 3D are verified by hand against the acceptance criteria in `prd.md`; add an item under V in `backlog.md` for anything not checked with a real pointer.
 
 ## Commands
 - `scripts/dev-build.sh`: unsigned dev build into `build/dev/RecordPlayer.app`; needs `--test-records` since MusicKit refuses it.
