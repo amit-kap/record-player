@@ -3,7 +3,7 @@ name: record-player
 status: develop
 kind: product
 phase: build
-version: 0.2.0 (build 2)
+version: 0.2
 open: 14
 track: personal
 platform: macos

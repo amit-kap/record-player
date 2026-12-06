@@ -1,12 +1,13 @@
 # Record Player: backlog
 What is left to do. Finished items go to changelog.md (develop.md I4).
 
-ID key: P = Playback and network, O = Onboarding, L = Look & Feel, V = Checks not yet done.
+ID key: P = Playback and network, O = Onboarding, L = Look & Feel, V = Checks not yet done, B = Build info.
 
 ## Inbox
-- Compute the build number from the commit count on `main` at build time instead of setting `CURRENT_PROJECT_VERSION` by hand (Projects develop flow, 2026-12-03).
 
 ## Open items
+- [ ] **B1** `feat` Show version and build in the app
+  Show "RecordPlayer 0.2 (build N)" in the About box. N is `git rev-list --count main`, computed at build time and never stored: replace the hand-set `CURRENT_PROJECT_VERSION = 2` with a build step, and set `MARKETING_VERSION` to `0.2.0` (`_process/develop.md` section 3).
 ### P: Playback and network
 - [ ] **P1** `bug` Fix playback over iPhone hotspot
   Playback pauses and skips over an iPhone hotspot: macOS reports it as "expensive, constrained" and Apple's player service picks the `pach` stream that fails to decode (decisions 53–54). It is an edge case, tested last (Amit); still open is whether the iPhone's own Data Mode is the cause, and making the Music app play is the last resort.
