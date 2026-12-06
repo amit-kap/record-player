@@ -107,7 +107,11 @@ final class TurntableScene {
     private var viewSize = CGSize(width: 1280, height: 800)
     private var viewChange: (from: SceneCamera, progress: Float)?
 
-    init(spec: TurntableSpec, theme: TurntableTheme, trackStarts: [Float]) async throws {
+    /// `progress` hears how far the build has come, 0...1, after each of its steps; the loader shows it.
+    init(
+        spec: TurntableSpec, theme: TurntableTheme, trackStarts: [Float],
+        progress: @MainActor (Double) -> Void = { _ in }
+    ) async throws {
         self.spec = spec
         self.theme = theme
         self.drawnStarts = trackStarts
@@ -124,13 +128,18 @@ final class TurntableScene {
         self.label = LabelDisc(mesh: labelMesh, finish: theme.label)
         self.incomingLabel = LabelDisc(mesh: labelMesh, finish: theme.label)
 
+        progress(0.05)
         buildGround()
         try await loadModel()
+        progress(0.45)
         try await buildRecord()
+        progress(0.6)
         try buildStrobe()
         buildReflection()
         buildLights()
+        progress(0.65)
         try await applyEnvironment()
+        progress(0.8)
         collectThemedParts()
         applyLook(from: nil, progress: 1)
 
@@ -169,6 +178,19 @@ final class TurntableScene {
         viewSize = size
         if viewChange == nil { place(fittedCamera()) }
     }
+
+    /// The deck's first appearance: the camera starts a little further back and glides in to the current view, with
+    /// the same curve as a change of view.
+    func settleIn() {
+        let placed = fittedCamera()
+        var from = placed
+        from.position = placed.target + (placed.position - placed.target) * 1.08
+        viewChange = (from, 0)
+        place(from)
+    }
+
+    /// Whether the record's grooves and its label are built, so the first picture shown is the whole deck.
+    var isDressed: Bool { vinylBuild == nil && labelLoads.isEmpty && labelFade == nil }
 
     /// How strongly the current view blurs what is nearer or further than its target, 0...1. It fades with a
     /// change of view.

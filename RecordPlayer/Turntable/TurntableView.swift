@@ -8,6 +8,10 @@ struct TurntableView: View {
     var cameraView: TurntableCameraView = .top
     /// Camera poses the user has adjusted, by view.
     var adjustedPoses: [TurntableCameraView: CameraPose] = [:]
+    /// Called once, when the first whole picture of the deck is on screen.
+    var onShown: @MainActor () -> Void = {}
+    /// How far the deck is from its first picture, 0...1.
+    var onProgress: @MainActor (Double) -> Void = { _ in }
 
     @State private var scene: TurntableScene?
     @State private var dragStarted: Bool?
@@ -15,8 +19,9 @@ struct TurntableView: View {
     var body: some View {
         GeometryReader { proxy in
             DeckRenderView(
-                model: model, theme: theme, cameraView: cameraView, adjustedPoses: adjustedPoses, size: proxy.size
-            ) { scene = $0 }
+                model: model, theme: theme, cameraView: cameraView, adjustedPoses: adjustedPoses, size: proxy.size,
+                onReady: { scene = $0 }, onShown: onShown, onProgress: onProgress
+            )
                 // The presses are read here, above the Metal view.
                 .overlay { Color.clear.contentShape(Rectangle()).gesture(press(in: proxy.size)) }
         }
