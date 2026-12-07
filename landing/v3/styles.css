@@ -137,6 +137,7 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
 }
 .nav {
   position: relative;
+  z-index: 2; /* above the hero's groove rings, which come later in the page */
   height: 48px;
   display: flex;
   align-items: center;
@@ -324,6 +325,7 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
   border-top: 1px solid var(--line);
 }
 .closing { position: relative; padding-inline: var(--pad); }
+.closing .rings { top: 64px; } /* centred on the icon: the icon is the first thing in .closing-in, 128px tall */
 .closing-in { position: relative; display: flex; flex-direction: column; align-items: center; gap: 40px; }
 .closing-icon { width: 128px; height: 128px; filter: drop-shadow(0 24px 48px rgba(0, 0, 0, 0.6)); }
 .foot-bar { position: relative; padding-top: 56px; border-top: 1px solid var(--line); }
