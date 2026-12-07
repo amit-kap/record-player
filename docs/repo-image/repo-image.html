@@ -10,16 +10,14 @@
   * { box-sizing: border-box; margin: 0; }
   html, body { width: 1280px; height: 640px; background: var(--bg); overflow: hidden; -webkit-font-smoothing: antialiased; }
   .frame { position: relative; width: 1280px; height: 640px; overflow: hidden; }
-  .rings { position: absolute; left: 860px; top: 340px; width: 5600px; height: 5600px; translate: -50% -50%;
+  .rings { position: absolute; left: 830px; top: 266px; width: 5600px; height: 5600px; translate: -50% -50%;
     background: url(../../landing/v3/assets/grooves.svg) center / 100% 100% no-repeat; opacity: 0.75; }
-  .deck { position: absolute; right: -140px; top: 0; width: 1024px; height: 640px;
-    background: url(../../landing/v3/assets/hero-deck.webp) center / cover no-repeat;
-    -webkit-mask: linear-gradient(to right, transparent 0, #000 38%), linear-gradient(to bottom, transparent 0, #000 28%, #000 100%);
-    -webkit-mask-composite: source-in; }
-  .pitch { position: absolute; left: 80px; top: 0; bottom: 0; width: 520px; display: flex; flex-direction: column; justify-content: center; gap: 28px; }
+  /* deck.png: the hero shot on a transparent background (Models/render_hero.py, HERO_TRANSPARENT=1 HERO_LENS=52). */
+  .deck { position: absolute; left: 398px; top: -20px; width: 960px; height: 600px; }
+  .pitch { position: absolute; left: 64px; top: 0; bottom: 0; width: 520px; display: flex; flex-direction: column; justify-content: center; gap: 28px; }
   .brand { display: flex; align-items: center; gap: 16px; font: 400 26px/1 'Varela', sans-serif; color: var(--text); letter-spacing: -0.01em; }
   .brand img { width: 64px; height: 64px; }
-  h1 { font: 400 64px/1.125 'Varela', sans-serif; letter-spacing: -0.02em; color: var(--text); }
+  h1 { font: 400 56px/1.125 'Varela', sans-serif; letter-spacing: -0.02em; color: var(--text); }
   h1 em { font-style: normal; color: var(--accent-soft);
     text-shadow: 0 0 18px rgba(115,166,255,0.55), 0 0 48px rgba(64,115,255,0.45); }
   .meta { font: 400 14px/1.4 'Geist Mono', monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
@@ -28,7 +26,7 @@
 <body>
 <div class="frame">
   <div class="rings"></div>
-  <div class="deck"></div>
+  <img class="deck" src="deck.png" alt="">
   <div class="pitch">
     <div class="brand"><img src="../../landing/v3/assets/icon-256.png" alt="">Record Player</div>
     <h1>Drop the needle<br><em>on Apple Music.</em></h1>
