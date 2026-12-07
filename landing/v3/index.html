@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Record Player: drop the needle on Apple Music</title>
+  <meta name="description" content="A real 3D turntable for your Mac. Any album in the Apple Music catalog, played the way it was meant to be.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#08090B">
+  <meta property="og:title" content="Record Player: drop the needle on Apple Music">
+  <meta property="og:description" content="A real 3D turntable for your Mac. Any album in the Apple Music catalog, played the way it was meant to be.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/og.jpg">
+  <link rel="icon" type="image/png" href="assets/icon-64.png">
+  <link rel="apple-touch-icon" href="assets/icon-256.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&family=Varela&display=swap" rel="stylesheet">
+  <link rel="preload" as="image" href="assets/hero-deck.webp" fetchpriority="high">
+  <link rel="stylesheet" href="styles.css?v=7">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-message" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+  </defs>
+</svg>
+
+<header class="hero" id="top">
+  <nav class="nav wrap" aria-label="Main">
+    <a class="brand" href="#top">
+      <img src="assets/icon-256.png" width="42" height="42" alt="">
+      <span>Record Player</span>
+    </a>
+    <div class="nav-links">
+      <a class="nav-link" href="#features">Features</a>
+      <a class="nav-link" href="#faq">FAQ</a>
+      <a class="nav-cta" data-download href="RecordPlayer-0.2.0.dmg">
+        <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Download
+      </a>
+    </div>
+  </nav>
+
+  <div class="pitch">
+    <h1 class="display" data-reveal>Drop the needle<br><em>on Apple Music.</em></h1>
+    <p class="lead" data-reveal style="--i:1">A real 3D turntable for your Mac. Any album in the catalog, played the way it was meant to be.</p>
+    <div class="action" data-reveal style="--i:2">
+      <a class="btn" data-download href="RecordPlayer-0.2.0.dmg">
+        <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Download for macOS
+      </a>
+      <p class="meta">Early access · macOS 15+ · Apple Music subscription</p>
+    </div>
+  </div>
+
+  <div class="deck wrap">
+    <div class="rings" aria-hidden="true"><span class="rings-base"></span><span class="rings-sheen"></span></div>
+  <figure class="stage" data-reveal style="--i:3">
+    <img src="assets/hero-deck.webp" width="2400" height="1500" fetchpriority="high"
+      alt="The Record Player turntable seen from the front at an angle, playing Foo Fighters’ Wasting Light, with the album cover printed on the record label.">
+    <video class="spin" muted loop playsinline preload="none" aria-hidden="true" width="1920" height="1200">
+      <source src="assets/hero-deck.hevc.mp4" type='video/mp4; codecs="hvc1"'>
+      <source src="assets/hero-deck.mp4" type="video/mp4">
+    </video>
+    <div class="now" aria-hidden="true">
+      <p class="now-head"><span class="live"></span>Now playing</p>
+      <div class="now-track">
+        <img src="assets/cover.jpg" width="64" height="64" alt="">
+        <div>
+          <p class="now-title">Bridge Burning</p>
+          <p class="now-artist">Foo Fighters · Wasting Light</p>
+        </div>
+      </div>
+      <div class="now-bar"><span></span></div>
+      <p class="now-time"><span>1:08</span><span>4:46</span></p>
+    </div>
+  </figure>
+  </div>
+</header>
+
+<main>
+  <section class="features" id="features" aria-labelledby="features-title">
+    <h2 class="title" id="features-title" data-reveal>Built like the real thing.<br><em>Light as an app.</em></h2>
+
+    <div class="grid wrap">
+      <article class="card card-photo span-2" data-reveal>
+        <img src="assets/tonearm.webp?v=2" width="1600" height="800" loading="lazy" alt="Close-up of the tonearm resting over a spinning record.">
+        <div class="card-text">
+          <h3>Drag the tonearm.</h3>
+          <p>Drop it on any groove to start that song. Lift it to stop.</p>
+        </div>
+      </article>
+
+      <article class="card card-pad" data-reveal style="--i:1">
+        <div class="card-text">
+          <h3>Four views.</h3>
+          <p>Top, side, tonearm or close-up. Press 1 to 4.</p>
+        </div>
+        <ul class="tiles" aria-label="Camera views">
+          <li class="tile"><img src="assets/view-top.webp" width="352" height="224" loading="lazy" alt=""><span><kbd>1</kbd> Top</span></li>
+          <li class="tile"><img src="assets/view-side.webp" width="352" height="224" loading="lazy" alt=""><span><kbd>2</kbd> Side</span></li>
+          <li class="tile"><img src="assets/view-tonearm.webp" width="352" height="224" loading="lazy" alt=""><span><kbd>3</kbd> Tonearm</span></li>
+          <li class="tile"><img src="assets/view-closeup.webp" width="352" height="224" loading="lazy" alt=""><span><kbd>4</kbd> Close-up</span></li>
+        </ul>
+      </article>
+
+      <article class="card card-pad" data-reveal>
+        <div class="card-text">
+          <h3>Make it yours.</h3>
+          <p>Four finishes for the deck, to suit the room it sits in.</p>
+        </div>
+        <ul class="tiles tiles-theme" aria-label="Themes">
+          <li class="tile"><img src="assets/theme-studio.webp" width="512" height="288" loading="lazy" alt=""><span class="theme-name">Studio</span></li>
+          <li class="tile"><img src="assets/theme-walnut.webp" width="512" height="288" loading="lazy" alt=""><span class="theme-name">Walnut</span></li>
+          <li class="tile"><img src="assets/theme-arctic.webp" width="512" height="288" loading="lazy" alt=""><span class="theme-name">Arctic White</span></li>
+          <li class="tile"><img src="assets/theme-midnight.webp" width="512" height="288" loading="lazy" alt=""><span class="theme-name">Midnight</span></li>
+        </ul>
+      </article>
+
+      <article class="card card-photo span-2" data-reveal style="--i:1">
+        <img src="assets/label.webp?v=3" width="1600" height="800" loading="lazy" alt="The record label from above, with the album cover printed on it.">
+        <div class="card-text">
+          <h3>The cover on the label.</h3>
+          <p>Every album you play is pressed onto the record, artwork and all.</p>
+        </div>
+      </article>
+
+      <article class="card card-photo span-3 card-wide" data-reveal>
+        <img src="assets/low-front.webp" width="2400" height="1500" loading="lazy" alt="The turntable at rest, seen low from the front.">
+        <div class="card-row">
+          <div class="card-text">
+            <h3>Quiet when it rests.</h3>
+            <p>The deck only draws when something moves, so your fans stay off.</p>
+          </div>
+          <dl class="rates">
+            <div><dt>At rest</dt><dd>0 fps</dd></div>
+            <div><dt>Spinning</dt><dd>30 fps</dd></div>
+            <div><dt>Moving</dt><dd>60 fps</dd></div>
+          </dl>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="faq" id="faq" aria-labelledby="faq-title">
+    <h2 class="title" id="faq-title" data-reveal>Questions.</h2>
+    <div class="faq-list" data-reveal style="--i:1">
+      <div class="qa">
+        <h3><button type="button" aria-expanded="true" aria-controls="a0" id="q0">What can I play?<svg class="ic pm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path class="v" d="M12 5v14"/></svg></button></h3>
+        <div class="answer" id="a0" role="region" aria-labelledby="q0"><div><p>Any album in the Apple Music catalog. Search, pick one, and it drops onto the platter with its cover on the label.</p></div></div>
+      </div>
+      <div class="qa">
+        <h3><button type="button" aria-expanded="false" aria-controls="a1" id="q1">How do I play a record?<svg class="ic pm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path class="v" d="M12 5v14"/></svg></button></h3>
+        <div class="answer" id="a1" role="region" aria-labelledby="q1"><div><p>Drag the tonearm onto the record, or press start on the deck. Drag the arm to another track to skip there, and lift it to stop. Space, the arrow keys and the Mac media keys work too.</p></div></div>
+      </div>
+      <div class="qa">
+        <h3><button type="button" aria-expanded="false" aria-controls="a2" id="q2">Does it play full songs?<svg class="ic pm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path class="v" d="M12 5v14"/></svg></button></h3>
+        <div class="answer" id="a2" role="region" aria-labelledby="q2"><div><p>Yes. With an Apple Music subscription it plays full tracks, not 30-second previews.</p></div></div>
+      </div>
+      <div class="qa">
+        <h3><button type="button" aria-expanded="false" aria-controls="a3" id="q3">What does early access mean?<svg class="ic pm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path class="v" d="M12 5v14"/></svg></button></h3>
+        <div class="answer" id="a3" role="region" aria-labelledby="q3"><div><p>Version 0.2 is the first public build. It plays full albums today, and it is still changing: more finishes, fixes and the odd rough edge. New versions are posted on this page.<span data-feedback-note> Found something? <a data-feedback href="#">Send feedback</a>.</span></p></div></div>
+      </div>
+      <div class="qa">
+        <h3><button type="button" aria-expanded="false" aria-controls="a4" id="q4">Will my Mac warn me?<svg class="ic pm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path class="v" d="M12 5v14"/></svg></button></h3>
+        <div class="answer" id="a4" role="region" aria-labelledby="q4"><div><p>No. The app is notarized by Apple, so it opens without a warning. Open the DMG and drag Record Player to Applications.</p></div></div>
+      </div>
+      <div class="qa">
+        <h3><button type="button" aria-expanded="false" aria-controls="a5" id="q5">What does it cost?<svg class="ic pm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path class="v" d="M12 5v14"/></svg></button></h3>
+        <div class="answer" id="a5" role="region" aria-labelledby="q5"><div><p>Record Player is free. Apple Music is a separate subscription from Apple.</p></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="closing">
+    <div class="rings" aria-hidden="true"><span class="rings-base"></span><span class="rings-sheen"></span></div>
+    <div class="closing-in" data-reveal>
+    <img class="closing-icon" src="assets/icon-256.png" width="128" height="128" alt="">
+    <p class="display">Put a record <em>on.</em></p>
+    <div class="action">
+      <a class="btn" data-download href="RecordPlayer-0.2.0.dmg">
+        <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Download for macOS
+      </a>
+      <p class="meta">Early access · macOS 15+ · Apple Music subscription</p>
+    </div>
+    </div>
+  </div>
+
+  <div class="foot-bar wrap">
+    <div class="foot-cols">
+      <div class="foot-brand">
+        <img src="assets/icon-256.png" width="64" height="64" alt="">
+        <div>
+          <p class="foot-name">Record Player</p>
+          <p class="foot-tag">A real 3D turntable for Apple Music, on your Mac.</p>
+        </div>
+      </div>
+      <nav class="foot-col" aria-label="Product">
+        <p class="foot-head">Product</p>
+        <a href="#features">Features</a>
+        <a href="#faq">FAQ</a>
+        <a data-download href="RecordPlayer-0.2.0.dmg">Download</a>
+      </nav>
+      <nav class="foot-col" aria-label="Early access">
+        <p class="foot-head">Early access</p>
+        <a class="foot-feedback" data-feedback href="#"><svg class="ic" aria-hidden="true"><use href="#i-message"/></svg>Send feedback</a>
+      </nav>
+    </div>
+    <div class="foot-legal">
+      <p>© 2026 Amit Kaplinsky</p>
+      <p>Not affiliated with Apple. Apple Music is a trademark of Apple Inc.</p>
+    </div>
+  </div>
+</footer>
+
+<script src="main.js?v=5"></script>
+</body>
+</html>
