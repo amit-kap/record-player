@@ -1,0 +1,5 @@
+# Cloudflare static-asset headers. The page itself is always checked again; assets keep a day.
+/
+  Cache-Control: public, max-age=0, must-revalidate
+/assets/*
+  Cache-Control: public, max-age=86400

@@ -1,0 +1,8 @@
+// The landing page, served as Cloudflare Workers static assets at record-player.amitkap.com.
+// Deploy: scripts/deploy-site.sh (decision 70).
+{
+  "name": "record-player",
+  "compatibility_date": "2026-12-03",
+  "assets": { "directory": "./landing/v3" },
+  "routes": [{ "pattern": "record-player.amitkap.com", "custom_domain": true }]
+}

@@ -1,10 +1,20 @@
 // Record Player landing page, v3. Plain script, no dependencies.
 
-// The one place to change the links (the markup carries the same placeholders).
-const DOWNLOAD_URL = 'RecordPlayer-0.2.0.dmg';
+// The download buttons start on the GitHub releases page (also in the markup), then
+// point at the newest release's DMG once GitHub answers. Same as Monocle's site.
+const RELEASES_API = 'https://api.github.com/repos/amit-kap/record-player/releases/latest';
+const DOWNLOAD_URL = 'https://github.com/amit-kap/record-player/releases/latest';
 // A hosted feedback form (Tally, Formspree or a Google Form), opened in a new tab. Empty until the form exists.
 const FEEDBACK_URL = 'https://tally.so/r/9NW1VK'; // "Record Player User Feedbacks" on Tally
 document.querySelectorAll('[data-download]').forEach((a) => { a.href = DOWNLOAD_URL; });
+(async () => {
+  try {
+    const res = await fetch(RELEASES_API, { headers: { Accept: 'application/vnd.github+json' } });
+    if (!res.ok) return;
+    const dmg = ((await res.json()).assets || []).find((a) => /\.dmg$/i.test(a.name));
+    if (dmg) document.querySelectorAll('[data-download]').forEach((a) => { a.href = dmg.browser_download_url; });
+  } catch (_) { /* keep the releases page */ }
+})();
 document.querySelectorAll('[data-feedback]').forEach((a) => {
   // No dead link while there is no form: hide the footer column and the FAQ's sentence.
   if (!FEEDBACK_URL) { a.closest('.foot-col, [data-feedback-note]').hidden = true; return; }
