@@ -29,6 +29,7 @@ Follows `~/Personal/Projects/_process/develop.md`.
 - `scripts/test.sh`: unit tests.
 - `scripts/build-model.sh`: rebuilds `Turntable.usdz` from `Models/turntable.py` (Blender).
 - `scripts/release.sh`: archives Release, exports with Developer ID, makes the DMG (app plus an Applications link), notarizes, staples and runs the Gatekeeper check. `--no-notarize` stops after the DMG; `--publish` posts it as GitHub release `v<version>`, which the site's download buttons pick up.
+- `scripts/render-repo-image.sh`: renders the README header and the GitHub social preview from `docs/repo-image/repo-image.html`.
 - `scripts/deploy-site.sh`: deploys `landing/v3` as Cloudflare Workers static assets at record-player.amitkap.com (`wrangler.jsonc`). Needs `npx wrangler login` once.
 - Debug flags: `--test-records`, `--record <folder>`, `--musickit-test`, `--pick <title>` (with `--track N`), `--search <term>`, `--panel-window`, `--records`, `--fresh`, `--fps N`, `--key-samples N`, `--no-mirror`, `--still-eq`, `--draw-unseen`, `--empty`, `--hud`, `--no-hud`, `--connection <state>`, `--network good|limited|offline`, `--stall`, `--look`, `--switch-theme <id>`, `--theme <id>`, `--snapshot ... --track N --change lifting|dropping --progress x`.
 - Saved camera poses: `defaults read com.amitka.recordplayer.dev`.

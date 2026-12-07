@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- The repo image (GitHub social preview and README header), 1280×640, after landing v3's hero.
+     Render: scripts/render-repo-image.sh -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400&family=Varela&display=block" rel="stylesheet">
+<style>
+  :root { --bg: #08090B; --text: #F2F3F5; --text-3: rgba(242,243,245,0.5); --accent-soft: #8FB4FF; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1280px; height: 640px; background: var(--bg); overflow: hidden; -webkit-font-smoothing: antialiased; }
+  .frame { position: relative; width: 1280px; height: 640px; overflow: hidden; }
+  .rings { position: absolute; left: 830px; top: 266px; width: 5600px; height: 5600px; translate: -50% -50%;
+    background: url(../../landing/v3/assets/grooves.svg) center / 100% 100% no-repeat; opacity: 0.75; }
+  /* deck.png: the hero shot on a transparent background (Models/render_hero.py, HERO_TRANSPARENT=1 HERO_LENS=52). */
+  .deck { position: absolute; left: 398px; top: -20px; width: 960px; height: 600px; }
+  .pitch { position: absolute; left: 64px; top: 0; bottom: 0; width: 520px; display: flex; flex-direction: column; justify-content: center; gap: 28px; }
+  .brand { display: flex; align-items: center; gap: 16px; font: 400 26px/1 'Varela', sans-serif; color: var(--text); letter-spacing: -0.01em; }
+  .brand img { width: 64px; height: 64px; }
+  h1 { font: 400 56px/1.125 'Varela', sans-serif; letter-spacing: -0.02em; color: var(--text); }
+  h1 em { font-style: normal; color: var(--accent-soft);
+    text-shadow: 0 0 18px rgba(115,166,255,0.55), 0 0 48px rgba(64,115,255,0.45); }
+  .meta { font: 400 14px/1.4 'Geist Mono', monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="rings"></div>
+  <img class="deck" src="deck.png" alt="">
+  <div class="pitch">
+    <div class="brand"><img src="../../landing/v3/assets/icon-256.png" alt="">Record Player</div>
+    <h1>Drop the needle<br><em>on Apple Music.</em></h1>
+    <p class="meta">A 3D turntable for macOS</p>
+  </div>
+</div>
+</body>
+</html>

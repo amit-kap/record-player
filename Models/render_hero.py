@@ -7,6 +7,8 @@ with an album cover on the label and contrasty studio lighting. Reuses render.py
 Frames are written as <out folder>/<shot>/####.png; pass first and last (e.g. 1 1) for a still.
 HERO_LIGHTS="key,strip,rim,fill,pool,sheen" overrides the light strengths (default 100,6,40,3,0,0).
 HERO_VINYL_SPECKS and HERO_PLINTH_SPECKS add dust (default 0; the landing page uses none).
+HERO_TRANSPARENT=1 renders the deck alone on a transparent background (RGBA PNG; the floor only catches
+its shadow), and HERO_LENS overrides the lens in mm, e.g. 50 to fit the whole deck: the repo image uses it.
 
 The label image is the cover on a 2048 px square of the cover's own black, scaled to 1760 px and
 feathered at its edges, so no square shows on the round label and the title stays inside the circle:
@@ -89,8 +91,12 @@ def shot_loop(name, location, target, lens, folder, dof=None):
     scene.render.use_motion_blur = True
     scene.render.motion_blur_shutter = 0.25
 
+    if TRANSPARENT:
+        scene.render.film_transparent = True
+        scene.render.image_settings.color_mode = "RGBA"
+        bpy.data.objects["Floor"].is_shadow_catcher = True
     data = bpy.data.cameras.new(name)
-    data.lens = lens
+    data.lens = float(os.environ.get("HERO_LENS", lens))
     data.sensor_width = 36
     data.clip_start = 0.01
     if dof:
@@ -237,6 +243,7 @@ def add_dust(spin):
 KEY, STRIP, RIM, FILL, POOL, SHEEN = (float(v) for v in os.environ.get("HERO_LIGHTS", "100,6,40,3,0,0").split(","))
 VINYL_SPECKS = int(os.environ.get("HERO_VINYL_SPECKS", "0"))
 PLINTH_SPECKS = int(os.environ.get("HERO_PLINTH_SPECKS", "0"))
+TRANSPARENT = os.environ.get("HERO_TRANSPARENT") == "1"
 
 render.__dict__["studio"] = studio_hero
 _cover = add_record_with_cover
