@@ -10,7 +10,7 @@
 6. **Open items:**
    1. **Download link:** `DOWNLOAD_URL` in `main.js` still points to `RecordPlayer-0.2.0.dmg` next to the page. The DMG isn't hosted yet.
    2. **Feedback link:** `FEEDBACK_URL` in `main.js` is `#` until the destination is decided (email or a public issues page).
-   3. **Themes:** the app ships Studio and Midnight, so the page shows two. Add Walnut and Arctic White when backlog L2 lands.
+   3. **Themes:** the page shows all four finishes from the mock (Studio, Walnut, Arctic White, Midnight), but the app ships only Studio and Midnight until backlog L2 lands.
    4. **Mobile:** a first pass only; the mobile design comes after the desktop is final.
    5. **Album art:** the hero shows Foo Fighters' *Wasting Light* cover. Check the rights before the page goes public.
    6. **Deploying** isn't set up.

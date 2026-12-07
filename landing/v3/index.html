@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&family=Varela&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="assets/hero-deck.webp" fetchpriority="high">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=3">
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -25,7 +25,6 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
-    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
     <symbol id="i-message" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
   </defs>
 </svg>
@@ -87,7 +86,7 @@
 
     <div class="grid wrap">
       <article class="card card-photo span-2" data-reveal>
-        <img src="assets/tonearm.webp" width="1600" height="1000" loading="lazy" alt="Close-up of the tonearm resting over a spinning record.">
+        <img src="assets/tonearm.webp?v=2" width="1600" height="800" loading="lazy" alt="Close-up of the tonearm resting over a spinning record.">
         <div class="card-text">
           <h3>Drag the tonearm.</h3>
           <p>Drop it on any groove to start that song. Lift it to stop.</p>
@@ -100,7 +99,7 @@
           <p>Top, side, tonearm or close-up. Press 1 to 4.</p>
         </div>
         <ul class="tiles" aria-label="Camera views">
-          <li class="tile is-on"><img src="assets/view-top.webp" width="352" height="224" loading="lazy" alt=""><span><kbd>1</kbd> Top</span></li>
+          <li class="tile"><img src="assets/view-top.webp" width="352" height="224" loading="lazy" alt=""><span><kbd>1</kbd> Top</span></li>
           <li class="tile"><img src="assets/view-side.webp" width="352" height="224" loading="lazy" alt=""><span><kbd>2</kbd> Side</span></li>
           <li class="tile"><img src="assets/view-tonearm.webp" width="352" height="224" loading="lazy" alt=""><span><kbd>3</kbd> Tonearm</span></li>
           <li class="tile"><img src="assets/view-closeup.webp" width="352" height="224" loading="lazy" alt=""><span><kbd>4</kbd> Close-up</span></li>
@@ -110,16 +109,18 @@
       <article class="card card-pad" data-reveal>
         <div class="card-text">
           <h3>Make it yours.</h3>
-          <p>Studio or Midnight, two finishes for the deck. Press ⌘1 or ⌘2.</p>
+          <p>Four finishes for the deck, to suit the room it sits in.</p>
         </div>
         <ul class="tiles tiles-theme" aria-label="Themes">
-          <li class="tile is-on"><img src="assets/theme-studio.webp" width="512" height="288" loading="lazy" alt=""><span class="theme-name">Studio <svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span></li>
+          <li class="tile"><img src="assets/theme-studio.webp" width="512" height="288" loading="lazy" alt=""><span class="theme-name">Studio</span></li>
+          <li class="tile"><img src="assets/theme-walnut.webp" width="512" height="288" loading="lazy" alt=""><span class="theme-name">Walnut</span></li>
+          <li class="tile"><img src="assets/theme-arctic.webp" width="512" height="288" loading="lazy" alt=""><span class="theme-name">Arctic White</span></li>
           <li class="tile"><img src="assets/theme-midnight.webp" width="512" height="288" loading="lazy" alt=""><span class="theme-name">Midnight</span></li>
         </ul>
       </article>
 
       <article class="card card-photo span-2" data-reveal style="--i:1">
-        <img src="assets/label.webp" width="1600" height="1000" loading="lazy" alt="The turntable from above, with the album cover printed on the record label.">
+        <img src="assets/label.webp?v=3" width="1600" height="800" loading="lazy" alt="The record label from above, with the album cover printed on it.">
         <div class="card-text">
           <h3>The cover on the label.</h3>
           <p>Every album you play is pressed onto the record, artwork and all.</p>
@@ -216,6 +217,6 @@
   </div>
 </footer>
 
-<script src="main.js"></script>
+<script src="main.js?v=2"></script>
 </body>
 </html>
