@@ -5,8 +5,8 @@
 3. **Stack:** plain HTML, CSS and JS. No build step.
    1. Run: `python3 -m http.server 4323 --directory landing/v3` from the project root, then open http://localhost:4323.
    2. Or start `landing-v3` from `.claude/launch.json`.
-4. **Images:** `assets/` holds web-sized WebP and JPEG files made from the Blender renders in `../assets/v3/` (the PNG originals, about 38 MB, stay out of git).
-5. **Motion:** entrances fade up once, the download button lifts and glows on hover, FAQ answers open with a height and fade, and the Now Playing clock runs while it is on screen. With Reduce Motion, things only fade.
+4. **Images:** `assets/` holds web-sized WebP and JPEG files made from the Blender renders in `../assets/v3/` (the PNG originals, about 38 MB, stay out of git). The hero loop (`hero-deck.mp4` H.264, `hero-deck.hevc.mp4` HEVC) and its poster `hero-deck.webp` come from 54 frames rendered with contrasty lighting and a full-circle cover label.
+5. **Motion:** entrances fade up once, the download button lifts and glows on hover, FAQ answers open with a height and fade, the Now Playing clock runs while it is on screen, and the record spins: a seamless 1.8 s loop (one turn at 33⅓ rpm) that plays only while the deck is on screen and fades in over its own first frame. With Reduce Motion, things only fade and the still stays.
 6. **Open items:**
    1. **Download link:** `DOWNLOAD_URL` in `main.js` still points to `RecordPlayer-0.2.0.dmg` next to the page. The DMG isn't hosted yet.
    2. **Feedback link:** `FEEDBACK_URL` in `main.js` is `#` until the destination is decided (email or a public issues page).

@@ -65,3 +65,15 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
     new IntersectionObserver(([e]) => rings.classList.toggle('is-turning', e.isIntersecting)).observe(section);
   });
 })();
+
+// ---- hero loop: the record spins only while the deck is on screen; with Reduce Motion the still stays ----
+(() => {
+  const video = document.querySelector('.stage > .spin');
+  if (!video || reduceMotion || !('IntersectionObserver' in window)) return;
+  video.addEventListener('playing', () => video.classList.add('is-playing'), { once: true });
+  let inView = false;
+  const sync = () => (inView && !document.hidden ? video.play().catch(() => {}) : video.pause());
+  new IntersectionObserver(([e]) => { inView = e.isIntersecting; sync(); }, { threshold: 0.15 }).observe(video);
+  // A page opened in the background may refuse to start; try again when it comes to the front.
+  document.addEventListener('visibilitychange', sync);
+})();
