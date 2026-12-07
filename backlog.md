@@ -49,6 +49,7 @@ ID key: P = Playback and network, O = Onboarding, L = Look & Feel, V = Checks no
 ## Needs input
 
 ## Parked
+- **Release from GitHub Actions**, like Monocle (tag push → build, sign, notarize, publish). Kept local for now (2026-12-07): CI would need an App Store Connect key with the Admin role, since the Developer ID key is cloud-held (decision 46). Worth it once releases are frequent or ship from another Mac.
 - **Crash and error reporting** for the friends' build: Amit said "later" on 2026-12-01 (proposed: Sentry free plan; needs his account and DSN).
 - **A control to switch decks**: left for Later in `prd.md`; model switching waits for Amit's list of models.
 - **Trim the mirrored copy** to the plinth and feet: it still holds the whole deck, which costs little with 42 meshes, and trimming would break reflections at low camera angles.
