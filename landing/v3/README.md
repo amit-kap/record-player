@@ -9,7 +9,7 @@
 5. **Motion:** entrances fade up once, the download button lifts and glows on hover, FAQ answers open with a height and fade, the Now Playing clock runs while it is on screen, and the record spins: a seamless 1.8 s loop (one turn at 33⅓ rpm) that plays only while the deck is on screen and fades in over its own first frame. With Reduce Motion, things only fade and the still stays.
 6. **Open items:**
    1. **Download link:** `DOWNLOAD_URL` in `main.js` still points to `RecordPlayer-0.2.0.dmg` next to the page. The DMG isn't hosted yet.
-   2. **Feedback link:** `FEEDBACK_URL` in `main.js` is `#` until the destination is decided (email or a public issues page).
+   2. **Feedback link:** a hosted form (Tally, Formspree or a Google Form) that opens in a new tab. It's the Tally form "Record Player User Feedbacks" (https://tally.so/r/9NW1VK), set in `FEEDBACK_URL` in `main.js`. With no URL, the footer's Early access column and the FAQ's "Send feedback" sentence hide.
    3. **Themes:** the page shows all four finishes from the mock (Studio, Walnut, Arctic White, Midnight), but the app ships only Studio and Midnight until backlog L2 lands.
    4. **Mobile:** a first pass only; the mobile design comes after the desktop is final.
    5. **Album art:** the hero shows Foo Fighters' *Wasting Light* cover. Check the rights before the page goes public.

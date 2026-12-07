@@ -2,9 +2,16 @@
 
 // The one place to change the links (the markup carries the same placeholders).
 const DOWNLOAD_URL = 'RecordPlayer-0.2.0.dmg';
-const FEEDBACK_URL = '#'; // TODO: an email (mailto:) or a public issues page; not decided yet.
+// A hosted feedback form (Tally, Formspree or a Google Form), opened in a new tab. Empty until the form exists.
+const FEEDBACK_URL = 'https://tally.so/r/9NW1VK'; // "Record Player User Feedbacks" on Tally
 document.querySelectorAll('[data-download]').forEach((a) => { a.href = DOWNLOAD_URL; });
-document.querySelectorAll('[data-feedback]').forEach((a) => { a.href = FEEDBACK_URL; });
+document.querySelectorAll('[data-feedback]').forEach((a) => {
+  // No dead link while there is no form: hide the footer column and the FAQ's sentence.
+  if (!FEEDBACK_URL) { a.closest('.foot-col, [data-feedback-note]').hidden = true; return; }
+  a.href = FEEDBACK_URL;
+  a.target = '_blank';
+  a.rel = 'noopener';
+});
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 

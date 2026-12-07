@@ -281,8 +281,7 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
   border-top: 1px solid var(--line);
 }
 .faq-list { width: min(800px, 100% - 2 * var(--pad)); border-top: 1px solid rgba(255, 255, 255, 0.1); }
-.qa { border-bottom: 1px solid rgba(255, 255, 255, 0.1); transition: border-color 0.4s var(--ease); }
-.qa:has([aria-expanded="true"]) { border-bottom-color: rgba(115, 166, 255, 0.45); }
+.qa { border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
 .qa button {
   all: unset;
   box-sizing: border-box;
@@ -295,12 +294,12 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
   cursor: pointer;
   font: 500 22px/28px var(--sans);
   letter-spacing: -0.02em;
-  transition: padding 0.45s var(--ease);
+  transition: padding 0.45s var(--ease), color 0.3s var(--ease);
 }
-.qa button[aria-expanded="true"] { padding-bottom: 16px; }
+.qa button[aria-expanded="true"] { padding-bottom: 16px; color: var(--accent); }
 .qa button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
 .qa .ic { font-size: 20px; color: var(--text-3); transition: transform 0.45s var(--ease), color 0.3s var(--ease); }
-.qa button:hover .ic { color: var(--text); }
+.qa button:hover { color: var(--accent); }
 .qa .pm .v { transform-box: fill-box; transform-origin: center; transition: transform 0.45s var(--ease); }
 .qa [aria-expanded="true"] .ic { transform: rotate(180deg); color: var(--accent); }
 .qa [aria-expanded="true"] .pm .v { transform: scaleY(0); }
@@ -334,13 +333,13 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
 .foot-name { font: 400 24px/1.3 var(--display); letter-spacing: -0.01em; }
 .foot-tag { font-size: 14px; line-height: 22px; color: var(--text-3); }
 .foot-col { width: 160px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; font-size: 14px; }
-.foot-col a { color: rgba(242, 243, 245, 0.75); transition: color 0.25s var(--ease); }
-.foot-col a:hover { color: var(--text); }
+.foot-col a { color: rgba(242, 243, 245, 0.75); transition: color 0.25s var(--ease), text-shadow 0.25s var(--ease); }
+.foot-col a:hover, .foot-col .foot-feedback:hover { color: var(--accent); text-shadow: 0 0 12px rgba(77, 124, 255, 0.9), 0 0 28px rgba(64, 115, 255, 0.6); }
 .foot-head { margin-bottom: 4px; font: 400 11px/1.3 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: rgba(242, 243, 245, 0.35); }
 .foot-col .foot-feedback { display: flex; align-items: center; gap: 6px; color: var(--accent-ink); }
-.foot-feedback .ic { font-size: 14px; color: var(--accent); }
-.foot-col .foot-feedback:hover { color: #fff; }
-.foot-legal { display: flex; justify-content: space-between; gap: 24px; padding-top: 24px; border-top: 1px solid rgba(255, 255, 255, 0.06); font-size: 12px; line-height: 1.5; color: rgba(242, 243, 245, 0.35); }
+.foot-feedback .ic { font-size: 14px; color: var(--accent); transition: filter 0.25s var(--ease); }
+.foot-feedback:hover .ic { filter: drop-shadow(0 0 6px rgba(77, 124, 255, 0.9)); }
+.foot-legal { display: flex; flex-direction: column; gap: 4px; font-size: 12px; line-height: 1.5; color: rgba(242, 243, 245, 0.35); }
 
 /* ---- entrances: once, in reading order ---- */
 .js [data-reveal] {
@@ -378,7 +377,6 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
   .foot { gap: 120px; padding-top: 120px; }
   .foot-cols { flex-wrap: wrap; gap: 40px; }
   .foot-brand { flex-basis: 100%; }
-  .foot-legal { flex-direction: column; gap: 8px; }
 }
 
 /* Reduce Motion: things fade, nothing travels or pulses. */
