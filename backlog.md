@@ -4,6 +4,9 @@ What is left to do. The format and the rules are in `~/Personal/Projects/_proces
 ID key: P = Playback and network, O = Onboarding, L = Look & Feel, V = Checks not yet done, B = Build info.
 
 ## Inbox
+- Close-up view costs about 31% CPU while playing in the signed build (top view 19%); worth a look against rule 4 (2026-12-08 checks).
+- Side view, deck stopped: one tonearm drop just inside the record's edge sent the arm home instead of playing; a drop further in worked. Possibly the drop landing between the edge and the lead-in; not repeated (2026-12-08).
+- A catalog track picked from the list took about 4 s to start sounding (Paranoid Android, normal Wi‑Fi); no criterion covers it (2026-12-08).
 
 ## Open items
 - [ ] **B1** `feat` Show version and build in the app
@@ -28,21 +31,19 @@ ID key: P = Playback and network, O = Onboarding, L = Look & Feel, V = Checks no
 
 ### V: Checks not yet done
 - [ ] **V1** `chore` Check Browse screen with real pointer
-  Check the Browse screen with a real pointer (the slide and picking), and have Amit hear a catalog album play.
+  Have Amit hear a catalog album play. Checked 2026-12-08 with a real pointer on the signed build: the library panel slides in, picking OK Computer runs the record change, and picking track 2 plays from that song.
 - [ ] **V2** `chore` Check search speed and failure messages
-  Check search speed against the 2-second limit (criterion 4; it felt well under), and the offline and no-subscription messages on a real failure.
-- [ ] **V3** `chore` Check signed build CPU during playback
-  Check the signed build's CPU while Apple Music plays (the label and CPU pass measured the debug build).
+  Check the offline and no-subscription messages on a real failure. Search speed passed 2026-12-08: "OK Computer" listed catalog results within 1.5 s of Return (limit 2 s).
 - [ ] **V4** `chore` Try onboarding push animation
   Try the onboarding push animation after the last step ticks.
 - [ ] **V5** `chore` Check Look & Feel panel interactions
-  Check the Look & Feel panel with a real pointer and keys, how the 0.6 s theme fade looks in motion, and Reduce Motion.
+  Have Amit judge how the 0.6 s theme fade feels in motion, and check Reduce Motion. Checked 2026-12-08 with a real pointer and keys: `L` opens and closes the panel, the theme and camera cards work, ⌘1/⌘2 and 1–4 switch, and a frame 0.25 s into the fade shows it mid-way.
 - [ ] **V6** `chore` Check network notices on real stall
   Check network notices on a real stall mid-song (how MusicKit reports it), with the cable pulled or Wi‑Fi turned off live, and the motion between notices.
 - [ ] **V7** `chore` Check deck buttons, tonearm drag and GPU
-  Check pressing the deck's buttons and dragging the tonearm with a real pointer through the paced view, and the GPU load. One at-rest reading of about 27% CPU could not be repeated in a 40-second soak or 15 other launches.
+  Check the GPU load. One at-rest reading of about 27% CPU could not be repeated in a 40-second soak or 15 other launches. Checked 2026-12-08 with a real pointer on the signed build: the start/stop button starts and stops the deck, and dragging the tonearm in the top view moves it with the pointer and seeks on drop.
 - [ ] **V8** `chore` Check media keys and camera views
-  Listed as not checked before Amit's M1 hands-on check (which covered play from the tonearm and start button, pause, next, previous, a dragged seek, a record change and the cover on the label): the media keys; the tonearm drag in the side and tonearm views and between the panels; how the camera glide and following camera feel in motion; 60 fps with the blur on, during a label swap, and during a record change; the record change motion and the fading record's shadow; VoiceOver and Reduce Motion; the lighting in the running app (60 fps with five shadowed lamps, the tonearm blur, the creeping dots in motion).
+  Listed as not checked before Amit's M1 hands-on check (which covered play from the tonearm and start button, pause, next, previous, a dragged seek, a record change and the cover on the label): the media keys; the tonearm drag in the tonearm view and between the panels (side view checked 2026-12-08: a drop mid-record played track 9; all four views render and playback carries on); how the camera glide and following camera feel in motion; 60 fps with the blur on, during a label swap, and during a record change; the record change motion and the fading record's shadow; VoiceOver and Reduce Motion; the lighting in the running app (60 fps with five shadowed lamps, the tonearm blur, the creeping dots in motion).
 
 ## In progress
 

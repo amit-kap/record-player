@@ -2,6 +2,7 @@
 Finished work, newest first. Agents add to it and search it; they never read it whole. New lines go under **Unreleased**, one line each.
 
 ## Unreleased
+- **V3** `chore` Check signed build CPU during playback: the notarized 0.2.0 build holds 19% CPU playing Apple Music in the top view with the window in front (20 s with `top`; debug build 25%), 31% in the close-up view.
 - **Landing page llms.txt** `chore` record-player.amitkap.com/llms.txt describes Record Player for agents. (`landing/v3/llms.txt`)
 - **Landing page robots.txt and sitemap** `chore` record-player.amitkap.com serves its own `robots.txt` (with the sitemap) and a `sitemap.xml`. (`landing/v3/`)
 - **Landing page analytics** `chore` The landing page counts visits and clicks with Umami (shared site ID with amitkap.com, limited to record-player.amitkap.com), with `rp-download-nav|hero|bottom|footer` and `rp-feedback` click events.
