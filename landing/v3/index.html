@@ -22,6 +22,7 @@
   <link rel="preload" as="image" href="assets/hero-deck.webp" fetchpriority="high">
   <link rel="stylesheet" href="styles.css?v=7">
   <script>document.documentElement.classList.add('js');</script>
+  <script defer src="https://cloud.umami.is/script.js" data-website-id="dd11b162-9e68-4e93-b0f8-0bba142f7f0e" data-domains="record-player.amitkap.com"></script>
 </head>
 <body>
 
@@ -41,7 +42,7 @@
     <div class="nav-links">
       <a class="nav-link" href="#features">Features</a>
       <a class="nav-link" href="#faq">FAQ</a>
-      <a class="nav-cta" data-download href="https://github.com/amit-kap/record-player/releases/latest">
+      <a class="nav-cta" data-download data-umami-event="rp-download-nav" href="https://github.com/amit-kap/record-player/releases/latest">
         <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Download
       </a>
     </div>
@@ -51,7 +52,7 @@
     <h1 class="display" data-reveal>Drop the needle<br><em>on Apple Music.</em></h1>
     <p class="lead" data-reveal style="--i:1">A real 3D turntable for your Mac. Any album in the catalog, played the way it was meant to be.</p>
     <div class="action" data-reveal style="--i:2">
-      <a class="btn" data-download href="https://github.com/amit-kap/record-player/releases/latest">
+      <a class="btn" data-download data-umami-event="rp-download-hero" href="https://github.com/amit-kap/record-player/releases/latest">
         <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Download for macOS
       </a>
       <p class="meta">Early access · macOS 15+ · Apple Music subscription</p>
@@ -164,7 +165,7 @@
       </div>
       <div class="qa">
         <h3><button type="button" aria-expanded="false" aria-controls="a3" id="q3">What does early access mean?<svg class="ic pm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path class="v" d="M12 5v14"/></svg></button></h3>
-        <div class="answer" id="a3" role="region" aria-labelledby="q3"><div><p>Version 0.2 is the first public build. It plays full albums today, and it is still changing: more finishes, fixes and the odd rough edge. New versions are posted on this page.<span data-feedback-note> Found something? <a data-feedback href="#">Send feedback</a>.</span></p></div></div>
+        <div class="answer" id="a3" role="region" aria-labelledby="q3"><div><p>Version 0.2 is the first public build. It plays full albums today, and it is still changing: more finishes, fixes and the odd rough edge. New versions are posted on this page.<span data-feedback-note> Found something? <a data-feedback data-umami-event="rp-feedback" href="#">Send feedback</a>.</span></p></div></div>
       </div>
       <div class="qa">
         <h3><button type="button" aria-expanded="false" aria-controls="a4" id="q4">Will my Mac warn me?<svg class="ic pm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path class="v" d="M12 5v14"/></svg></button></h3>
@@ -185,7 +186,7 @@
     <img class="closing-icon" src="assets/icon-256.png?v=2" width="128" height="128" alt="">
     <p class="display">Put a record <em>on.</em></p>
     <div class="action">
-      <a class="btn" data-download href="https://github.com/amit-kap/record-player/releases/latest">
+      <a class="btn" data-download data-umami-event="rp-download-bottom" href="https://github.com/amit-kap/record-player/releases/latest">
         <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Download for macOS
       </a>
       <p class="meta">Early access · macOS 15+ · Apple Music subscription</p>
@@ -206,11 +207,11 @@
         <p class="foot-head">Product</p>
         <a href="#features">Features</a>
         <a href="#faq">FAQ</a>
-        <a data-download href="https://github.com/amit-kap/record-player/releases/latest">Download</a>
+        <a data-download data-umami-event="rp-download-footer" href="https://github.com/amit-kap/record-player/releases/latest">Download</a>
       </nav>
       <nav class="foot-col" aria-label="Early access">
         <p class="foot-head">Early access</p>
-        <a class="foot-feedback" data-feedback href="#"><svg class="ic" aria-hidden="true"><use href="#i-message"/></svg>Send feedback</a>
+        <a class="foot-feedback" data-feedback data-umami-event="rp-feedback" href="#"><svg class="ic" aria-hidden="true"><use href="#i-message"/></svg>Send feedback</a>
       </nav>
     </div>
     <div class="foot-legal">

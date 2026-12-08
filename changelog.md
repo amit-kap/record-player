@@ -2,6 +2,7 @@
 Finished work, newest first. Agents add to it and search it; they never read it whole. New lines go under **Unreleased**, one line each.
 
 ## Unreleased
+- **Landing page analytics** `chore` The landing page counts visits and clicks with Umami (shared site ID with amitkap.com, limited to record-player.amitkap.com), with `rp-download-nav|hero|bottom|footer` and `rp-feedback` click events.
 - **README and repo image** `chore` The README matches the 0.2 early-access state (catalog only, download and site links, release and site scripts), with a repo image after landing v3's hero (the deck rendered on a transparent background, `HERO_TRANSPARENT=1` in `Models/render_hero.py`); `scripts/render-repo-image.sh` renders it and the 1280×640 GitHub social preview.
 - **Site deploy and GitHub releases** `chore` The landing page is live at record-player.amitkap.com (Cloudflare Workers static assets, `scripts/deploy-site.sh`); `scripts/release.sh --publish` posts the notarized DMG as a GitHub release, and the download buttons fetch the newest one. v0.2.0 published. DECISIONS 70
 - **Launch loader and deck reveal** `ux` A cold launch shows a thin progress bar with a running percentage (scene build steps, then the dressed record) where the deck will be; at 100% the deck fades up as its camera glides in, instead of popping on screen. Reduce Motion crossfades. DECISIONS 69
