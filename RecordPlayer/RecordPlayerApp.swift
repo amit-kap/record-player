@@ -24,6 +24,9 @@ struct RecordPlayerApp: App {
         .defaultSize(width: 1280, height: 800)
         .windowResizability(.contentMinSize)
         .commands {
+            CommandGroup(replacing: .appInfo) {
+                Button("About Record Player") { AboutPanel.show() }
+            }
             // MusicKit can't sign out or give up access itself; turning access off in System Settings is the
             // disconnect. macOS then reopens the app, which comes back on the steps to connect.
             CommandGroup(after: .appSettings) {

@@ -35,6 +35,7 @@ A Mac app where you pick an album or playlist from Apple Music, it drops onto a 
 - Record change animation.
 - Dark theme, like the reference image.
 - A signed and notarized build friends can open.
+- The About box shows the version and build, for example "Version 0.2 (build 67)" (added 2026-12-08). The build is the commit count on `main` at build time.
 
 ## Excluded
 - Windows, browser and iOS versions.

@@ -2,6 +2,7 @@
 Finished work, newest first. Agents add to it and search it; they never read it whole. New lines go under **Unreleased**, one line each.
 
 ## Unreleased
+- **B1** `feat` Show version and build in the app: the About box shows "Version 0.2 (build N)", N being the commit count on `main` stamped into Info.plist at build time by Xcode and `scripts/dev-build.sh`. DECISIONS 71
 - **V3** `chore` Check signed build CPU during playback: the notarized 0.2.0 build holds 19% CPU playing Apple Music in the top view with the window in front (20 s with `top`; debug build 25%), 31% in the close-up view.
 - **Landing page llms.txt** `chore` record-player.amitkap.com/llms.txt describes Record Player for agents. (`landing/v3/llms.txt`)
 - **Landing page robots.txt and sitemap** `chore` record-player.amitkap.com serves its own `robots.txt` (with the sitemap) and a `sitemap.xml`. (`landing/v3/`)

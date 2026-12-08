@@ -35,7 +35,9 @@ if ls ref/royality-free-music/*.mp3 >/dev/null 2>&1; then
   cp ref/royality-free-music/*.mp3 "$APP/Contents/Resources/TestRecord/"
 fi
 
-cat > "$APP/Contents/Info.plist" <<'EOF'
+# The version comes from the Xcode project; the build number is stamped below, as in the Xcode build.
+VERSION=$(grep -m1 'MARKETING_VERSION' RecordPlayer.xcodeproj/project.pbxproj | sed 's/.*= *\(.*\);/\1/')
+cat > "$APP/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
@@ -44,9 +46,11 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
 <key>CFBundleIdentifier</key><string>com.amitka.recordplayer.dev</string>
 <key>CFBundleName</key><string>RecordPlayer</string>
 <key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>$VERSION</string>
 <key>NSAppleMusicUsageDescription</key><string>Record Player plays albums and playlists from your Apple Music library.</string>
 <key>LSMinimumSystemVersion</key><string>15.0</string>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 EOF
+scripts/stamp-build-number.sh "$APP/Contents/Info.plist" >/dev/null
 echo "$APP"
