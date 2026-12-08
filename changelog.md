@@ -2,6 +2,7 @@
 Finished work, newest first. Agents add to it and search it; they never read it whole. New lines go under **Unreleased**, one line each.
 
 ## Unreleased
+- **App name in two words** `ux` The menu bar and the About box say "Record Player" instead of "RecordPlayer". DECISIONS 72
 
 ## 0.3.0 (2026-12-08)
 - **B1** `feat` Show version and build in the app: the About box shows "Version 0.2 (build N)", N being the commit count on `main` stamped into Info.plist at build time by Xcode and `scripts/dev-build.sh`. DECISIONS 71

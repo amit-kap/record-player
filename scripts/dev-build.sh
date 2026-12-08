@@ -44,7 +44,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
 <key>CFBundleExecutable</key><string>RecordPlayer</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundleIdentifier</key><string>com.amitka.recordplayer.dev</string>
-<key>CFBundleName</key><string>RecordPlayer</string>
+<key>CFBundleName</key><string>Record Player</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>$VERSION</string>
 <key>NSAppleMusicUsageDescription</key><string>Record Player plays albums and playlists from your Apple Music library.</string>
