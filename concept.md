@@ -1,7 +1,7 @@
 ---
 name: record-player
 status: develop
-version: 0.2
+version: 0.3
 open: 14
 track: personal
 platform: macos

@@ -49,7 +49,7 @@ Total: 27 working days. Milestones 4 and 5 were added on 2026-11-13, when Amit m
 - **Repo:** https://github.com/amit-kap/record-player
 
 ## Status
-Version 0.2.0 (build 2). Current milestone: M8, friends' build (started 2026-11-29).
+Version 0.3.0 (the build is the commit count on `main`). Current milestone: M8, friends' build (started 2026-11-29).
 
 1. Done: M1 (2026-11-29) and M6 (checked and committed by Amit, 2026-11-29).
 2. Waits for Amit's check: M4, M5 and M7 (M7 was built without the picker).
