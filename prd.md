@@ -35,6 +35,7 @@ A Mac app where you pick an album or playlist from Apple Music, it drops onto a 
 - Record change animation.
 - Dark theme, like the reference image.
 - A signed and notarized build friends can open.
+- Menu bar (added 2026-12-08): File > Search Apple Music (⌘F) opens the panel on the search with its field focused, and Escape leaves the field; Controls holds Play/Pause (space), Next (→) and Previous (←); View holds Show/Hide Playback (H), Show/Hide Look & Feel (L), the camera views (1–4) and the themes (⌘1, ⌘2); Help links to the website and the feedback form. One window: no New Window or tabs, and closing it quits.
 - The About box shows the version and build, for example "Version 0.2 (build 67)" (added 2026-12-08). The build is the commit count on `main` at build time.
 
 ## Excluded

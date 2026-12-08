@@ -19,6 +19,8 @@ struct ContentView: View {
     @State private var pointer = PointerActivity()
     /// Whether the panel shows the controls rather than the steps to connect Apple Music.
     @State private var showsControls = ContentView.isConnected
+    /// Bumped by File > Search Apple Music: the panel turns to the search and focuses its field.
+    @State private var searchRequest = 0
 
     private static var isConnected: Bool {
         Launch.setup.connection.map { $0.state == .connected || $0.state == .checking } ?? true
@@ -124,6 +126,7 @@ struct ContentView: View {
             .onAppear { adjustedPoses = CameraPoseStore.load(deck: turntable.spec.id) }
             .onChange(of: theme) { UserDefaults.standard.set(theme.id, forKey: Self.themeKey) }
             .background { keyboardShortcuts }
+            .focusedSceneValue(\.deck, menuActions)
             .onAppear { mediaKeys.connect(to: turntable) }
             .task { await Launch.setup.connection?.start() }
             .task(id: showsControls) { if showsControls { await loadAppleMusic() } }
@@ -211,7 +214,10 @@ struct ContentView: View {
     private var playbackPanel: some View {
         ZStack {
             if showsControls {
-                HUDDetailPanel(model: turntable, source: Launch.setup.source, choose: load, hide: togglePlayback)
+                HUDDetailPanel(
+                    model: turntable, source: Launch.setup.source, searchRequest: searchRequest,
+                    choose: load, hide: togglePlayback
+                )
                     .transition(panelPush)
             } else if let connection = Launch.setup.connection {
                 ConnectionPanel(connection: connection, hide: togglePlayback)
@@ -409,31 +415,36 @@ struct ContentView: View {
         pointer.moved()
     }
 
-    /// The buttons live on the turntable itself; these give them keys and VoiceOver names.
+    /// What the menu bar shows and does; every key the app answers to is a menu item (`DeckCommands`).
+    private var menuActions: DeckMenuActions {
+        DeckMenuActions(
+            isPlaying: turntable.isPlaying,
+            playPause: { turntable.togglePlay() },
+            next: { turntable.nextTrack() },
+            previous: { turntable.previousTrack() },
+            isPlaybackShown: isPlaybackShown,
+            togglePlayback: togglePlayback,
+            isLookShown: isLookShown,
+            toggleLook: toggleLook,
+            cameraView: $cameraView,
+            theme: $theme,
+            canSearch: showsControls,
+            search: showSearch
+        )
+    }
+
+    /// Opens the playback panel on the search, with its field focused.
+    private func showSearch() {
+        guard showsControls else { return }
+        if !isPlaybackShown { togglePlayback() }
+        searchRequest += 1
+    }
+
+    /// The camera tool has a key of its own, not in the menus.
     private var keyboardShortcuts: some View {
-        Group {
-            Button("Play or pause") { turntable.togglePlay() }
-                .keyboardShortcut(.space, modifiers: [])
-            Button("Previous track") { turntable.previousTrack() }
-                .keyboardShortcut(.leftArrow, modifiers: [])
-            Button("Next track") { turntable.nextTrack() }
-                .keyboardShortcut(.rightArrow, modifiers: [])
-            Button("Show or hide playback") { togglePlayback() }
-                .keyboardShortcut("h", modifiers: [])
-            Button("Show or hide look and feel") { toggleLook() }
-                .keyboardShortcut("l", modifiers: [])
-            Button("Adjust camera") { withAnimation(.easeOut(duration: 0.15)) { isAdjustingCamera.toggle() } }
-                .keyboardShortcut("a", modifiers: [])
-            ForEach(Array(TurntableCameraView.allCases.enumerated()), id: \.element) { index, view in
-                Button("\(view.title) view") { cameraView = view }
-                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [])
-            }
-            ForEach(Array(TurntableTheme.all.enumerated()), id: \.element.id) { index, option in
-                Button("\(option.title) theme") { theme = option }
-                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
-            }
-        }
-        .opacity(0)
+        Button("Adjust camera") { withAnimation(.easeOut(duration: 0.15)) { isAdjustingCamera.toggle() } }
+            .keyboardShortcut("a", modifiers: [])
+            .opacity(0)
     }
 }
 

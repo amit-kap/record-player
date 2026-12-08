@@ -7,6 +7,8 @@ struct HUDSearchPanel: View {
     let model: TurntableModel
     /// Where records come from. Nil while none is available.
     let source: RecordSource?
+    /// Bumped to focus the search field, once the panel has slid to the search.
+    var focusRequest = 0
     /// Loads the picked record.
     let choose: (Record) -> Void
     /// Shows the player for the record already on the platter.
@@ -143,6 +145,15 @@ struct HUDSearchPanel: View {
                 .font(.system(size: 13))
                 .foregroundStyle(.white.opacity(0.95))
                 .focused($searchFocused)
+                // Escape leaves the field, so the deck's plain keys (space, arrows, H, L, 1–4) work again.
+                .onExitCommand { searchFocused = false }
+                .onChange(of: focusRequest) {
+                    // After the panel's 0.35 s slide: the search screen is disabled until it shows.
+                    Task {
+                        try? await Task.sleep(for: .seconds(0.4))
+                        searchFocused = true
+                    }
+                }
             if !query.isEmpty {
                 Button {
                     query = ""

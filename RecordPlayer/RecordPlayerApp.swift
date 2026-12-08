@@ -3,6 +3,8 @@ import SwiftUI
 @main
 struct RecordPlayerApp: App {
     init() {
+        // One deck in one window: no tab bar or tab items in the View and Window menus.
+        NSWindow.allowsAutomaticWindowTabbing = false
         #if DEBUG
         // `--fresh` clears every saved setting (last record, recent covers, panel choices) before anything reads
         // them, so the app opens as on a first launch. Apple Music permission is the system's and stays.
@@ -17,22 +19,13 @@ struct RecordPlayerApp: App {
     }
 
     var body: some Scene {
-        WindowGroup {
+        Window("Record Player", id: "deck") {
             ContentView()
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1280, height: 800)
         .windowResizability(.contentMinSize)
-        .commands {
-            CommandGroup(replacing: .appInfo) {
-                Button("About Record Player") { AboutPanel.show() }
-            }
-            // MusicKit can't sign out or give up access itself; turning access off in System Settings is the
-            // disconnect. macOS then reopens the app, which comes back on the steps to connect.
-            CommandGroup(after: .appSettings) {
-                Button("Disconnect Apple Music\u{2026}") { AppleMusicConnection.openSettings() }
-            }
-        }
+        .commands { DeckCommands() }
         #if DEBUG
         .commands { MusicKitTestCommands() }
         #endif

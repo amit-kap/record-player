@@ -2,6 +2,7 @@
 Finished work, newest first. Agents add to it and search it; they never read it whole. New lines go under **Unreleased**, one line each.
 
 ## Unreleased
+- **Menu bar** `ux` File > Search Apple Music (⌘F), a Controls menu (play, next, previous), View with the panels, camera views and themes, and Help with the website and feedback links; no New Window or tabs, and Escape leaves the search field. DECISIONS 73
 - **App name in two words** `ux` The menu bar and the About box say "Record Player" instead of "RecordPlayer". DECISIONS 72
 
 ## 0.3.0 (2026-12-08)

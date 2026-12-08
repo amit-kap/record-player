@@ -8,6 +8,8 @@ struct HUDDetailPanel: View {
     let model: TurntableModel
     /// Where records come from. Nil while none is available.
     let source: RecordSource?
+    /// Bumped by File > Search Apple Music: turns to the search and focuses its field.
+    var searchRequest = 0
     /// Loads a record, or empties the platter with nil.
     let choose: (Record?) -> Void
     let hide: () -> Void
@@ -15,9 +17,13 @@ struct HUDDetailPanel: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showsPlayer: Bool
 
-    init(model: TurntableModel, source: RecordSource?, choose: @escaping (Record?) -> Void, hide: @escaping () -> Void) {
+    init(
+        model: TurntableModel, source: RecordSource?, searchRequest: Int = 0,
+        choose: @escaping (Record?) -> Void, hide: @escaping () -> Void
+    ) {
         self.model = model
         self.source = source
+        self.searchRequest = searchRequest
         self.choose = choose
         self.hide = hide
         _showsPlayer = State(initialValue: (model.record != nil || model.change != nil) && !Self.opensSearch)
@@ -41,7 +47,7 @@ struct HUDDetailPanel: View {
         let row = reduceMotion ? AnyLayout(ZStackLayout()) : AnyLayout(HStackLayout(spacing: 0))
         row {
             HUDSearchPanel(
-                model: model, source: source,
+                model: model, source: source, focusRequest: searchRequest,
                 choose: { record in
                     show(player: true)
                     choose(record)
@@ -59,6 +65,7 @@ struct HUDDetailPanel: View {
         .hudGlass()
         // Any record arriving on the platter brings the player (picked here, put back at launch, or loaded by a
         // debug flag); an empty platter brings the search.
+        .onChange(of: searchRequest) { show(player: false) }
         .onChange(of: model.record?.id) { _, new in
             if new == nil {
                 show(player: false)
