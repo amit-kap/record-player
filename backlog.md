@@ -12,8 +12,6 @@ ID key: P = Playback and network, O = Onboarding, L = Look & Feel, V = Checks no
 ### P: Playback and network
 - [ ] **P1** `bug` Fix playback over iPhone hotspot
   Playback pauses and skips over an iPhone hotspot: macOS reports it as "expensive, constrained" and Apple's player service picks the `pach` stream that fails to decode (decisions 53–54). It is an edge case, tested last (Amit); still open is whether the iPhone's own Data Mode is the cause, and making the Music app play is the last resort.
-- [ ] **P2** `bug` Handle Wasting Light tracks without catalog match
-  Two *Wasting Light* tracks have no catalog match and may still be refused when played.
 - [ ] **P3** `ux` Speed up first cover fetch
   The first cover of a newly picked record is fetched over the network and may take longer than the 1-second limit (criterion 21) on a slow connection.
 
