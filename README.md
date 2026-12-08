@@ -4,7 +4,7 @@
 
 A macOS music player for Apple Music. The whole app is a real-time 3D turntable: pick an album, drop the needle, drag the tonearm.
 
-**Early access, version 0.2.** [Download](https://github.com/amit-kap/record-player/releases/latest) · [Site](https://record-player.amitkap.com)
+**Early access, version 0.3.** [Download](https://github.com/amit-kap/record-player/releases/latest) · [Site](https://record-player.amitkap.com)
 
 Needs macOS 15 or later and an Apple Music subscription. Free; notarized by Apple.
 

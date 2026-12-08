@@ -1,6 +1,6 @@
 # Record Player
 
-> Record Player is a free Mac app that plays any album in the Apple Music catalog on a real-time 3D turntable. Drag the tonearm onto a groove to start a song, lift it to stop. Early access: version 0.2, macOS 15 or later, needs an Apple Music subscription.
+> Record Player is a free Mac app that plays any album in the Apple Music catalog on a real-time 3D turntable. Drag the tonearm onto a groove to start a song, lift it to stop. Early access: version 0.3, macOS 15 or later, needs an Apple Music subscription.
 
 ## What it does
 
