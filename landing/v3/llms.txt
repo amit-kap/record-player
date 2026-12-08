@@ -1,0 +1,21 @@
+# Record Player
+
+> Record Player is a free Mac app that plays any album in the Apple Music catalog on a real-time 3D turntable. Drag the tonearm onto a groove to start a song, lift it to stop. Early access: version 0.2, macOS 15 or later, needs an Apple Music subscription.
+
+## What it does
+
+- Plays full albums from the Apple Music catalog (full tracks, not previews). Search, pick an album, and it drops onto the platter with its cover on the label. Your own library and playlists are not offered.
+- Drag the tonearm to any track to skip there; Space, the arrow keys and the Mac media keys also work.
+- Four camera views (top, side, tonearm, close-up; keys 1 to 4) and four deck finishes (Studio, Walnut, Arctic White, Midnight).
+- Low power: the deck draws nothing at rest, 30 fps while the record only spins, 60 fps while something moves.
+- Notarized by Apple, so it opens without a warning.
+
+## Get it
+
+- [Download the latest release](https://github.com/amit-kap/record-player/releases/latest): a DMG; drag Record Player to Applications. Free; Apple Music is a separate subscription.
+- [Source on GitHub](https://github.com/amit-kap/record-player)
+- [Website](https://record-player.amitkap.com/)
+
+## About
+
+Made by [Amit Kaplinsky](https://amitkap.com), a product designer. Not affiliated with Apple. Apple Music is a trademark of Apple Inc.

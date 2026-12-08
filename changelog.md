@@ -2,6 +2,7 @@
 Finished work, newest first. Agents add to it and search it; they never read it whole. New lines go under **Unreleased**, one line each.
 
 ## Unreleased
+- **Landing page llms.txt** `chore` record-player.amitkap.com/llms.txt describes Record Player for agents. (`landing/v3/llms.txt`)
 - **Landing page robots.txt and sitemap** `chore` record-player.amitkap.com serves its own `robots.txt` (with the sitemap) and a `sitemap.xml`. (`landing/v3/`)
 - **Landing page analytics** `chore` The landing page counts visits and clicks with Umami (shared site ID with amitkap.com, limited to record-player.amitkap.com), with `rp-download-nav|hero|bottom|footer` and `rp-feedback` click events.
 - **README and repo image** `chore` The README matches the 0.2 early-access state (catalog only, download and site links, release and site scripts), with a repo image after landing v3's hero (the deck rendered on a transparent background, `HERO_TRANSPARENT=1` in `Models/render_hero.py`); `scripts/render-repo-image.sh` renders it and the 1280×640 GitHub social preview.
