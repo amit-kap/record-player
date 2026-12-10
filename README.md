@@ -1,39 +1,26 @@
 # Record Player
 
+> A desktop music player for a Mac that plays your Apple Music subscription on a real-time 3D record player.
+
 ![Record Player: drop the needle on Apple Music](docs/repo-image/repo-image.png)
 
-A macOS music player for Apple Music. The whole app is a real-time 3D turntable: pick an album, drop the needle, drag the tonearm.
-
-**Early access, version 0.3.** [Download](https://github.com/amit-kap/record-player/releases/latest) · [Site](https://record-player.amitkap.com)
-
-Needs macOS 15 or later and an Apple Music subscription. Free; notarized by Apple.
-
-## What it does
-
-1. **Any album in the Apple Music catalog.** Search, pick one, and it drops onto the platter with its cover printed on the label. Your library and playlists are not offered.
-2. **A real turntable.** Drag the tonearm onto a groove to play that song, lift it to stop. Start/stop, previous and next sit on the plinth; space, the arrow keys and the media keys work too.
-3. **Four views.** Top, side, tonearm and close-up (1–4).
-4. **Look & Feel.** Studio and Midnight finishes (⌘1–⌘2). Walnut and Arctic White are coming.
-5. **Quiet when it rests.** The deck draws 0 fps at rest, 30 while it spins and 60 while something moves.
+The full old README, with what the app does, is in `docs/guide.md`.
 
 ## Run
 
-1. **Xcode:** open `RecordPlayer.xcodeproj`, then build and run.
-2. **Dev build:** `scripts/dev-build.sh` makes an unsigned build in `build/dev/RecordPlayer.app`. Run it with `--test-records`, since MusicKit refuses the unsigned build.
-3. **Tests:** `scripts/test.sh`.
+1. Open `RecordPlayer.xcodeproj` in Xcode, then build and run.
+2. `scripts/dev-build.sh` makes an unsigned dev build in `build/dev/RecordPlayer.app`. Run it with `--test-records`, since MusicKit refuses the unsigned build.
+3. `scripts/test.sh` runs the unit tests.
+4. `scripts/build-model.sh` rebuilds `Turntable.usdz` from `Models/turntable.py` (Blender).
+5. Debug flags: `--test-records`, `--record <folder>`, `--musickit-test`, `--pick <title>` (with `--track N`), `--search <term>`, `--panel-window`, `--records`, `--fresh`, `--fps N`, `--key-samples N`, `--no-mirror`, `--still-eq`, `--draw-unseen`, `--empty`, `--hud`, `--no-hud`, `--connection <state>`, `--network good|limited|offline`, `--stall`, `--look`, `--switch-theme <id>`, `--theme <id>`, `--snapshot ... --track N --change lifting|dropping --progress x`.
+6. Saved camera poses: `defaults read com.amitka.recordplayer.dev`.
 
-The stack is native Swift and SwiftUI with MusicKit and RealityKit. The deck is a Blender model built from `Models/turntable.py` (`scripts/build-model.sh`).
+## Install
 
-## Release
+Download the latest notarized build from https://github.com/amit-kap/record-player/releases/latest. It needs macOS 15 or later and an Apple Music subscription.
 
-1. **App:** `scripts/release.sh` archives Release, exports with Developer ID, makes the DMG, notarizes, staples and runs the Gatekeeper check. `--no-notarize` stops after the DMG; `--publish` posts it as GitHub release `v<version>`, which the site's download buttons pick up.
-2. **Site:** `landing/v3` is the download page. `scripts/deploy-site.sh` deploys it to record-player.amitkap.com (Cloudflare Workers).
-3. **Repo image:** `scripts/render-repo-image.sh` renders `docs/repo-image/repo-image.html` into the README header and `social-preview.jpg`, which goes in GitHub → Settings → Social preview.
+## Deploy
 
-## More
-
-1. What it does, in full: `prd.md`.
-2. Milestones and status: `plan.md`.
-3. What is left: `backlog.md`.
-4. Finished work: `changelog.md`. Technical choices: `decisions.md`.
-5. Rules for agents and the debug flags: `AGENTS.md`.
+1. `scripts/release.sh` archives Release, exports with Developer ID, makes the DMG, notarizes, staples and runs the Gatekeeper check. `--no-notarize` stops after the DMG. `--publish` posts it as GitHub release `v<version>`.
+2. `scripts/deploy-site.sh` deploys `landing/v3` to record-player.amitkap.com (Cloudflare Workers). It needs `npx wrangler login` once.
+3. `scripts/render-repo-image.sh` renders the README header and the GitHub social preview from `docs/repo-image/repo-image.html`.
