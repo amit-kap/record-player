@@ -49,16 +49,6 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 
   Milestone: M1
 
-- **T10** `chore` **Check theme fade with Reduce Motion**
-
-  (was V5) Amit judged the 0.6 second theme fade in motion: it feels right (2026-12-12). Left: with Reduce Motion on, a theme switch is a plain crossfade.
-
-  Done when: a theme switch with Reduce Motion on has been run and seen to crossfade.
-
-  Question: Reduce Motion is a system setting, and I didn't change it on my own. Will you turn it on, switch a theme (⌘1–⌘4), and turn it off again? Or may I turn it on for one minute?
-
-  Milestone: M1
-
 - **T11** `chore` **Check network notices on real stall**
 
   (was V6) Check the network notices on a real stall mid-song (how MusicKit reports it), with the cable pulled or Wi-Fi turned off live, and the motion between notices.
