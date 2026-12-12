@@ -67,9 +67,43 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 
   Done when: the GPU load has been checked at rest and while playing and the result is written down.
 
+- **T4** `ux` **Merge sign-in and subscription steps**
+
+  (was O1) Onboarding can't tell "not signed in" from "no subscription" (marked ASSUMPTION in the code), so steps 2 and 3 become one step that asks for an Apple Music account with an active subscription. No test users needed.
+
+  Done when: onboarding shows one merged step for both states, the ASSUMPTION is gone from the code, and `docs/prd.md` describes the merged step.
+
+  Question: Can you give a second macOS user with no Apple ID and an Apple ID without a subscription to test with?
+
+  Answer: Merge steps 2 and 3 (Amit, 2026-12-12).
+
+- **T10** `chore` **Check theme fade with Reduce Motion**
+
+  (was V5) Amit judged the 0.6 second theme fade in motion: it feels right (2026-12-12). Left: with Reduce Motion on, a theme switch is a plain crossfade.
+
+  Done when: a theme switch with Reduce Motion on has been run and seen to crossfade.
+
+  Question: How does the 0.6 second theme fade feel in motion?
+
+  Answer: Feels right (Amit, 2026-12-12).
+
+- **T13** `chore` **Check media keys, frame rate and access**
+
+  (was V8) Amit likes the camera glide, the following camera and the record change as they are (2026-12-12: "i like the current - dont change"). Left: the media keys; the tonearm drag in the tonearm view and between the panels; 60 fps with the blur on, during a label swap and during a record change; VoiceOver and Reduce Motion; and the lighting in the running app (60 fps with five shadowed lamps, the tonearm blur, the creeping dots).
+
+  Done when: each of these has been run and seen to work, or has a new item for what failed.
+
+  Question: Do the camera glide, the following camera and the record change feel right in motion?
+
+  Answer: "i like the current - dont change" (Amit, 2026-12-12).
+
 ---
 
 ## Needs input
+
+---
+
+## Parked
 
 - **T2** `bug` **Fix playback over iPhone hotspot**
 
@@ -77,93 +111,7 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 
   Done when: an album plays through on an iPhone hotspot with no pause or skip.
 
-  Question: Is the iPhone's own Data Mode the cause?
-
-  Milestone: M1
-
-- **T4** `feat` **Tell signed out from no subscription**
-
-  (was O1) Tell "not signed in" from "no subscription", which is marked ASSUMPTION in the code. It needs a second macOS user with no Apple ID and an Apple ID without a subscription; if they cannot be told apart, onboarding steps 2 and 3 merge.
-
-  Done when: the two states show their own message when tried with a user with no Apple ID and an Apple ID without a subscription.
-
-  Question: Can you give a second macOS user with no Apple ID and an Apple ID without a subscription to test with?
-
-  Milestone: M1
-
-- **T7** `chore` **Check Browse screen with real pointer**
-
-  (was V1) Have Amit hear a catalog album play. On 2026-12-08 with a real pointer on the signed build, the library panel slid in, picking OK Computer ran the record change, and picking track 2 played from that song.
-
-  Done when: Amit has heard a catalog album play from the Browse screen.
-
-  Question: Did you hear a catalog album play from the Browse screen?
-
-  Milestone: M1
-
-- **T10** `chore` **Check Look & Feel panel interactions**
-
-  (was V5) Have Amit judge how the 0.6 second theme fade feels in motion, and check Reduce Motion. On 2026-12-08 with a real pointer and keys: `L` opens and closes the panel, the theme and camera cards work, the shortcuts switch, and a frame 0.25 seconds into the fade shows it mid-way.
-
-  Done when: Amit has judged the theme fade in motion and Reduce Motion has been checked.
-
-  Question: How does the 0.6 second theme fade feel in motion?
-
-  Milestone: M1
-
-- **T13** `chore` **Check media keys and camera views**
-
-  (was V8) Not checked before Amit's M1 hands-on check: the media keys; the tonearm drag in the tonearm view and between the panels (side view checked 2026-12-08); how the camera glide and following camera feel in motion; 60 fps with the blur on, during a label swap and during a record change; the record change motion and the fading record's shadow; VoiceOver and Reduce Motion; and the lighting in the running app (60 fps with five shadowed lamps, the tonearm blur, the creeping dots in motion).
-
-  Done when: each of these has been run and seen to work, or has a new item for what failed.
-
-  Question: Do the camera glide, the following camera and the record change feel right in motion?
-
-  Milestone: M1
-
-- **T14** `chore` **Check M4 camera views and deck**
-
-  (was M4) Camera views and a model-ready deck are built and wait for Amit's check.
-
-  Done when: Amit has checked criteria 18 and 19 in `docs/prd.md`.
-
-  Question: Do the camera views and the deck pass your check?
-
-  Milestone: M1
-
-- **T15** `chore` **Check M5 HUD and artwork**
-
-  (was M5) The HUD and song artwork are built and wait for Amit's check.
-
-  Done when: Amit has checked criteria 10, 20 and 21 in `docs/prd.md`.
-
-  Question: Do the HUD and the song artwork pass your check?
-
-  Milestone: M1
-
-- **T16** `chore` **Check M7 record change and states**
-
-  (was M7) The record change, the empty platter and restoring the last record are built and wait for Amit's check.
-
-  Done when: Amit has checked criteria 12 and 17 in `docs/prd.md`.
-
-  Question: Do the record change and the states pass your check?
-
-  Milestone: M1
-
-- **T17** `chore` **Send friends' build to a friend**
-
-  (was M8) The notarized DMG script works. The friends' build waits for a friend to send the first build to.
-
-  Done when: a friend has installed the build and played an album (criterion 15).
-
-  Question: Which friend gets the first build?
-
-  Milestone: M1
-
----
-
-## Parked
+  Parked by Amit on 2026-12-12: an edge case.
 
 - **T21** `chore` **Release from GitHub Actions**
 

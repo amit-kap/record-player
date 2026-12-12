@@ -1,4 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **T17** dropped: Amit deleted it on 2026-12-12; the build is public at record-player.amitkap.com instead of sent to one friend.
+- **T16** `chore` Check M7 record change and states: Amit checked criteria 12 and 17; M7 passes (2026-12-12).
+- **T15** `chore` Check M5 HUD and artwork: Amit checked criteria 10, 20 and 21; M5 passes (2026-12-12).
+- **T14** `chore` Check M4 camera views and deck: Amit checked criteria 18 and 19; M4 passes (2026-12-12).
+- **T7** `chore` Check Browse screen with real pointer: Amit heard a catalog album play from the Browse screen (2026-12-12).
 - **T1** `chore` Set up the project: done before the move to this layout, with native Swift, SwiftUI, MusicKit and RealityKit and `scripts/test.sh` as the check.
