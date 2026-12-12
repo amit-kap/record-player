@@ -176,6 +176,7 @@ private struct HUDButtonBody: View {
 struct HUDFramedTurntable: View, Animatable {
     let model: TurntableModel
     let theme: TurntableTheme
+    let lighting: TurntableLighting
     let cameraView: TurntableCameraView
     let adjustedPoses: [TurntableCameraView: CameraPose]
     /// How much of each panel's space is kept clear, 0...1.
@@ -200,7 +201,7 @@ struct HUDFramedTurntable: View, Animatable {
             // The scene takes its first poses from the first view it is made with, so it waits for a real size.
             if proxy.size.width > HUDLayout.rightRoom, proxy.size.height > 0 {
                 TurntableView(
-                    model: model, theme: theme, cameraView: cameraView, adjustedPoses: poses(in: proxy.size),
+                    model: model, theme: theme, lighting: lighting, cameraView: cameraView, adjustedPoses: poses(in: proxy.size),
                     onShown: revealDeck, onProgress: advanceLoader
                 )
                     .opacity(isDeckShown ? 1 : 0)

@@ -22,8 +22,9 @@ final class TurntableScene {
     private let spec: TurntableSpec
     private var geometry: TurntableGeometry { spec.geometry }
     private var theme: TurntableTheme
-    /// The theme being faded from, and how far the fade is, 0...1.
-    private var themeChange: (from: TurntableTheme, progress: Float)?
+    private var lighting: TurntableLighting
+    /// The theme and lighting being faded from, and how far the fade is, 0...1.
+    private var themeChange: (from: TurntableTheme, fromLighting: TurntableLighting, progress: Float)?
     /// How long one theme takes to fade into the next, in seconds.
     private static let themeChangeTime: Float = 0.6
     /// The parts themes refinish, in the deck and in its mirrored copy, with the materials they were loaded with.
@@ -110,11 +111,12 @@ final class TurntableScene {
 
     /// `progress` hears how far the build has come, 0...1, after each of its steps; the loader shows it.
     init(
-        spec: TurntableSpec, theme: TurntableTheme, trackStarts: [Float],
+        spec: TurntableSpec, theme: TurntableTheme, lighting: TurntableLighting = .studio, trackStarts: [Float],
         progress: @MainActor (Double) -> Void = { _ in }
     ) async throws {
         self.spec = spec
         self.theme = theme
+        self.lighting = lighting
         self.drawnStarts = trackStarts
         self.currentSwing = spec.geometry.restSwing
         self.sceneCamera = SceneCamera.fitting(
@@ -142,7 +144,7 @@ final class TurntableScene {
         try await applyEnvironment()
         progress(0.8)
         collectThemedParts()
-        applyLook(from: nil, progress: 1)
+        applyLook(from: nil, fromLighting: nil, progress: 1)
 
         camera.camera.fieldOfViewInDegrees = Self.verticalFOV * 180 / .pi
         camera.camera.near = 0.05
@@ -236,21 +238,23 @@ final class TurntableScene {
 
     // MARK: Theme
 
-    /// Changes the theme: a fade of the deck's finishes, the lamps and the studio's strength. The studio image, the
-    /// record and the strobe dots stay as the scene was built, so themes keep those the same.
-    func show(_ newTheme: TurntableTheme, animated: Bool = true) {
-        guard newTheme != theme else { return }
-        let old = themeChange.map { _ in theme } ?? theme
-        themeChange = animated ? (old, 0) : nil
+    /// Changes the theme or the lighting: a fade of the deck's finishes, the lamps and the studio's strength. The
+    /// studio image, the record and the strobe dots stay as the scene was built, so they stay the same. The fade is
+    /// the same with Reduce Motion: it is a crossfade of colour and light, not a movement.
+    func show(_ newTheme: TurntableTheme, lighting newLighting: TurntableLighting, animated: Bool = true) {
+        guard newTheme != theme || newLighting != lighting else { return }
+        let old = (theme, lighting)
+        themeChange = animated ? (old.0, old.1, 0) : nil
         theme = newTheme
-        if !animated { applyLook(from: nil, progress: 1) }
+        lighting = newLighting
+        if !animated { applyLook(from: nil, fromLighting: nil, progress: 1) }
     }
 
     private func advanceThemeChange(by dt: Float) {
         guard var change = themeChange else { return }
         change.progress = min(1, change.progress + dt / Self.themeChangeTime)
         let t = change.progress
-        applyLook(from: change.from, progress: t * t * (3 - 2 * t))
+        applyLook(from: change.from, fromLighting: change.fromLighting, progress: t * t * (3 - 2 * t))
         themeChange = change.progress < 1 ? change : nil
     }
 
@@ -271,9 +275,10 @@ final class TurntableScene {
     }
 
     /// Shows the look part way from `from` to the current theme; nil or 1 is the current theme alone.
-    private func applyLook(from: TurntableTheme?, progress t: Float) {
-        let to = theme
+    private func applyLook(from: TurntableTheme?, fromLighting: TurntableLighting?, progress t: Float) {
+        let to = theme, toLighting = lighting
         let from = t >= 1 ? nil : from
+        let fromLighting = t >= 1 ? nil : fromLighting
         for (name, copies) in themedParts {
             let source = from?.parts[name], target = to.parts[name]
             for (model, original) in copies {
@@ -293,15 +298,15 @@ final class TurntableScene {
                 }
             }
         }
-        let key = from.map { Self.mix($0.key, to.key, t) } ?? to.key
+        let key = fromLighting.map { Self.mix($0.key, toLighting.key, t) } ?? toLighting.key
         for (entity, offset) in keyLamps {
             var lamp = key
             lamp.position += offset
             lamp.intensity /= Float(keyLamps.count)
             aim(entity, as: lamp, at: Self.keyTarget)
         }
-        aim(rimLamp, as: from.map { Self.mix($0.rim, to.rim, t) } ?? to.rim, at: rimTarget)
-        let environment = from.map { $0.environment + (to.environment - $0.environment) * t } ?? to.environment
+        aim(rimLamp, as: fromLighting.map { Self.mix($0.rim, toLighting.rim, t) } ?? toLighting.rim, at: rimTarget)
+        let environment = fromLighting.map { $0.environment + (toLighting.environment - $0.environment) * t } ?? toLighting.environment
         let tableStudio = from.map { $0.surface.studio + (to.surface.studio - $0.surface.studio) * t } ?? to.surface.studio
         setStrength(of: studio, environment)
         setStrength(of: groundStudio, environment * tableStudio)
@@ -318,8 +323,8 @@ final class TurntableScene {
         return (NSColor(srgbRed: CGFloat(c.x), green: CGFloat(c.y), blue: CGFloat(c.z), alpha: 1), finish.roughness, finish.metallic)
     }
 
-    private static func mix(_ a: TurntableTheme.Lamp, _ b: TurntableTheme.Lamp, _ t: Float) -> TurntableTheme.Lamp {
-        TurntableTheme.Lamp(
+    private static func mix(_ a: TurntableLighting.Lamp, _ b: TurntableLighting.Lamp, _ t: Float) -> TurntableLighting.Lamp {
+        TurntableLighting.Lamp(
             position: a.position + (b.position - a.position) * t,
             intensity: a.intensity + (b.intensity - a.intensity) * t,
             color: a.color + (b.color - a.color) * t,
@@ -835,7 +840,7 @@ final class TurntableScene {
         let target = Self.keyTarget
         // A real lamp has a size, which is what makes shadow edges soft. A spot here is a point, so the key is
         // several spots spread over the lamp's face, each with its own shadow.
-        let toDeck = simd_normalize(target - theme.key.position)
+        let toDeck = simd_normalize(target - lighting.key.position)
         let across = simd_normalize(simd_cross(toDeck, [0, 1, 0]))
         let up = simd_cross(across, toDeck)
         var count = max(1, theme.keySamples)
@@ -850,14 +855,14 @@ final class TurntableScene {
                 let angle = Float(i - 1) / Float(count - 1) * 2 * .pi
                 offset = (across * cos(angle) + up * sin(angle)) * theme.keySize
             }
-            var lamp = theme.key
+            var lamp = lighting.key
             lamp.position += offset
             lamp.intensity /= Float(count)
             let entity = spot(lamp, at: target, shadow: true)
             root.addChild(entity)
             keyLamps.append((entity, offset))
         }
-        rimLamp = spot(theme.rim, at: rimTarget, shadow: false)
+        rimLamp = spot(lighting.rim, at: rimTarget, shadow: false)
         root.addChild(rimLamp)
     }
 
@@ -865,7 +870,7 @@ final class TurntableScene {
     private var rimTarget: SIMD3<Float> { [geometry.spindle.x, 0, geometry.spindle.y] }
 
     /// Points a spot built by `spot` at `lamp`'s position, colour and strength.
-    private func aim(_ entity: Entity, as lamp: TurntableTheme.Lamp, at target: SIMD3<Float>) {
+    private func aim(_ entity: Entity, as lamp: TurntableLighting.Lamp, at target: SIMD3<Float>) {
         guard var light = entity.components[SpotLightComponent.self] else { return }
         light.color = NSColor(
             red: CGFloat(lamp.color.x), green: CGFloat(lamp.color.y), blue: CGFloat(lamp.color.z), alpha: 1
@@ -877,7 +882,7 @@ final class TurntableScene {
         entity.look(at: target, from: lamp.position, relativeTo: nil)
     }
 
-    private func spot(_ lamp: TurntableTheme.Lamp, at target: SIMD3<Float>, shadow: Bool) -> Entity {
+    private func spot(_ lamp: TurntableLighting.Lamp, at target: SIMD3<Float>, shadow: Bool) -> Entity {
         let entity = Entity()
         entity.components.set(SpotLightComponent(
             color: NSColor(
@@ -913,8 +918,8 @@ final class TurntableScene {
             ))
             root.addChild(entity)
         }
-        light(studio, strength: theme.environment)
-        light(groundStudio, strength: theme.environment * theme.surface.studio)
+        light(studio, strength: lighting.environment)
+        light(groundStudio, strength: lighting.environment * theme.surface.studio)
     }
 
     // MARK: Parts

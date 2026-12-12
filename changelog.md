@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- **T5** `feat` Add lighting presets for Look & Feel: Studio, Evening, Daylight and Spotlight, a choice apart from the theme (⌥⌘1–⌥⌘4), faded like the theme.
+- **T6** `feat` Add Arctic White and Walnut themes: both are in the Look & Feel panel and the View menu (⌘3, ⌘4) and refinish the plinth.
 - **T3** `ux` Speed up first cover fetch: the label shows the cover already held from the search row at once (0.03 s with every fetch delayed 1.5 s), then fades to 512 px and 2048 px.
 - **T4** `ux` Merge sign-in and subscription steps: onboarding is two steps, allow access then an Apple Music account with a subscription.
 - **T17** dropped: Amit deleted it on 2026-12-12; the build is public at record-player.amitkap.com instead of sent to one friend.

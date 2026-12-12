@@ -1,7 +1,8 @@
 import CoreGraphics
 import simd
 
-/// Every colour, finish and light level of the turntable. A new theme is a new value, not new code.
+/// Every colour and finish of the turntable; where its lamps stand and how bright they are is `TurntableLighting`,
+/// a separate choice, so any theme takes any lighting. A new theme is a new value, not new code.
 ///
 /// The deck is lit the way a dark, glossy product is photographed: a studio around it that shows up as
 /// reflections, one lamp that throws the shadows (the key), and a thin light from behind that draws the edges
@@ -15,15 +16,6 @@ struct TurntableTheme: Sendable, Identifiable, Equatable {
         var white: CGFloat
         var roughness: Float
         var metallic: Float
-    }
-
-    /// A lamp: where it stands, how bright it is in lumen, its colour, and its cone in degrees.
-    struct Lamp: Sendable, Equatable {
-        var position: SIMD3<Float>
-        var intensity: Float
-        var color: SIMD3<Float>
-        var innerAngle: Float
-        var outerAngle: Float
     }
 
     /// The table the deck stands on: dark brushed metal that mirrors the lamps and the studio.
@@ -57,13 +49,9 @@ struct TurntableTheme: Sendable, Identifiable, Equatable {
     var vinylStreak: Float
     var label: Finish
 
-    /// The lamp that throws the shadows.
-    var key: Lamp
-    /// The key is drawn as this many lamps spread over a disc of `keySize` metres, so shadow edges are soft.
+    /// The key lamp (see `TurntableLighting`) is drawn as this many lamps spread over a disc of `keySize` metres, so shadow edges are soft.
     var keySize: Float
     var keySamples: Int
-    /// A light from behind that draws the far edges. It throws no shadow.
-    var rim: Lamp
 
     /// The studio around the deck, mirrored in the metal and the vinyl: a photographed 360° image in the app's
     /// resources, without its extension. It is turned about the deck and then tipped forward, in degrees, so its
@@ -73,8 +61,6 @@ struct TurntableTheme: Sendable, Identifiable, Equatable {
     var studioTilt: Float
     /// The room in the image is darkened below this brightness, so mostly its lamps are mirrored.
     var studioLampLevel: Float
-    /// Strength of the studio's light on the deck.
-    var environment: Float
     /// Intensity of the small blue light the strobe lamp casts while the platter spins.
     var strobeLight: Float
 
@@ -88,21 +74,12 @@ struct TurntableTheme: Sendable, Identifiable, Equatable {
         vinylSmooth: 0.16,
         vinylStreak: 0.85,
         label: Finish(white: 0.65, roughness: 0.6, metallic: 0),
-        key: Lamp(
-            position: [-0.75, 1.15, 0.45], intensity: 46000, color: [1.0, 0.93, 0.84],
-            innerAngle: 16, outerAngle: 42
-        ),
         keySize: 0.07,
         keySamples: 5,
-        rim: Lamp(
-            position: [0.7, 0.55, -1.0], intensity: 13000, color: [0.82, 0.90, 1.0],
-            innerAngle: 20, outerAngle: 50
-        ),
         studio: "studio",
         studioTurn: 90,
         studioTilt: 75,
         studioLampLevel: 4,
-        environment: 1.8,
         strobeLight: 350
     )
 
@@ -115,17 +92,35 @@ struct TurntableTheme: Sendable, Identifiable, Equatable {
         return theme
     }()
 
+    /// A white plinth, satin, under the studio's silver top plate and dark table.
+    static let arctic: TurntableTheme = {
+        var theme = studio.retitled(id: "arctic", title: "Arctic White")
+        let satin = PartFinish(color: [0.82, 0.82, 0.81], roughness: 0.32, metallic: 0)
+        theme.parts["Static_Plinth"] = satin
+        theme.parts["Plinth"] = satin
+        return theme
+    }()
+
+    /// A plinth of oiled walnut. The table stays the dark polished metal (decision 19); only the deck is wood.
+    static let walnut: TurntableTheme = {
+        var theme = studio.retitled(id: "walnut", title: "Walnut")
+        let wood = PartFinish(color: [0.24, 0.12, 0.055], roughness: 0.42, metallic: 0)
+        theme.parts["Static_Plinth"] = wood
+        theme.parts["Plinth"] = wood
+        return theme
+    }()
+
     /// The themes the user can pick, in the order the panel shows them.
-    static let all: [TurntableTheme] = [.studio, .midnight]
+    static let all: [TurntableTheme] = [.studio, .midnight, .arctic, .walnut]
 
     static func named(_ id: String?) -> TurntableTheme? { all.first { $0.id == id } }
 
     private func retitled(id: String, title: String) -> TurntableTheme {
         TurntableTheme(
             id: id, title: title, parts: parts, surface: surface, strobeDots: strobeDots, vinyl: vinyl,
-            vinylSmooth: vinylSmooth, vinylStreak: vinylStreak, label: label, key: key, keySize: keySize,
-            keySamples: keySamples, rim: rim, studio: studio, studioTurn: studioTurn, studioTilt: studioTilt,
-            studioLampLevel: studioLampLevel, environment: environment, strobeLight: strobeLight
+            vinylSmooth: vinylSmooth, vinylStreak: vinylStreak, label: label, keySize: keySize,
+            keySamples: keySamples, studio: studio, studioTurn: studioTurn, studioTilt: studioTilt,
+            studioLampLevel: studioLampLevel, strobeLight: strobeLight
         )
     }
 }

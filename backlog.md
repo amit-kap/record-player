@@ -25,18 +25,6 @@
 ### M1 v1
 Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntable, and play it by dragging the tonearm or pressing buttons.
 
-- **T5** `feat` **Add lighting presets for Look & Feel**
-
-  (was L1) Lighting presets are Look & Feel step 2.
-
-  Done when: a lighting preset can be picked in the Look & Feel panel and changes the lighting of the deck.
-
-- **T6** `feat` **Add Arctic White and Walnut themes**
-
-  (was L2) Arctic White and Walnut themes are Look & Feel step 3.
-
-  Done when: both themes can be picked in the Look & Feel panel and restyle the deck.
-
 - **T8** `chore` **Check search speed and failure messages**
 
   (was V2) Check the offline and no-subscription messages on a real failure. Search speed passed on 2026-12-08: "OK Computer" listed catalog results within 1.5 seconds of Return (limit 2 seconds).

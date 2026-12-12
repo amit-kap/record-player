@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// The full-height panel on the left: how the deck looks. A theme (⌘1–⌘4) and a camera view (1–4), each a card
+/// The full-height panel on the left: how the deck looks. A theme (⌘1–⌘4), a lighting (⌥⌘1–⌥⌘4) and a camera view (1–4), each a card
 /// with a picture of it. Press L or its button to hide it. It and the playback panel show one at a time.
 struct HUDLookPanel: View {
     @Binding var theme: TurntableTheme
+    @Binding var lighting: TurntableLighting
     @Binding var cameraView: TurntableCameraView
     let hide: () -> Void
 
@@ -16,6 +17,13 @@ struct HUDLookPanel: View {
                     title: option.title, image: HUDLookImages.theme(option.id), shortcut: "⌘\(index + 1)",
                     isSelected: option.id == theme.id
                 ) { theme = option }
+            }
+            section("Lighting", count: TurntableLighting.all.count) { index in
+                let option = TurntableLighting.all[index]
+                HUDLookCard(
+                    title: option.title, image: HUDLookImages.lighting(option.id), shortcut: "⌥⌘\(index + 1)",
+                    isSelected: option.id == lighting.id
+                ) { lighting = option }
             }
             section("Camera", count: TurntableCameraView.allCases.count) { index in
                 let view = TurntableCameraView.allCases[index]
@@ -144,12 +152,13 @@ private struct HUDLookCard: View {
     }
 }
 
-/// The pictures on the cards, bundled as `theme-<id>.png` and `view-<view>.png`.
+/// The pictures on the cards, bundled as `theme-<id>.png`, `lighting-<id>.png` and `view-<view>.png`.
 @MainActor
 enum HUDLookImages {
     private static var cache: [String: NSImage] = [:]
 
     static func theme(_ id: String) -> NSImage? { image("theme-\(id)") }
+    static func lighting(_ id: String) -> NSImage? { image("lighting-\(id)") }
     static func view(_ view: TurntableCameraView) -> NSImage? { image("view-\(view.rawValue)") }
 
     private static func image(_ name: String) -> NSImage? {

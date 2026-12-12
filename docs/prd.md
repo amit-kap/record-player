@@ -35,7 +35,8 @@ A Mac app where you pick an album or playlist from Apple Music, it drops onto a 
 - Record change animation.
 - Dark theme, like the reference image.
 - A signed and notarized build friends can open.
-- Menu bar (added 2026-12-08): File > Search Apple Music (⌘F) opens the panel on the search with its field focused, and Escape leaves the field; Controls holds Play/Pause (space), Next (→) and Previous (←); View holds Show/Hide Playback (H), Show/Hide Look & Feel (L), the camera views (1–4) and the themes (⌘1, ⌘2); Help links to the website and the feedback form. One window: no New Window or tabs, and closing it quits.
+- Look & Feel (themes and lightings added 2026-12-12): the Look & Feel panel (L) has a card section for Theme, one for Lighting and one for Camera, each card with a picture, its name, a tick and its key. Themes are Studio, Midnight (glossy black plinth), Arctic White (satin white plinth) and Walnut (walnut-wood plinth); the table stays dark polished metal in all of them. Lightings are Studio (the default), Evening (low amber lamp, dim room), Daylight (broad cool light, bright room) and Spotlight (one tight spot, dark room). Theme and lighting are separate choices, so any theme takes any lighting; both are saved. Picking one fades the finishes and lamps over 0.6 s (the same fade with Reduce Motion, since it only changes colour and light). Acceptance: pick each theme and each lighting in the panel or the menu and the deck visibly restyles or relights, without a jump.
+- Menu bar (added 2026-12-08): File > Search Apple Music (⌘F) opens the panel on the search with its field focused, and Escape leaves the field; Controls holds Play/Pause (space), Next (→) and Previous (←); View holds Show/Hide Playback (H), Show/Hide Look & Feel (L), the camera views (1–4) and the themes (⌘1–⌘4) and the lightings (⌥⌘1–⌥⌘4); Help links to the website and the feedback form. One window: no New Window or tabs, and closing it quits.
 - The About box shows the version and build, for example "Version 0.2 (build 67)" (added 2026-12-08). The build is the commit count on `main` at build time.
 
 ## Excluded
@@ -47,7 +48,7 @@ A Mac app where you pick an album or playlist from Apple Music, it drops onto a 
 
 ## Later
 - Switching between 3 to 4 turntable models. Amit provides the list later.
-- More themes (warm hi-fi, light minimal) with a theme switch.
+- More themes (warm hi-fi, light minimal) with a theme switch. Done: see Look & Feel below.
 - Needle-drop and crackle sounds.
 - Dragging the record to scrub.
 - A more detailed turntable model.
