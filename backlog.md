@@ -67,16 +67,6 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 
   Done when: the GPU load has been checked at rest and while playing and the result is written down.
 
-- **T4** `ux` **Merge sign-in and subscription steps**
-
-  (was O1) Onboarding can't tell "not signed in" from "no subscription" (marked ASSUMPTION in the code), so steps 2 and 3 become one step that asks for an Apple Music account with an active subscription. No test users needed.
-
-  Done when: onboarding shows one merged step for both states, the ASSUMPTION is gone from the code, and `docs/prd.md` describes the merged step.
-
-  Question: Can you give a second macOS user with no Apple ID and an Apple ID without a subscription to test with?
-
-  Answer: Merge steps 2 and 3 (Amit, 2026-12-12).
-
 - **T10** `chore` **Check theme fade with Reduce Motion**
 
   (was V5) Amit judged the 0.6 second theme fade in motion: it feels right (2026-12-12). Left: with Reduce Motion on, a theme switch is a plain crossfade.

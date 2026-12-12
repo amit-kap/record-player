@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The playback panel before Apple Music can play: three numbered steps and one button that does the next one.
-/// When all three are done, the controls push it out (see `ContentView`).
+/// The playback panel before Apple Music can play: two numbered steps and one button that does the next one.
+/// When both are done, the controls push it out (see `ContentView`).
 struct ConnectionPanel: View {
     let connection: AppleMusicConnection
     let hide: () -> Void
@@ -78,7 +78,7 @@ struct ConnectionPanel: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
                 .overlay(alignment: .bottom) {
-                    if step != .subscription { hairline(0.06) }
+                    if step != .account { hairline(0.06) }
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityValue(mark.spoken)
@@ -193,7 +193,7 @@ struct ConnectionPanel: View {
         case .checking, .notAsked:
             Copy(
                 status: "Not connected", title: "Connect Apple Music",
-                description: "Three steps to play your Apple Music on the turntable.",
+                description: "Two steps to play your Apple Music on the turntable.",
                 action: Action(title: "Allow access", kind: .allow)
             )
         case .accessOff:
@@ -202,17 +202,11 @@ struct ConnectionPanel: View {
                 description: "Turn on Record Player in System Settings. It reopens when you do.",
                 action: Action(title: "Open Settings", kind: .settings)
             )
-        case .notSignedIn:
+        case .noAccount:
             Copy(
                 status: "Waiting for sign-in", title: "Sign in to Apple Music",
-                description: "Sign in in the Music app. This panel moves on by itself.",
+                description: "Sign in in the Music app with an account that has Apple Music. This panel moves on by itself.",
                 action: Action(title: "Open Music", kind: .music)
-            )
-        case .noSubscription:
-            Copy(
-                status: "Waiting for subscription", title: "Playing needs Apple Music",
-                description: "Start a plan in the Music app. This panel moves on by itself.",
-                action: Action(title: "Get Apple Music", kind: .music)
             )
         case .offline:
             Copy(

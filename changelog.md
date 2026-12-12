@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T4** `ux` Merge sign-in and subscription steps: onboarding is two steps, allow access then an Apple Music account with a subscription.
 - **T17** dropped: Amit deleted it on 2026-12-12; the build is public at record-player.amitkap.com instead of sent to one friend.
 - **T16** `chore` Check M7 record change and states: Amit checked criteria 12 and 17; M7 passes (2026-12-12).
 - **T15** `chore` Check M5 HUD and artwork: Amit checked criteria 10, 20 and 21; M5 passes (2026-12-12).

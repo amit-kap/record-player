@@ -54,7 +54,7 @@ A Mac app where you pick an album or playlist from Apple Music, it drops onto a 
 - Apple TV app, paid on the App Store (added 2026-11-29). Researched as a commercial idea after the desktop version ships.
 
 ## Acceptance criteria
-1. **Sign-in:** on first run the app asks for Apple Music access; after allowing it, the picker shows library content. While Apple Music is not connected, the playback panel always opens with the steps, even if it was hidden. After the last step, the controls push in with the last record and its cover already in place (added 2026-12-06).
+1. **Sign-in:** on first run the app asks for Apple Music access; after allowing it, the picker shows library content. While Apple Music is not connected, the playback panel always opens with two steps, even if it was hidden: allow access, then sign in with an Apple Music subscription. Not signed in and signed in without a subscription are one step, because macOS does not tell them apart; it asks for an Apple Music account with an active subscription and moves on by itself once there is one (merged 2026-12-12). After the last step, the controls push in with the last record and its cover already in place (added 2026-12-06).
 2. **Playback:** a full track from an Apple Music subscription plays to the end, not a 30-second preview.
 3. **Library:** the picker lists library albums and playlists with artwork.
 4. **Search:** typing a query returns catalog albums and playlists within 2 seconds on a normal connection.
@@ -70,7 +70,7 @@ A Mac app where you pick an album or playlist from Apple Music, it drops onto a 
 14. **Frame rate:** the scene holds 60 fps on Amit's Mac while playing.
 15. **Friends' build:** the app opens on another Mac with no Gatekeeper warning.
 16. **Empty states:** an empty platter invites picking a record; an empty library points to search; a search with no results says so.
-17. **Error states:** no subscription, access denied and offline each show one plain message and a way to retry.
+17. **Error states:** no account or subscription, access denied and offline each show one plain message and a way to retry.
 18. **Views:** the user switches between the camera views (top, 45-degree side, tonearm close-up); the change is smooth and playback carries on.
 19. **Model-ready:** the deck's layout, controls, part names and camera views come from one description; no other code names the AT-LP140XP.
 20. **HUD:** one action shows or hides the HUD; it shows the current song and its play/pause, previous and next controls work.

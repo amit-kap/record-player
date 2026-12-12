@@ -2,8 +2,8 @@ import AppKit
 import MusicKit
 import OSLog
 
-/// Whether this Mac can play Apple Music, as three steps the user takes in order: allow access, sign in, subscribe.
-/// The playback panel shows these steps until all three are done (see `ConnectionPanel`).
+/// Whether this Mac can play Apple Music, as two steps the user takes in order: allow access, then sign in with an Apple Music subscription.
+/// The playback panel shows these steps until both are done (see `ConnectionPanel`).
 ///
 /// What macOS reports, tested 2026-11-30:
 /// - Before access is allowed, the account can't be read at all (`MusicSubscription.current` throws).
@@ -11,18 +11,19 @@ import OSLog
 ///   turns access back on.
 /// - A running app never learns of a change made in System Settings: macOS keeps its answer until the app quits, and
 ///   offers to quit and reopen it. So the steps start over from launch.
+/// - macOS does not say whether the Mac has no Apple ID or an Apple ID without a subscription, so both are one state
+///   (`noAccount`) and one step.
 /// - Signing in or subscribing in Music arrives through `MusicSubscription.subscriptionUpdates`.
 @MainActor
 @Observable
 final class AppleMusicConnection {
     enum Step: Int, CaseIterable, Sendable {
-        case access = 1, signIn, subscription
+        case access = 1, account
 
         var title: String {
             switch self {
             case .access: "Allow access to Apple Music"
-            case .signIn: "Sign in to Apple Music"
-            case .subscription: "Subscribe to Apple Music"
+            case .account: "Sign in with an Apple Music subscription"
             }
         }
     }
@@ -34,11 +35,11 @@ final class AppleMusicConnection {
         case notAsked
         /// The user said no, or access is restricted.
         case accessOff
-        case notSignedIn
-        case noSubscription
+        /// No Apple ID is signed in, or the one that is has no Apple Music subscription: macOS does not say which.
+        case noAccount
         /// Allowed, but the account can't be read without the internet.
         case offline
-        /// All three steps are done.
+        /// Both steps are done.
         case connected
     }
 
@@ -51,13 +52,12 @@ final class AppleMusicConnection {
         switch state {
         case .checking, .connected: nil
         case .notAsked, .accessOff, .offline: .access
-        case .notSignedIn: .signIn
-        case .noSubscription: .subscription
+        case .noAccount: .account
         }
     }
 
     /// Whether the current step went wrong and needs the user, rather than simply being next.
-    var needsAction: Bool { state == .accessOff || state == .notSignedIn || state == .noSubscription }
+    var needsAction: Bool { state == .accessOff || state == .noAccount }
 
     private let network = NetworkStatus.shared
     private let logger = Logger(subsystem: "com.amitka.recordplayer", category: "connection")
@@ -101,7 +101,7 @@ final class AppleMusicConnection {
         await refresh()
     }
 
-    /// Steps 2 and 3 happen in Music: signing in, or starting a subscription.
+    /// Step 2 happens in Music: signing in, or starting a subscription.
     func openMusic() {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Music") else { return }
         NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
@@ -132,14 +132,12 @@ final class AppleMusicConnection {
         case .authorized: break
         @unknown default: return .accessOff
         }
-        guard let subscription = try? await MusicSubscription.current else {
-            return isOnline ? .notSignedIn : .offline
+        // Without the internet nothing about the account can be told. With it, an account that can't play the catalog
+        // is one step either way: no Apple ID, or an Apple ID without a subscription.
+        if let subscription = try? await MusicSubscription.current, subscription.canPlayCatalogContent {
+            return .connected
         }
-        if subscription.canPlayCatalogContent { return .connected }
-        if !isOnline { return .offline }
-        // ASSUMPTION, not yet tested: an account that could start a subscription is signed in without one. A Mac
-        // with no Apple ID signed in may report the same; the test needs a second macOS user or a friend's account.
-        return subscription.canBecomeSubscriber ? .noSubscription : .notSignedIn
+        return isOnline ? .noAccount : .offline
     }
 
     /// Signing in or subscribing in Music, while the app runs.
