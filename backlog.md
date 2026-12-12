@@ -25,11 +25,19 @@
 ### M1 v1
 Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntable, and play it by dragging the tonearm or pressing buttons.
 
+---
+
+## Needs input
+
 - **T8** `chore` **Check search speed and failure messages**
 
   (was V2) Check the offline and no-subscription messages on a real failure. Search speed passed on 2026-12-08: "OK Computer" listed catalog results within 1.5 seconds of Return (limit 2 seconds).
 
   Done when: the offline and no-subscription messages have each been seen on a real failure.
+
+  Question: Both need a real failure that I can't cause safely: turning Wi-Fi off cuts this agent's session, and there is no account without a subscription. Will you search once with Wi-Fi off, and once signed in without a subscription if you have such an account? (Onboarding now shows one step for no account or no subscription, T4.)
+
+  Milestone: M1
 
 - **T9** `chore` **Try onboarding push animation**
 
@@ -37,17 +45,9 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 
   Done when: the push animation has been run and seen after the last step ticks.
 
-- **T11** `chore` **Check network notices on real stall**
+  Question: The push needs a fresh connect, and only you can approve the macOS access dialog. Will you open a fresh debug build (`scripts/run.sh`, which asks for access again), press Allow access, and watch the controls push in?
 
-  (was V6) Check the network notices on a real stall mid-song (how MusicKit reports it), with the cable pulled or Wi-Fi turned off live, and the motion between notices.
-
-  Done when: a real stall mid-song has been run and the notices and their motion have been seen.
-
-- **T12** `chore` **Check deck buttons, tonearm drag and GPU**
-
-  (was V7) Check the GPU load. One at-rest reading of about 27% CPU could not be repeated in a 40-second soak or 15 other launches. On 2026-12-08 with a real pointer on the signed build, the start/stop button started and stopped the deck, and dragging the tonearm in the top view moved it with the pointer and sought on drop.
-
-  Done when: the GPU load has been checked at rest and while playing and the result is written down.
+  Milestone: M1
 
 - **T10** `chore` **Check theme fade with Reduce Motion**
 
@@ -55,9 +55,29 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 
   Done when: a theme switch with Reduce Motion on has been run and seen to crossfade.
 
-  Question: How does the 0.6 second theme fade feel in motion?
+  Question: Reduce Motion is a system setting, and I didn't change it on my own. Will you turn it on, switch a theme (⌘1–⌘4), and turn it off again? Or may I turn it on for one minute?
 
-  Answer: Feels right (Amit, 2026-12-12).
+  Milestone: M1
+
+- **T11** `chore` **Check network notices on real stall**
+
+  (was V6) Check the network notices on a real stall mid-song (how MusicKit reports it), with the cable pulled or Wi-Fi turned off live, and the motion between notices.
+
+  Done when: a real stall mid-song has been run and the notices and their motion have been seen.
+
+  Question: A real stall needs Wi-Fi off mid-song, which also cuts this agent's session. Will you play a song, turn Wi-Fi off for about 20 seconds, then turn it back on and watch the notices?
+
+  Milestone: M1
+
+- **T12** `chore` **Check deck buttons, tonearm drag and GPU**
+
+  (was V7) Check the GPU load. One at-rest reading of about 27% CPU could not be repeated in a 40-second soak or 15 other launches. On 2026-12-08 with a real pointer on the signed build, the start/stop button started and stopped the deck, and dragging the tonearm in the top view moved it with the pointer and sought on drop.
+
+  Done when: the GPU load has been checked at rest and while playing and the result is written down.
+
+  Question: A clean GPU reading needs the window in front and the Mac otherwise idle. On 2026-12-12 you were using Chrome, so the deck was covered and drew nothing. At rest with the app in front, GPU was 2.3% system-wide. Will you leave the app in front and the Mac idle for two minutes so I can measure, or measure it yourself?
+
+  Milestone: M1
 
 - **T13** `chore` **Check media keys, frame rate and access**
 
@@ -65,13 +85,9 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 
   Done when: each of these has been run and seen to work, or has a new item for what failed.
 
-  Question: Do the camera glide, the following camera and the record change feel right in motion?
+  Question: Each check needs your hands: the media keys on the keyboard, VoiceOver, and dragging with a real pointer. Will you run them?
 
-  Answer: "i like the current - dont change" (Amit, 2026-12-12).
-
----
-
-## Needs input
+  Milestone: M1
 
 ---
 
