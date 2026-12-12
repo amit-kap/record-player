@@ -357,6 +357,13 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
 
     /// Library covers come as `musicKit:` URLs, which `URLSession` loads like web ones (checked in M1).
     private nonisolated static func image(of artwork: MusicKit.Artwork, pixels: Int) async -> CGImage? {
+        #if DEBUG
+        // `--cover-delay <ms>` stands in for a slow connection: every cover fetch waits this long first.
+        if let flag = CommandLine.arguments.firstIndex(of: "--cover-delay"), CommandLine.arguments.count > flag + 1,
+           let ms = Int(CommandLine.arguments[flag + 1]) {
+            try? await Task.sleep(for: .milliseconds(ms))
+        }
+        #endif
         guard let url = artwork.url(width: pixels, height: pixels),
               let (data, _) = try? await URLSession.shared.data(from: url),
               let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }

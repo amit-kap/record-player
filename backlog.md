@@ -25,12 +25,6 @@
 ### M1 v1
 Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntable, and play it by dragging the tonearm or pressing buttons.
 
-- **T3** `ux` **Speed up first cover fetch**
-
-  (was P3) The first cover of a newly picked record is fetched over the network and may take longer than the 1-second limit (criterion 21) on a slow connection.
-
-  Done when: the first cover of a newly picked record shows within 1 second on a slow connection.
-
 - **T5** `feat` **Add lighting presets for Look & Feel**
 
   (was L1) Lighting presets are Look & Feel step 2.

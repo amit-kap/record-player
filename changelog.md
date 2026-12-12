@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T3** `ux` Speed up first cover fetch: the label shows the cover already held from the search row at once (0.03 s with every fetch delayed 1.5 s), then fades to 512 px and 2048 px.
 - **T4** `ux` Merge sign-in and subscription steps: onboarding is two steps, allow access then an Apple Music account with a subscription.
 - **T17** dropped: Amit deleted it on 2026-12-12; the build is public at record-player.amitkap.com instead of sent to one friend.
 - **T16** `chore` Check M7 record change and states: Amit checked criteria 12 and 17; M7 passes (2026-12-12).

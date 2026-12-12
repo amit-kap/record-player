@@ -551,3 +551,22 @@ struct StreamStallTests {
         #expect(!r13)
     }
 }
+
+
+@Suite("CoverStaging")
+struct CoverStagingTests {
+    @Test func fetchesPreviewThenSharp() {
+        #expect(CoverStaging.stages(sharp: 2048, known: 0) == [512, 2048])
+    }
+
+    @Test func skipsSizesAlreadyHeld() {
+        #expect(CoverStaging.stages(sharp: 2048, known: 120) == [512, 2048])
+        #expect(CoverStaging.stages(sharp: 2048, known: 512) == [2048])
+        #expect(CoverStaging.stages(sharp: 2048, known: 2048).isEmpty)
+    }
+
+    @Test func smallTargetIsOneStep() {
+        #expect(CoverStaging.stages(sharp: 300, known: 0) == [300])
+        #expect(CoverStaging.stages(sharp: 0, known: 0).isEmpty)
+    }
+}

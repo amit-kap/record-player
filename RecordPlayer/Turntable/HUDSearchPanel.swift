@@ -1,4 +1,5 @@
 import SwiftUI
+import TurntableCore
 
 /// The Browse screen, the panel's first: a search field and Recents, the albums recently played on Apple Music.
 /// Typing turns the list into Apple Music catalog results. Picking an album fetches its tracks, then hands it to
@@ -119,6 +120,11 @@ struct HUDSearchPanel: View {
         }
         loadingID = choice.id
         pickProblem = nil
+        // The label's cover starts loading now, while the album's details are fetched, so it is ready when the
+        // record lands on the platter.
+        if let artwork = choice.artwork {
+            Task.detached(priority: .userInitiated) { _ = await artwork.image(pixels: CoverStaging.previewPixels) }
+        }
         do {
             let record = try await source.record(for: choice)
             loadingID = nil

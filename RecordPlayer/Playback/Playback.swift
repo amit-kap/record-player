@@ -36,6 +36,11 @@ final class CoverPeek: @unchecked Sendable {
         lock.withLock { images[id]?.image }
     }
 
+    /// The held cover with its side in pixels.
+    func entry(id: String) -> (pixels: Int, image: CGImage)? {
+        lock.withLock { images[id] }
+    }
+
     fileprivate func keep(_ image: CGImage, id: String, pixels: Int) {
         lock.withLock {
             if (images[id]?.pixels ?? 0) < pixels { images[id] = (pixels, image) }

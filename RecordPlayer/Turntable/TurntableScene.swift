@@ -1,5 +1,6 @@
 import AppKit
 import ImageIO
+import os
 import RealityKit
 import TurntableCore
 
@@ -530,29 +531,70 @@ final class TurntableScene {
         return entry.texture
     }
 
-    /// Builds the label texture for a cover and keeps it, or joins the build already running for it.
+    /// Builds the label texture for a cover and keeps it, or joins the build already running for it. The first
+    /// texture comes from the quickest picture there is: the one already loaded for the search row or the player
+    /// (no network), else a small fetch (`CoverStaging.previewPixels`). The sharp one is fetched after and swapped
+    /// in smoothly, so a slow connection never holds the label back.
     private func loadLabel(_ artwork: Artwork) -> Task<TextureResource, Never> {
         if let running = labelLoads[artwork.id] { return running }
         let task = Task {
+            let started = ContinuousClock.now
+            let held = CoverPeek.shared.entry(id: artwork.id)
             var texture = placeholderLabel
-            if let image = await Self.labelImage(for: artwork, pixels: Self.labelPixels),
-               let built = try? await TextureResource(image: image, options: Self.labelTextureOptions) {
+            var source = "none"
+            var builtPixels = 0
+            if let held, let built = await labelTexture(from: held.image, size: min(held.pixels, Self.previewSize)) {
                 texture = built
+                source = "held"
+                builtPixels = held.pixels
+            } else if let first = CoverStaging.stages(sharp: Self.labelPixels, known: 0).first,
+                      let image = await artwork.image(pixels: first),
+                      let built = await labelTexture(from: image, size: first) {
+                texture = built
+                source = "network"
+                builtPixels = first
             }
+            Self.log.notice("label cover \(artwork.id, privacy: .public): \(source, privacy: .public) \(builtPixels) px ready after \(ContinuousClock.now - started, privacy: .public)")
             labelLoads[artwork.id] = nil
             labelTextures.removeAll { $0.id == artwork.id }
             labelTextures.append((artwork.id, texture))
             if labelTextures.count > Self.labelCacheSize { labelTextures.removeFirst() }
+            if texture !== placeholderLabel { upgradeLabel(artwork, from: builtPixels, started: started) }
             return texture
         }
         labelLoads[artwork.id] = task
         return task
     }
 
-    /// Decodes and crops the cover away from the main actor.
-    private nonisolated static func labelImage(for artwork: Artwork, pixels: Int) async -> CGImage? {
-        guard let cover = await artwork.image(pixels: pixels) else { return nil }
-        return TurntableTextures.coverLabel(cover, size: pixels)
+    private static let log = Logger(subsystem: "com.amitka.recordplayer", category: "cover")
+    /// The size of a label built from a cover that was already held.
+    private static let previewSize = 1024
+
+    /// Fetches the sharper covers after the first label is up, each swapped in with a short crossfade.
+    private func upgradeLabel(_ artwork: Artwork, from known: Int, started: ContinuousClock.Instant) {
+        let stages = CoverStaging.stages(sharp: Self.labelPixels, known: known)
+        guard !stages.isEmpty else { return }
+        Task {
+            for size in stages {
+                guard let image = await artwork.image(pixels: size),
+                      let sharp = await labelTexture(from: image, size: size),
+                      let index = labelTextures.firstIndex(where: { $0.id == artwork.id }) else { return }
+                labelTextures[index].texture = sharp
+                Self.log.notice("label cover \(artwork.id, privacy: .public): \(size) px after \(ContinuousClock.now - started, privacy: .public)")
+                if labelFade != nil, incomingArtworkID == artwork.id {
+                    incomingLabel.show(sharp)
+                    incomingTexture = sharp
+                } else if labelFade == nil, shownArtworkID == artwork.id {
+                    fadeLabel(to: sharp, id: artwork.id)
+                }
+            }
+        }
+    }
+
+    /// A label texture from a cover; the cropping runs away from the main actor.
+    private func labelTexture(from cover: CGImage, size: Int) async -> TextureResource? {
+        let image = await Task.detached { TurntableTextures.coverLabel(cover, size: size) }.value
+        return try? await TextureResource(image: image, options: Self.labelTextureOptions)
     }
 
     /// Shows a label at once, dropping any fade in progress.
