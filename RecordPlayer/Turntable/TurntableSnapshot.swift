@@ -197,6 +197,18 @@ enum TurntableSnapshot {
             model.endDrag()
         }
         await run(3, "dropped at 0.5")
+        // A drop 2 mm past a gap settles into it (T29).
+        if model.layout.trackCount > 1, model.beginDrag(
+            at: model.geometry.pivot + model.geometry.armDirection(swing: scene.currentSwing) * 0.2,
+            currentSwing: scene.currentSwing
+        ) {
+            let band = model.geometry.leadInRadius - model.geometry.leadOutRadius
+            let swing = model.geometry.swing(forProgress: model.layout.trackStarts[1] + 0.002 / band)
+            model.drag(to: model.geometry.pivot + model.geometry.armDirection(swing: swing) * 0.2)
+            model.endDrag()
+            await run(2, "dropped 2 mm past the second track's gap")
+            check(playback.trackIndex == 1 && playback.time < 2.5, "a drop near a gap plays that track from its start")
+        }
         if model.beginDrag(at: model.geometry.pivot + model.geometry.armDirection(swing: scene.currentSwing) * 0.2, currentSwing: scene.currentSwing) {
             let swing = model.geometry.swing(forProgress: 0.9985)
             model.drag(to: model.geometry.pivot + model.geometry.armDirection(swing: swing) * 0.2)

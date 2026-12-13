@@ -156,6 +156,16 @@ struct PlatterTests {
 struct RecordLayoutTests {
     let layout = RecordLayout(durations: [60, 120, 60])
 
+    @Test func snapsToTheNearestStart() {
+        // Starts at 0, 0.25 and 0.75.
+        #expect(layout.nearestStart(toProgress: 0.27, within: 0.03) == 0.25)
+        #expect(layout.nearestStart(toProgress: 0.23, within: 0.03) == 0.25)
+        #expect(layout.nearestStart(toProgress: 0.02, within: 0.03) == 0)
+        #expect(layout.nearestStart(toProgress: 0.5, within: 0.03) == nil)
+        #expect(layout.nearestStart(toProgress: 0.29, within: 0.03) == nil)
+        #expect(RecordLayout(durations: []).nearestStart(toProgress: 0.1, within: 0.5) == nil)
+    }
+
     @Test func trackStartsAreCumulativeFractions() {
         #expect(layout.trackCount == 3)
         #expect(layout.totalDuration == 240)

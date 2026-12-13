@@ -65,7 +65,7 @@ What v1 ships with on purpose. A limit with a fix in mind also has a parked item
 4. **Search:** typing a query returns catalog albums and playlists within 2 seconds on a normal connection.
 5. **Load:** picking a record puts it on the platter with its artwork on the label.
 6. **Tonearm play:** dropping the tonearm on the record starts playback; lifting it off stops playback. A drop on the bare rim outside the first groove slides into the first groove and plays (added 2026-12-13).
-7. **Tonearm seek:** dropping the tonearm on track band N starts track N.
+7. **Tonearm seek:** dropping the tonearm on track band N starts track N. A drop within 3 mm of a gap settles into it and plays that track from its start (added 2026-12-13).
 8. **Progress:** the tonearm position matches the elapsed share of the record to within one track band.
 9. **Buttons and keys:** prev, play/pause and next work from the buttons, the keyboard and the media keys. The deck follows the media keys and Control Center, and the Music app never answers them while a record is on the platter. Pausing lifts the needle and sends the arm home; playing again swings it back to where it stopped (Amit, 2026-12-13).
 10. **Track info:** title, album, artist and elapsed time update within 1 second of a track change.

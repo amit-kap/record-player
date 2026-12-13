@@ -7,12 +7,6 @@
 ### M1 v1
 Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntable, and play it by dragging the tonearm or pressing buttons.
 
-- **T29** `feat` **Snap the tonearm to tracks**
-
-  The tonearm drag works (Amit, 2026-12-13). He'd like a dropped needle to snap to the nearest track start.
-
-  Done when: a needle dropped near a track's gap lands at that track's start, and Amit likes the feel.
-
 - **T27** `ux` **Edit the camera views**
 
   Amit is still adjusting the camera views (top, side, tonearm close-up) with the adjust panel's sliders and Save. The close-up's CPU cost (T18) waits for the final views (Amit, 2026-12-13).

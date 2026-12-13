@@ -70,6 +70,9 @@ final class TurntableModel {
     /// Where play/pause stopped the record, with the arm sent home: the next play starts there again.
     private var resumeAt: RecordLayout.Position?
 
+    /// A dropped needle this close to a track's start, along the record, lands on that start (T29).
+    static let snapMillimetres: Float = 3
+
     /// Previous restarts the track when it is further in than this, in seconds.
     private let restartThreshold: Double = 3
 
@@ -145,7 +148,12 @@ final class TurntableModel {
     func endDrag() {
         guard isDragging else { return }
         isDragging = false
-        if record != nil, let landing = geometry.landingSwing(dropAt: targetSwing) {
+        if record != nil, var landing = geometry.landingSwing(dropAt: targetSwing) {
+            // Within a few millimetres of a gap the needle settles into it, so the track plays from its start.
+            let tolerance = Self.snapMillimetres / 1000 / (geometry.leadInRadius - geometry.leadOutRadius)
+            if let start = layout.nearestStart(toProgress: geometry.progress(swing: landing), within: tolerance) {
+                landing = geometry.swing(forProgress: start)
+            }
             targetSwing = landing
             lowerNeedle()
         } else {

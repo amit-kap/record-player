@@ -54,6 +54,15 @@ public struct RecordLayout: Sendable, Equatable {
         return startTimes[t] + clampedTime
     }
 
+    /// The start of the track nearest `progress`, when one lies within `tolerance` of it (both 0...1). For a dropped
+    /// needle to settle in the gap before a track, as a cueing hand does.
+    public func nearestStart(toProgress progress: Float, within tolerance: Float) -> Float? {
+        guard !progress.isNaN else { return nil }
+        let nearest = trackStarts.min { abs($0 - progress) < abs($1 - progress) }
+        guard let nearest, abs(nearest - progress) <= tolerance else { return nil }
+        return nearest
+    }
+
     /// 0...1. Returns 0 when totalDuration is 0.
     public func progress(track: Int, time: Double) -> Float {
         let total = totalDuration
