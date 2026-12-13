@@ -63,16 +63,6 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 
   Milestone: M1
 
-- **T21** `chore` **Release from GitHub Actions**
-
-  Build, sign, notarize and publish on a tag push, like Monocle. It is kept local for now (2026-12-07): CI would need an App Store Connect key with the Admin role, since the Developer ID key is cloud-held (decision 46). It is worth it once releases are frequent or ship from another Mac.
-
-  Done when: a tag push builds, signs, notarizes and publishes the DMG.
-
-  Question: This needs an App Store Connect API key with the Admin role, stored as GitHub secrets. Will you create the key, or keep releases local for v1?
-
-  Milestone: M1
-
 - **T22** `feat` **Add crash and error reporting**
 
   For the friends' build. Amit said "later" on 2026-12-01 (proposed: Sentry free plan; needs his account and DSN).
@@ -96,6 +86,14 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 ---
 
 ## Parked
+
+- **T21** `chore` **Release from GitHub Actions**
+
+  Build, sign, notarize and publish on a tag push, like Monocle. It is kept local for now (2026-12-07): CI would need an App Store Connect key with the Admin role, since the Developer ID key is cloud-held (decision 46). It is worth it once releases are frequent or ship from another Mac.
+
+  Done when: a tag push builds, signs, notarizes and publishes the DMG.
+
+  Parked by Amit on 2026-12-13: releases stay local for v1 (`scripts/release.sh`).
 
 - **T18** `ux` **Check close-up view CPU cost**
 
