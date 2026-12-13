@@ -4,6 +4,12 @@
 
 ## Open items
 
+- **T39** `ux` **Make the deck's printed text readable**
+
+  Check every printed text on the deck reads right and is real lettering (Amit, 2026-12-13).
+
+  Done when: START, STOP, QUARTZ, REVERSE, ±8, ±16 and ±24% are real, legible text in every theme, seen from the top.
+
 ---
 
 ## Needs input
