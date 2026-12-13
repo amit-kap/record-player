@@ -7,6 +7,18 @@
 ### M1 v1
 Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntable, and play it by dragging the tonearm or pressing buttons.
 
+- **T28** `bug` **Fix media keys and play/pause**
+
+  Amit tried the media keys on 2026-12-13: "very buggy". Next worked, previous didn't, and sometimes the Music app reacted instead. The keys reach MusicKit's own player service, never the app, so the music changed behind the deck. Amit also wants a stop from the space bar to send the arm home rather than leave it on the record.
+
+  Done when: the media keys play, pause, skip and go back with the deck following, the Music app never reacts, and play/pause sends the arm home and plays again from the same place.
+
+- **T29** `feat` **Snap the tonearm to tracks**
+
+  The tonearm drag works (Amit, 2026-12-13). He'd like a dropped needle to snap to the nearest track start.
+
+  Done when: a needle dropped near a track's gap lands at that track's start, and Amit likes the feel.
+
 - **T27** `ux` **Edit the camera views**
 
   Amit is still adjusting the camera views (top, side, tonearm close-up) with the adjust panel's sliders and Save. The close-up's CPU cost (T18) waits for the final views (Amit, 2026-12-13).
@@ -16,16 +28,6 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 ---
 
 ## Needs input
-
-- **T13** `chore` **Check media keys, frame rate and access**
-
-  (was V8) Amit likes the camera glide, the following camera and the record change as they are (2026-12-12: "i like the current - dont change"). Left: the media keys; the tonearm drag in the tonearm view and between the panels; 60 fps with the blur on, during a label swap and during a record change; VoiceOver and Reduce Motion; and the lighting in the running app (60 fps with five shadowed lamps, the tonearm blur, the creeping dots).
-
-  Done when: each of these has been run and seen to work, or has a new item for what failed.
-
-  Question: Each check needs your hands: the media keys, VoiceOver, and dragging with a real pointer. Will you run them?
-
-  Milestone: M1
 
 - **T12** `chore` **Check deck buttons, tonearm drag and GPU**
 
@@ -60,6 +62,14 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 ---
 
 ## Parked
+
+- **T30** `chore` **Check controls with VoiceOver**
+
+  Split from T13: VoiceOver reads out each control.
+
+  Done when: with VoiceOver on, every control is read out and works.
+
+  Parked by Amit on 2026-12-13: "VoiceOver - park this for now".
 
 - **T23** `feat` **Add a control to switch decks**
 
