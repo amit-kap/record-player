@@ -70,6 +70,14 @@ final class AppleMusicConnection {
            let forced = State(rawValue: CommandLine.arguments[flag + 1]) {
             state = forced
             isForced = true
+            // `--connect-after <seconds>` then turns it to connected, to record the push without the system prompt.
+            if let after = CommandLine.arguments.firstIndex(of: "--connect-after"), CommandLine.arguments.count > after + 1,
+               let seconds = Double(CommandLine.arguments[after + 1]) {
+                Task { @MainActor [weak self] in
+                    try? await Task.sleep(for: .seconds(seconds))
+                    self?.state = .connected
+                }
+            }
             return
         }
         #endif

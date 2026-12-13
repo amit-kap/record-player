@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T9** `chore` Try onboarding push animation: Amit saw the push; the cover lagged and did not fade with the panel, now it moves and fades as one piece (60 fps frames, 2026-12-13).
 - **T10** `chore` Check theme fade with Reduce Motion: with Reduce Motion on, Midnight to Arctic White crossfaded in place over about 0.6 s with nothing moving (2026-12-12).
 - **T5** `feat` Add lighting presets for Look & Feel: Studio, Evening, Daylight and Spotlight, a choice apart from the theme (⌥⌘1–⌥⌘4), faded like the theme.
 - **T6** `feat` Add Arctic White and Walnut themes: both are in the Look & Feel panel and the View menu (⌘3, ⌘4) and refinish the plinth.

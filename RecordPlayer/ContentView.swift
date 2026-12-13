@@ -229,9 +229,11 @@ struct ContentView: View {
                     model: turntable, source: Launch.setup.source, searchRequest: searchRequest,
                     choose: load, hide: togglePlayback
                 )
+                    .pushesWhole()
                     .transition(panelPush)
             } else if let connection = Launch.setup.connection {
                 ConnectionPanel(connection: connection, hide: togglePlayback)
+                    .pushesWhole()
                     .transition(panelPush)
             }
         }
@@ -485,4 +487,13 @@ private enum Launch {
         let appleMusic = AppleMusicPlayback()
         return (TurntableModel(playback: appleMusic), appleMusic, appleMusic, AppleMusicConnection())
     }()
+}
+
+private extension View {
+    /// A panel that moves and fades as one piece in the push: its layout is settled as a group, so the cover can't
+    /// arrive ahead of the text, and the fade applies to the flattened panel, so the cover can't show at full
+    /// strength while the rest is still faint.
+    func pushesWhole() -> some View {
+        geometryGroup().compositingGroup()
+    }
 }

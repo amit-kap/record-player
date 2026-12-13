@@ -29,16 +29,6 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 
 ## Needs input
 
-- **T9** `chore` **Try onboarding push animation**
-
-  (was V4) Try the onboarding push animation after the last step ticks.
-
-  Done when: the push animation has been run and seen after the last step ticks.
-
-  Question: The push needs a fresh connect, and only you can approve the macOS access dialog. Will you open a fresh debug build (`scripts/run.sh`, which asks for access again), press Allow access, and watch the controls push in?
-
-  Milestone: M1
-
 - **T11** `chore` **Check network notices on real stall**
 
   (was V6) Check the network notices on a real stall mid-song (how MusicKit reports it), with the cable pulled or Wi-Fi turned off live, and the motion between notices.
