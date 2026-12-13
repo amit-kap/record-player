@@ -29,16 +29,6 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 
 ## Needs input
 
-- **T11** `chore` **Check network notices on real stall**
-
-  (was V6) Check the network notices on a real stall mid-song (how MusicKit reports it), with the cable pulled or Wi-Fi turned off live, and the motion between notices.
-
-  Done when: a real stall mid-song has been run and the notices and their motion have been seen.
-
-  Question: A real stall needs Wi-Fi off mid-song, which also cuts this agent's session. Will you play a song, turn Wi-Fi off for about 20 seconds, then turn it back on and watch the notices?
-
-  Milestone: M1
-
 - **T12** `chore` **Check deck buttons, tonearm drag and GPU**
 
   (was V7) Check the GPU load. One at-rest reading of about 27% CPU could not be repeated in a 40-second soak or 15 other launches. On 2026-12-08 with a real pointer on the signed build, the start/stop button started and stopped the deck, and dragging the tonearm in the top view moved it with the pointer and sought on drop.
@@ -62,6 +52,14 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 ---
 
 ## Parked
+
+- **T11** `chore` **Check network notices on real stall**
+
+  (was V6) Check the network notices on a real stall mid-song (how MusicKit reports it), with the cable pulled or Wi-Fi turned off live, and the motion between notices.
+
+  Done when: a real stall mid-song has been run and the notices and their motion have been seen.
+
+  Parked by Amit on 2026-12-13: he is on a hotspot for now.
 
 - **T8** `chore` **Check search speed and failure messages**
 
