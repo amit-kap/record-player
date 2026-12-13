@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T2** `bug` Fix playback over iPhone hotspot: accepted by Amit as a known limit for v1; the app keeps its notice that songs may pause or skip there.
 - **T24** `chore` Trim the mirrored copy: the reflection leaves out the 18 parts that sit on the plinth; snapshots of all three views look the same.
 - **T19** `bug` Check tonearm drop near record edge: a drop on the 4 mm rim outside the lead-in sent the arm home; it now lands in the lead-in and plays.
 - **T9** `chore` Try onboarding push animation: Amit saw the push; the cover lagged and did not fade with the panel, now it moves and fades as one piece (60 fps frames, 2026-12-13).

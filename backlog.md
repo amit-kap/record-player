@@ -77,16 +77,6 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 
   Milestone: M1
 
-- **T2** `bug` **Fix playback over iPhone hotspot**
-
-  (was P1) Playback pauses and skips over an iPhone hotspot: macOS reports it as "expensive, constrained" and Apple's player service picks the `pach` stream that fails to decode (decisions 53 and 54). It is an edge case, tested last (Amit); making the Music app play is the last resort.
-
-  Done when: an album plays through on an iPhone hotspot with no pause or skip.
-
-  Question: The cause is Apple's: on a hotspot macOS reports the network as constrained, and MusicKit picks a stream it can't decode, with no setting to choose another (decision 53). The only fix is playing through the Music app instead, a large change. Should I build that, or accept hotspot playback as a known limit for v1?
-
-  Milestone: M1
-
 - **T21** `chore` **Release from GitHub Actions**
 
   Build, sign, notarize and publish on a tag push, like Monocle. It is kept local for now (2026-12-07): CI would need an App Store Connect key with the Admin role, since the Developer ID key is cloud-held (decision 46). It is worth it once releases are frequent or ship from another Mac.
