@@ -10,6 +10,12 @@
 
 ## Open items
 
+- **T43** `chore` **Release 1.1 to the website**
+
+  Bump the version to 1.1 for T37 to T41, which landed after 1.0, and release it to the website (Amit, 2026-12-13).
+
+  Done when: the app says 1.1, a notarized 1.1 is in /Applications, the GitHub release v1.1 carries its DMG so the site's download buttons fetch it, and the site's text names version 1.1.
+
 ---
 
 ## Needs input
