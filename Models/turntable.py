@@ -300,9 +300,18 @@ def empty(name, at, parent=None):
     return obj
 
 
+LABEL_FONT = "/System/Library/Fonts/Supplemental/Arial Bold.ttf"  # bold, so 3 mm print holds up; has ±
+_label_font = None
+
+
 def label(text, at, size, parent=None, z=0.0, mat="ink", yaw=0.0):
     """Printed lettering: flat text lying on a surface, readable from the front of the deck."""
+    global _label_font
+    if _label_font is None and os.path.exists(LABEL_FONT):
+        _label_font = bpy.data.fonts.load(LABEL_FONT)
     curve = bpy.data.curves.new("Text", "FONT")
+    if _label_font is not None:
+        curve.font = _label_font
     curve.body = text
     curve.size = size
     curve.align_x = "CENTER"
@@ -398,8 +407,8 @@ def build_controls():
     cylinder("StartPad", "rubber", at, 0.0158, 0.0, 0.0052, start, bevel=0.0014, vertices=128)
     # A raised rim around a flat face for the finger.
     cylinder("StartFace", "rubber", at, 0.0126, 0.0052, 0.00535, start, bevel=0.0001, vertices=128)
-    label("START", at + Vector((0, 0.0022, 0)), 0.0028, start, z=0.00537)
-    label("STOP", at + Vector((0, -0.0022, 0)), 0.0028, start, z=0.00537)
+    label("START", at + Vector((0, 0.0024, 0)), 0.0030, start, z=0.00537)
+    label("STOP", at + Vector((0, -0.0024, 0)), 0.0030, start, z=0.00537)
     box("StartRule", "ink", at, (0.0080, 0.00025), 0.00535, 0.00543, start)
 
     tower = table(-0.2035, 0.105)
@@ -453,7 +462,7 @@ def build_controls():
     edge, step = px - 0.0115 - 0.0014, 0.00506
     for i in range(21):
         length = 0.0068 if i % 2 == 0 else 0.0040
-        box("PitchTick", "ink", table(edge - length / 2, mid + (i - 10) * step), (length, 0.0003), 0.0, 0.00006)
+        box("PitchTick", "ink", table(edge - length / 2, mid + (i - 10) * step), (length, 0.00045), 0.0, 0.00006)
     for sign, tz in (("-", mid - 10 * step), ("+", mid + 10 * step)):
         at = table(edge - 0.0068 - 0.0021, tz)
         cylinder("PitchSign", "ink", at, 0.0019, 0.0, 0.00006, vertices=32)
@@ -477,30 +486,30 @@ def build_controls():
 
     # A thin printed line from the centre light to the round button beside the scale.
     quartz = table(0.1536, 0.1260)
-    box("QuartzLine", "ink", table((led_x - 0.0024 + 0.1536) / 2, mid), (led_x - 0.0024 - 0.1536, 0.00025), 0.0, 0.00006)
-    box("QuartzLine", "ink", table(0.1536, (mid + 0.1165) / 2), (0.00025, 0.1165 - mid), 0.0, 0.00006)
+    box("QuartzLine", "ink", table((led_x - 0.0024 + 0.1536) / 2, mid), (led_x - 0.0024 - 0.1536, 0.0004), 0.0, 0.00006)
+    box("QuartzLine", "ink", table(0.1536, (mid + 0.1165) / 2), (0.0004, 0.1165 - mid), 0.0, 0.00006)
     cylinder("QuartzSeat", "well", quartz, 0.0086, 0.0, 0.0004, vertices=64)
     cylinder("QuartzRing", "black_metal", quartz, 0.0080, 0.0004, 0.0016, bevel=0.0004, vertices=64)
     cylinder("QuartzButton", "button", quartz, 0.0062, 0.0, 0.0028, bevel=0.0008, vertices=64)
-    label("QUARTZ", table(0.1536, 0.1372), 0.0020)
+    label("QUARTZ", table(0.1536, 0.1398), 0.0028)
 
     reverse = table(px, 0.0015)
     cylinder("ReverseSeat", "well", reverse, 0.0086, 0.0, 0.0004, vertices=64)
     cylinder("ReverseRing", "black_metal", reverse, 0.0080, 0.0004, 0.0016, bevel=0.0004, vertices=64)
     cylinder("ReverseButton", "light_cap", reverse, 0.0062, 0.0, 0.0028, bevel=0.0008, vertices=64)
-    label("REVERSE", table(px, 0.0128), 0.0020)
+    label("REVERSE", table(px, 0.0124), 0.0028)
 
     rounded_ring("RangeFrame", "black_metal", table(0.1886, 0.160), (0.0500, 0.0118), (0.0476, 0.0094), 0.0, 0.0012, 0.0012, 0.0006, bevel=0.0002)
     box("RangeWell", "well", table(0.1886, 0.160), (0.0476, 0.0094), 0.0, 0.0003)
     for bx, text in ((0.1768, "±8"), (0.2004, "±16")):
         at = table(bx, 0.160)
         box("RangeButton", "button", at, (0.0228, 0.0084), 0.0003, 0.0030, bevel=0.0007)
-        label(text, at + Vector((-0.0038, 0, 0)), 0.0026, z=0.0030)
+        label(text, at + Vector((-0.0036, 0, 0)), 0.0030, z=0.0030, mat="well")  # dark print on the light keys
         box("RangeLed", "led", at + Vector((0.0070, 0, 0)), (0.0034, 0.0009), 0.0030, 0.0032)
-    label("±24%", table(0.1886, 0.1508), 0.0020)
+    label("±24%", table(0.1886, 0.1508), 0.0026)
     for side in (-1, 1):
-        box("RangeBracket", "ink", table(0.1886 + side * 0.0120, 0.1508), (0.0130, 0.00025), 0.0, 0.00006)
-        box("RangeBracket", "ink", table(0.1886 + side * 0.0185, 0.1518), (0.00025, 0.0022), 0.0, 0.00006)
+        box("RangeBracket", "ink", table(0.1886 + side * 0.0120, 0.1508), (0.0130, 0.0004), 0.0, 0.00006)
+        box("RangeBracket", "ink", table(0.1886 + side * 0.0185, 0.1518), (0.0004, 0.0022), 0.0, 0.00006)
 
     # Dust-cover hinge sockets at the back.
     for hx in (-0.150, 0.092):

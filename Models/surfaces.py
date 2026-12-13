@@ -102,7 +102,7 @@ def lacquer():
         ys = np.mod(np.round(cy + radius * np.sin(angles)).astype(int), n)
         fade = np.sin(np.linspace(0, np.pi, len(angles)))
         np.maximum.at(swirl, (ys, xs), rng.uniform(0.3, 1) * fade)
-    rough += 1.4 * swirl
+    rough += 0.8 * swirl
     write_png("lacquer-roughness", roughness_map(rough))
 
 
