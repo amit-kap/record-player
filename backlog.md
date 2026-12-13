@@ -4,6 +4,12 @@
 
 ## Open items
 
+- **T41** `ux` **Lighting cards as designed, solid side panels**
+
+  The lighting cards should look as in the Duet design, Studio is the default choice, and both side panels are 90% opaque and scroll when they do not fit (Amit, 2026-12-13).
+
+  Done when: the four lighting cards are drawn like the Duet ones, Studio is chosen on a fresh start, both panels are 90% opaque, and every card or row can be reached at the smallest window.
+
 ---
 
 ## Needs input
