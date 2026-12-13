@@ -7,6 +7,12 @@
 ### M1 v1
 Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntable, and play it by dragging the tonearm or pressing buttons.
 
+- **T34** `ux` **Build the panel issue designs**
+
+  Build the side-panel designs from Duet ("Music panel" page, frames 2.1–4.6 and 5.7, 2026-12-13): every issue is a column of icon, title and a short fix line with its action as a link inside it; the panel speaks only of music. Album problems drop the list and show the album's cover as the icon. An empty player shows a slashed record, "No record on the platter" and "Pick an album". Version A, the vinyl, is the generic album cover.
+
+  Done when: each of those states shows in the app as drawn in Duet, and the links do what they say.
+
 - **T27** `ux` **Edit the camera views**
 
   Amit is still adjusting the camera views (top, side, tonearm close-up) with the adjust panel's sliders and Save. The close-up's CPU cost (T18) waits for the final views (Amit, 2026-12-13).
