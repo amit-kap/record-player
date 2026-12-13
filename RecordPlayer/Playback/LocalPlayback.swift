@@ -19,6 +19,8 @@ final class LocalPlayback: NSObject, RecordPlayback {
     var onPlaybackFailed: ((RecordSourceProblem) -> Void)?
     /// Local files never stall.
     var onStallChanged: ((Bool) -> Void)?
+    /// Never called: local files play in the app, where the media keys reach `MediaKeys`.
+    var onRemoteChange: ((Bool) -> Void)?
     /// Local files sound at once.
     var isStarting: Bool { false }
 

@@ -118,6 +118,9 @@ protocol RecordPlayback: AnyObject {
     var onPlaybackFailed: ((RecordSourceProblem) -> Void)? { get set }
     /// Called when the sound stops while the deck keeps going (a stream waiting for data), and when it resumes.
     var onStallChanged: ((Bool) -> Void)? { get set }
+    /// Called when the sound was started (true) or paused (false) from outside the app: the media keys or Control
+    /// Center, which reach Apple Music's player service directly.
+    var onRemoteChange: ((Bool) -> Void)? { get set }
 
     /// Gets `track` ready to sound at `time` without playing it, then calls `ready` once: true when `play` can start
     /// it at once, false when it was refused (and `onPlaybackFailed` says why). A later `prepare`, `play`, `pause` or

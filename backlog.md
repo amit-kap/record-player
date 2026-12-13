@@ -7,12 +7,6 @@
 ### M1 v1
 Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntable, and play it by dragging the tonearm or pressing buttons.
 
-- **T28** `bug` **Fix media keys and play/pause**
-
-  Amit tried the media keys on 2026-12-13: "very buggy". Next worked, previous didn't, and sometimes the Music app reacted instead. The keys reach MusicKit's own player service, never the app, so the music changed behind the deck. Amit also wants a stop from the space bar to send the arm home rather than leave it on the record.
-
-  Done when: the media keys play, pause, skip and go back with the deck following, the Music app never reacts, and play/pause sends the arm home and plays again from the same place.
-
 - **T29** `feat` **Snap the tonearm to tracks**
 
   The tonearm drag works (Amit, 2026-12-13). He'd like a dropped needle to snap to the nearest track start.

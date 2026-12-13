@@ -67,6 +67,9 @@ final class TurntableModel {
     /// A start is waiting for its sound, and the needle is held up.
     var isCueing: Bool { cueing != nil }
 
+    /// Where play/pause stopped the record, with the arm sent home: the next play starts there again.
+    private var resumeAt: RecordLayout.Position?
+
     /// Previous restarts the track when it is further in than this, in seconds.
     private let restartThreshold: Double = 3
 
@@ -81,6 +84,7 @@ final class TurntableModel {
         playback?.onRecordEnded = { [weak self] in self?.recordEnded() }
         playback?.onPlaybackFailed = { [weak self] problem in self?.playbackFailed(problem) }
         playback?.onStallChanged = { [weak self] stalled in self?.setStalled(stalled) }
+        playback?.onRemoteChange = { [weak self] play in self?.remote(play: play) }
         setStalled(false)
     }
 
@@ -88,6 +92,10 @@ final class TurntableModel {
     var wantsSpin: Bool {
         (isNeedleDown && isMotorOn) || (isDragging && geometry.landingSwing(dropAt: targetSwing) != nil)
     }
+
+    /// Changes when the media keys' Now Playing entry should: a new record or track, or the sound starting or
+    /// stopping.
+    var mediaKeysKey: String { "\(record?.id ?? "")#\(currentTrack)#\(nowPlaying?.title ?? "")#\(isMotorOn)" }
 
     /// The needle is down and the platter turns.
     var isPlaying: Bool { isNeedleDown && isMotorOn }
@@ -119,6 +127,7 @@ final class TurntableModel {
         else { return false }
         dragOffset = currentSwing - geometry.swing(toward: point)
         isDragging = true
+        resumeAt = nil
         isNeedleDown = false
         pendingStart = nil
         cancelCue()
@@ -177,6 +186,7 @@ final class TurntableModel {
     /// down it lifts the needle and sends the arm home.
     func startStop() {
         guard !isDragging, isReady else { return }
+        resumeAt = nil
         if cueing != nil {
             playback?.pause()
             returnArm()
@@ -187,8 +197,9 @@ final class TurntableModel {
         }
     }
 
-    /// Play/pause, for the keyboard and the media keys. With the needle down it stops and starts the platter and
-    /// keeps the place; with the arm at rest it plays from the first groove.
+    /// Play/pause, for the keyboard, the panel and the media keys. Pausing lifts the needle and sends the arm home
+    /// (Amit, 2026-12-13); playing again swings it back to where it stopped. With nothing to resume it plays from
+    /// the first groove.
     func togglePlay() {
         guard !isDragging, isReady else { return }
         if cueing != nil {
@@ -196,34 +207,55 @@ final class TurntableModel {
             playback?.pause()
             returnArm()
         } else if isNeedleDown {
-            isMotorOn.toggle()
-            if isMotorOn { problem = nil } else { setStalled(false) }
+            let here = playback.map { RecordLayout.Position(track: $0.trackIndex, time: $0.time) }
+                ?? RecordLayout.Position(track: currentTrack, time: Double(elapsedSeconds))
+            playback?.pause()
+            returnArm()
+            resumeAt = here
         } else {
-            play(track: 0)
+            play(from: resumeAt ?? RecordLayout.Position(track: 0, time: 0))
         }
+    }
+
+    /// The media keys or Control Center started or paused Apple Music's player: the deck does the same.
+    private func remote(play: Bool) {
+        guard play != (isPlaying || isCueing) else { return }
+        togglePlay()
+    }
+
+    /// The track the deck is on: under the needle, or where play/pause stopped it.
+    private var activeTrack: Int? {
+        isNeedleDown ? currentTrack : resumeAt?.track
     }
 
     /// Moves the needle to the start of the next track.
     func nextTrack() {
-        guard !isDragging, isReady, isNeedleDown, currentTrack + 1 < layout.trackCount else { return }
-        play(track: currentTrack + 1)
+        guard !isDragging, isReady, let track = activeTrack, track + 1 < layout.trackCount else { return }
+        play(track: track + 1)
     }
 
     /// Moves the needle back to the start of this track, or of the one before when this one has only just begun.
     func previousTrack() {
-        guard !isDragging, isReady, isNeedleDown else { return }
-        let time = playback.map { $0.trackIndex == currentTrack ? $0.time : 0 } ?? Double(elapsedSeconds)
-        play(track: time > restartThreshold ? currentTrack : max(currentTrack - 1, 0))
+        guard !isDragging, isReady, let track = activeTrack else { return }
+        let time = isNeedleDown
+            ? (playback.map { $0.trackIndex == currentTrack ? $0.time : 0 } ?? Double(elapsedSeconds))
+            : resumeAt?.time ?? 0
+        play(track: time > restartThreshold ? track : max(track - 1, 0))
     }
 
     /// Plays a track from its start, from rest too. The sound is made ready first, with the track's dot blinking;
     /// only then does the platter spin up and the arm swing over and lower, and the sound starts as the needle
     /// lands (T20).
     func play(track: Int) {
-        guard !isDragging, isReady, (0..<layout.trackCount).contains(track) else { return }
+        play(from: RecordLayout.Position(track: track, time: 0))
+    }
+
+    /// Plays from `start`, the same way.
+    private func play(from start: RecordLayout.Position) {
+        guard !isDragging, isReady, (0..<layout.trackCount).contains(start.track) else { return }
+        resumeAt = nil
         problem = nil
         setStalled(false)
-        let start = RecordLayout.Position(track: track, time: 0)
         showPosition(start)
         guard let playback else {
             begin(start)
@@ -236,7 +268,7 @@ final class TurntableModel {
         let count = cueCount
         cueing = start
         updateLoading()
-        playback.prepare(track: track, at: 0) { [weak self] ready in
+        playback.prepare(track: start.track, at: start.time) { [weak self] ready in
             guard let self, self.cueCount == count, self.cueing != nil else { return }
             self.cueing = nil
             if ready { self.begin(start) }
@@ -268,6 +300,7 @@ final class TurntableModel {
     /// Does nothing while a change runs, or for the record that is already there.
     func load(_ record: Record?) {
         guard change == nil, !isDragging, record?.id != self.record?.id else { return }
+        resumeAt = nil
         cancelCue()
         playback?.pause()
         returnArm()
@@ -282,6 +315,7 @@ final class TurntableModel {
     func place(_ record: Record) {
         guard self.record == nil, change == nil, !isDragging, !isNeedleDown else { return }
         self.record = record
+        resumeAt = nil
         problem = nil
         setStalled(false)
         layout = RecordLayout(durations: record.tracks.map(\.duration))

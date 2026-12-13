@@ -67,7 +67,7 @@ What v1 ships with on purpose. A limit with a fix in mind also has a parked item
 6. **Tonearm play:** dropping the tonearm on the record starts playback; lifting it off stops playback. A drop on the bare rim outside the first groove slides into the first groove and plays (added 2026-12-13).
 7. **Tonearm seek:** dropping the tonearm on track band N starts track N.
 8. **Progress:** the tonearm position matches the elapsed share of the record to within one track band.
-9. **Buttons and keys:** prev, play/pause and next work from the buttons, the keyboard and the media keys.
+9. **Buttons and keys:** prev, play/pause and next work from the buttons, the keyboard and the media keys. The deck follows the media keys and Control Center, and the Music app never answers them while a record is on the platter. Pausing lifts the needle and sends the arm home; playing again swings it back to where it stopped (Amit, 2026-12-13).
 10. **Track info:** title, album, artist and elapsed time update within 1 second of a track change.
 11. **Spin:** the platter spins only while music plays, and eases in and out.
 12. **Record change:** loading a new record animates the old one off and the new one on, and stops the old audio.

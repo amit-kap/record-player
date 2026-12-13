@@ -1,3 +1,4 @@
+import Combine
 import ImageIO
 import MusicKit
 import OSLog
@@ -11,6 +12,7 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
     var onRecordEnded: (() -> Void)?
     var onPlaybackFailed: ((RecordSourceProblem) -> Void)?
     var onStallChanged: ((Bool) -> Void)?
+    var onRemoteChange: ((Bool) -> Void)?
 
     /// The tracks of `record`.
     private var tracks: [Track] = []
@@ -32,6 +34,46 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
     private var isStalled = false
 
     private let player = ApplicationMusicPlayer.shared
+    /// Watches the player for starts and pauses the app did not ask for.
+    private var stateWatch: AnyCancellable?
+
+    init() {
+        // The media keys and Control Center reach MusicKit's player service, not the app (seen 2026-12-13 in
+        // mediaremoted: every command went to com.apple.MediaPlayer.RemotePlayerService). The deck follows it.
+        stateWatch = player.state.objectWillChange.sink { [weak self] _ in
+            Task { @MainActor in self?.followPlayer() }
+        }
+    }
+
+    /// A start or pause from outside: hands it to the turntable, which runs its own start or stop.
+    private func followPlayer() {
+        guard record != nil, queuedRecordID == record?.id, starting == nil else { return }
+        switch player.state.playbackStatus {
+        case .playing where watch == nil:
+            // Started from outside while the deck was still: quiet again, and let the deck start it properly.
+            logger.info("remote: play")
+            player.pause()
+            onRemoteChange?(true)
+        case .paused where watch != nil && !isAtEnd:
+            logger.info("remote: pause")
+            remotePause()
+        default:
+            break
+        }
+    }
+
+    /// The last track had all but finished when the sound was last heard.
+    private var isAtEnd: Bool {
+        guard let record, let heard = lastHeard else { return false }
+        return heard.track == record.tracks.count - 1 && heard.time > record.tracks[heard.track].duration - 3
+    }
+
+    private func remotePause() {
+        if let heard = lastHeard { parked = heard }
+        stopWatching()
+        resetStall()
+        onRemoteChange?(false)
+    }
     private let logger = Logger(subsystem: "com.amitka.recordplayer", category: "apple-music")
 
     var trackIndex: Int { starting?.track ?? (isSounding ? playerTrack : nil) ?? parked?.track ?? 0 }
@@ -630,6 +672,11 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
         // Stopped without being asked: the end of the record when the last track had all but finished.
         guard let heard = lastHeard, heard.track == record.tracks.count - 1,
               heard.time > record.tracks[heard.track].duration - 3 else {
+            if player.state.playbackStatus == .paused {
+                // Paused from outside, and the state change was missed.
+                remotePause()
+                return
+            }
             // Not the end: the player may be buffering, or another app may have taken the audio.
             watchStall(track: lastHeard?.track)
             return

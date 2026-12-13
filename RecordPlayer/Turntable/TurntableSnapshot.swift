@@ -169,10 +169,21 @@ enum TurntableSnapshot {
         await run(3, "slow next, ready")
         check(playback.isPlaying && playback.trackIndex == 2, "the next track sounds once ready")
         playback.prepareDelay = .zero
+        let before = (track: playback.trackIndex, time: playback.time)
         model.togglePlay()
         await run(2, "pause pressed")
+        check(!model.isNeedleDown && !model.isMotorOn && !playback.isPlaying, "pause lifts the needle and sends the arm home")
         model.togglePlay()
         await run(2, "play pressed")
+        check(model.isPlaying && playback.trackIndex == before.track && playback.time >= before.time,
+              "play swings back to where pause stopped")
+        // The media keys reach Apple Music's player service, which tells the deck (simulated here).
+        playback.onRemoteChange?(false)
+        await run(1.5, "paused from outside")
+        check(!model.isNeedleDown && !playback.isPlaying, "a pause from outside stops the deck")
+        playback.onRemoteChange?(true)
+        await run(2, "played from outside")
+        check(model.isPlaying && playback.trackIndex == before.track, "a play from outside starts the deck where it stopped")
         model.startStop()
         await run(2, "stop button")
         model.startStop()

@@ -27,7 +27,12 @@ final class MediaKeys {
 
     func update(from turntable: TurntableModel) {
         let info = MPNowPlayingInfoCenter.default()
-        guard let track = turntable.nowPlaying else {
+        // With a record on the platter the app stays the one the keys go to, also while stopped; with no now
+        // playing at all, macOS hands the play key to the Music app.
+        let shown = turntable.nowPlaying ?? turntable.record.flatMap { record in
+            record.tracks.indices.contains(turntable.currentTrack) ? record.tracks[turntable.currentTrack] : nil
+        }
+        guard let track = shown else {
             info.nowPlayingInfo = nil
             info.playbackState = .stopped
             return

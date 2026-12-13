@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T28** `bug` Fix media keys and play/pause: the deck follows the media keys, which reach Apple Music's player service rather than the app, and pausing sends the arm home, playing again from the same place.
 - **T13** `chore` Check media keys, frame rate and access: the tonearm drag and the smoothness are fine (Amit, 2026-12-13); the media keys failed (T28), snapping to tracks is T29, and VoiceOver is parked as T30.
 - **T25** `ux` Design the system notices: every alert is now a glass pill with a tinted icon, a bold title and a plain second line, with Try again, Open Music or Open Settings when a song stops; Amit approved the design in Duet.
 - **T20** `ux` Speed up first catalog track start: play and a picked track now load first with the track's dot blinking and the deck still; once ready the platter spins up, the arm lowers and the sound starts as the needle lands.

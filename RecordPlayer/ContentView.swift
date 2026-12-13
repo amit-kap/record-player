@@ -137,8 +137,7 @@ struct ContentView: View {
             .onChange(of: notice) { _, new in if new == .offline { wasOfflineShown = true } }
             .onChange(of: network.quality) { old, new in networkChanged(from: old, to: new) }
             .onChange(of: turntable.isStreamStalled) { _, stalled in if !stalled { dismissedNotices.remove(.stalled) } }
-            .onChange(of: turntable.nowPlaying) { mediaKeys.update(from: turntable) }
-            .onChange(of: turntable.isMotorOn) { mediaKeys.update(from: turntable) }
+            .onChange(of: turntable.mediaKeysKey) { mediaKeys.update(from: turntable) }
         #if DEBUG
             .task {
                 if CommandLine.arguments.contains("--adjust") { isAdjustingCamera = true }
