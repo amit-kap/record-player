@@ -10,6 +10,12 @@
 
 ## Open items
 
+- **T45** `ux` **Re-render the website's photos and hero loop**
+
+  The hero loop and the tonearm, label and low-front photos on the website are Blender renders of 2026-12-07, with the old needle and labels (Amit, 2026-12-13).
+
+  Done when: all four are rendered again from the current model in the same framing and lighting, and the live page shows them.
+
 ---
 
 ## Needs input
