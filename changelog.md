@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T12** `chore` Check deck buttons, tonearm drag and GPU: build 107 in front on a 27-inch display, 2026-12-13. Whole-Mac GPU was 24% with the app closed, 28% with the deck at rest and 48% while playing (top view, 30 fps); the app's CPU was 0% at rest and 11% while playing. The buttons and the drag were checked on 2026-12-08.
 - **T31** `bug` Stop the first media key opening Music: at launch the play key went to the Music app; the app now claims the keys once a record is on the platter. Play, next, previous, pause and resume were each checked with real keys.
 - **T29** `feat` Snap the tonearm to tracks: a needle dropped within 3 mm of a gap settles into it and plays that track from its start.
 - **T28** `bug` Fix media keys and play/pause: the deck follows the media keys, which reach Apple Music's player service rather than the app, and pausing sends the arm home, playing again from the same place.

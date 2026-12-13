@@ -17,16 +17,6 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 
 ## Needs input
 
-- **T12** `chore` **Check deck buttons, tonearm drag and GPU**
-
-  (was V7) Check the GPU load. One at-rest reading of about 27% CPU could not be repeated in a 40-second soak or 15 other launches. On 2026-12-08 with a real pointer on the signed build, the start/stop button started and stopped the deck, and dragging the tonearm in the top view moved it with the pointer and sought on drop.
-
-  Done when: the GPU load has been checked at rest and while playing and the result is written down.
-
-  Question: Will you leave the app in front and the Mac idle for two minutes, once at rest and once playing on home Wi-Fi, so I can measure the GPU?
-
-  Milestone: M1
-
 - **T11** `chore` **Check network notices on real stall**
 
   (was V6) Check the network notices on a real stall mid-song (how MusicKit reports it), with the cable pulled or Wi-Fi turned off live, and the motion between notices.
