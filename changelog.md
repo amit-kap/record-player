@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+
+## 1.1 (2026-12-13)
+- **T43** `chore` Release 1.1 to the website: the version is 1.1, published as GitHub release v1.1, which the site's download buttons fetch, and the site names version 1.1.
 - **T41** `ux` Draw lighting cards as designed, solid scrolling side panels: the lighting cards are drawn as in the Duet design, both side panels are 90% opaque, and the Look & Feel cards scroll when the window is short.
 - **T40** `ux` Rework themes, lighting and their fade: Arctic White keeps its shape instead of washing out; each lighting moves the lamps and has its own mood (warm studio, amber evening with blue dusk, cool window daylight, hard spotlight); changing theme or lighting is a smooth 0.9 s fade with no jump, flash or snap. Reviewed with Fable; checked in renders of every theme under every lighting and in recorded fades.
 - **T39** `ux` Make the deck's printed text readable: every label is real lettering in a bold face and a little larger, the ±8 and ±16 keys are printed dark, and the pitch scale's lines are thicker. Midnight's swirls are softer. Checked from the top in all four themes.
