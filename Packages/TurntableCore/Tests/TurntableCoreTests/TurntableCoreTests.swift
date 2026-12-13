@@ -45,6 +45,18 @@ struct GeometryTests {
         #expect(!g.isOverRecord(swing: g.leadOutSwing - 0.05))
     }
 
+    @Test func landingOnTheRim() {
+        // Between the lead-in and the record's edge the arm slides into the lead-in (T19).
+        let rim = g.swing(forRadius: (g.leadInRadius + g.recordRadius) / 2)
+        #expect(g.landingSwing(dropAt: rim) == g.leadInSwing)
+        #expect(g.landingSwing(dropAt: g.recordEdgeSwing) == g.leadInSwing)
+        #expect(g.landingSwing(dropAt: g.swing(forRadius: g.recordRadius + 0.003)) == nil)
+        #expect(g.landingSwing(dropAt: g.restSwing) == nil)
+        let mid = (g.leadOutSwing + g.leadInSwing) / 2
+        #expect(g.landingSwing(dropAt: mid) == mid)
+        #expect(g.landingSwing(dropAt: g.leadOutSwing - 0.05) == g.leadOutSwing)
+    }
+
     @Test func progressEnds() {
         #expect(abs(g.progress(swing: g.leadInSwing)) < 1e-4)
         #expect(abs(g.progress(swing: g.leadOutSwing) - 1) < 1e-4)

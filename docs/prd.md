@@ -60,7 +60,7 @@ A Mac app where you pick an album or playlist from Apple Music, it drops onto a 
 3. **Library:** the picker lists library albums and playlists with artwork.
 4. **Search:** typing a query returns catalog albums and playlists within 2 seconds on a normal connection.
 5. **Load:** picking a record puts it on the platter with its artwork on the label.
-6. **Tonearm play:** dropping the tonearm on the record starts playback; lifting it off stops playback.
+6. **Tonearm play:** dropping the tonearm on the record starts playback; lifting it off stops playback. A drop on the bare rim outside the first groove slides into the first groove and plays (added 2026-12-13).
 7. **Tonearm seek:** dropping the tonearm on track band N starts track N.
 8. **Progress:** the tonearm position matches the elapsed share of the record to within one track band.
 9. **Buttons and keys:** prev, play/pause and next work from the buttons, the keyboard and the media keys.

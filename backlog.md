@@ -13,12 +13,6 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 
   Done when: the close-up view's CPU while playing is measured again and either lowered or accepted by Amit.
 
-- **T19** `bug` **Check tonearm drop near record edge**
-
-  In the side view with the deck stopped, one tonearm drop just inside the record's edge sent the arm home instead of playing; a drop further in worked. It may be a drop landing between the edge and the lead-in, and it was not repeated (2026-12-08).
-
-  Done when: a drop just inside the record's edge in the side view plays, or the cause is found.
-
 - **T20** `ux` **Speed up first catalog track start**
 
   A catalog track picked from the list took about 4 seconds to start sounding (Paranoid Android, normal Wi-Fi), and no criterion covers it (2026-12-08).

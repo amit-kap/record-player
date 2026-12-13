@@ -95,6 +95,18 @@ public struct TurntableGeometry: Sendable, Equatable {
         return swing >= leadOutSwing - eps && swing <= leadInSwing + eps
     }
 
+    /// The swing that puts the stylus on the record's outer edge.
+    public var recordEdgeSwing: Float { swing(forRadius: recordRadius) }
+
+    /// Where a dropped arm comes to rest on the record, or nil when it was let go off the record and goes home. A
+    /// drop on the bare rim outside the lead-in slides into the lead-in, as a stylus does on a real record; a drop
+    /// inside the last groove settles on the last groove.
+    public func landingSwing(dropAt swing: Float) -> Float? {
+        let eps: Float = 1e-4
+        if swing > recordEdgeSwing + eps { return nil }
+        return min(leadInSwing, max(leadOutSwing, swing))
+    }
+
     /// 0 at lead-in, 1 at lead-out, linear in stylus radius.
     public func progress(swing: Float) -> Float {
         let span = leadInRadius - leadOutRadius

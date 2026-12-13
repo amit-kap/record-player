@@ -78,7 +78,7 @@ final class TurntableModel {
 
     /// The platter turns while the motor runs under the needle, and as soon as the arm is carried over the record.
     var wantsSpin: Bool {
-        (isNeedleDown && isMotorOn) || (isDragging && geometry.isOverRecord(swing: targetSwing))
+        (isNeedleDown && isMotorOn) || (isDragging && geometry.landingSwing(dropAt: targetSwing) != nil)
     }
 
     /// The needle is down and the platter turns.
@@ -122,17 +122,13 @@ final class TurntableModel {
         targetSwing = geometry.clampedSwing(geometry.swing(toward: point) + dragOffset)
     }
 
-    /// Lets go of the tonearm: it lands on the record if it is over it, otherwise it goes back to its rest.
+    /// Lets go of the tonearm: it lands on the record if it is over any of it, the bare rim included, otherwise it
+    /// goes back to its rest.
     func endDrag() {
         guard isDragging else { return }
         isDragging = false
-        if record == nil {
-            returnArm()
-        } else if geometry.isOverRecord(swing: targetSwing) {
-            lowerNeedle()
-        } else if targetSwing < geometry.leadInSwing {
-            // Inside the last groove: settle on the last groove.
-            targetSwing = geometry.leadOutSwing
+        if record != nil, let landing = geometry.landingSwing(dropAt: targetSwing) {
+            targetSwing = landing
             lowerNeedle()
         } else {
             returnArm()
