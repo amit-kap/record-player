@@ -206,7 +206,7 @@ enum TurntableSnapshot {
             check(scene.shownArtworkID == model.nowPlayingArtwork?.id, "the stale cover did not win")
         }
         // A refused start stops the deck and says why; Retry plays once the refusal is gone.
-        playback.refusal = .failed("Refused for the check.")
+        playback.refusal = .failed(title: "Refused for the check", detail: "")
         model.play(track: 1)
         await run(1.5, "refused start")
         check(model.problem != nil, "a refusal is shown")

@@ -134,7 +134,7 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
             return choices
         } catch {
             logger.error("Recently played request failed: \(String(describing: error), privacy: .public)")
-            throw Self.problem(from: error, doing: "read what you played recently")
+            throw Self.problem(from: error, title: "Couldn\u{2019}t load your recent albums")
         }
     }
 
@@ -158,7 +158,7 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
             throw CancellationError()
         } catch {
             logger.error("Search failed: \(String(describing: error), privacy: .public)")
-            throw Self.problem(from: error, doing: "search Apple Music")
+            throw Self.problem(from: error, title: "Couldn\u{2019}t search Apple Music")
         }
     }
 
@@ -168,12 +168,14 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
             if let album = albums[choice.id] { return try await record(id: choice.id, album: album) }
             if let playlist = playlists[choice.id] { return try await record(id: choice.id, playlist: playlist) }
             if let record = try await lookUp(id: choice.id) { return record }
-            throw RecordSourceProblem.failed("That record is no longer in Apple Music.")
+            throw RecordSourceProblem.failed(
+                title: "This album isn\u{2019}t on Apple Music", detail: "It can\u{2019}t be streamed. Pick another album."
+            )
         } catch let problem as RecordSourceProblem {
             throw problem
         } catch {
             logger.error("Loading \(choice.id, privacy: .public) failed: \(String(describing: error), privacy: .public)")
-            throw Self.problem(from: error, doing: "load \u{201C}\(choice.title)\u{201D}")
+            throw Self.problem(from: error, title: "Couldn\u{2019}t open \u{201C}\(choice.title)\u{201D}")
         }
     }
 
@@ -224,7 +226,10 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
             // A library album only streams, through the subscription (Amit, 2026-11-29). Songs the Apple Music album
             // lacks are left off the record.
             guard let stream = await stream(for: detailed, playing: tracks) else {
-                throw RecordSourceProblem.failed("\u{201C}\(detailed.title)\u{201D} isn\u{2019}t on Apple Music, so it can\u{2019}t stream.")
+                throw RecordSourceProblem.failed(
+                    title: "\u{201C}\(detailed.title)\u{201D} isn\u{2019}t on Apple Music",
+                    detail: "It can\u{2019}t be streamed. Pick another album."
+                )
             }
             let kept = zip(tracks, stream.tracks).filter { $0.1 != nil }
             tracks = kept.map(\.0)
@@ -263,7 +268,11 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
         details: (Track) -> (album: String, artwork: Artwork?)
     ) throws -> Record {
         let playable = tracks.filter { ($0.duration ?? 0) > 0 }
-        guard !playable.isEmpty else { throw RecordSourceProblem.failed("\u{201C}\(title)\u{201D} has no tracks that can play.") }
+        guard !playable.isEmpty else {
+            throw RecordSourceProblem.failed(
+                title: "\u{201C}\(title)\u{201D} can\u{2019}t play", detail: "None of its songs are available to stream here."
+            )
+        }
         loaded[id] = playable
         return Record(
             id: id, title: title, artist: artist, artwork: artwork,
@@ -379,11 +388,14 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
     /// Read so a failure can say "offline" when that is the reason.
     private let network = NetworkStatus.shared
 
-    /// A plain reason for `error`, met while trying to do `doing`.
-    private static func problem(from error: Error, doing: String) -> RecordSourceProblem {
+    /// A plain reason for `error`, titled `title` (what could not be done).
+    private static func problem(from error: Error, title: String) -> RecordSourceProblem {
         if let problem = error as? RecordSourceProblem { return problem }
         if (error as? URLError)?.code == .notConnectedToInternet { return .offline }
-        return .failed("Apple Music couldn\u{2019}t \(doing). Try again in a moment.")
+        return .failed(
+            title: title, detail: "Apple Music didn\u{2019}t answer. Try again in a moment.",
+            reason: deepestReason(of: error as NSError)
+        )
     }
 
     /// Why the player refused to play, as plainly as the system says it.
@@ -396,11 +408,14 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
         let title = record.flatMap { record in
             tracks.indices.contains(trackIndex) ? record.tracks[trackIndex].title : nil
         }
-        let what = title.map { "\u{201C}\($0)\u{201D}" } ?? "this record"
-        // Purchases stream from the user's iCloud purchases, which refuse a Mac whose authorisation has lapsed
-        // (seen 2026-11-29: "Your computer is not authorised"; re-authorising in Music fixed it).
-        let hint = " If it keeps happening, re-authorise this Mac in Music: Account \u{2192} Authorisations."
-        return .failed("Apple Music won\u{2019}t play \(what)." + (reason.map { " It says: \($0)" } ?? "") + hint)
+        let what = title.map { "\u{201C}\($0)\u{201D}" } ?? "this song"
+        if error is StartTimedOut {
+            return .failed(title: "\(what.prefix(1).uppercased())\(what.dropFirst()) didn\u{2019}t start", detail: "Apple Music took too long to answer.")
+        }
+        return .failed(
+            title: "Couldn\u{2019}t play \(what)", detail: "Apple Music wouldn\u{2019}t play it. Try again, or pick another song.",
+            reason: reason
+        )
     }
 
     /// The most specific readable description in an error's chain, skipping the generic ones.

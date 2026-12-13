@@ -136,7 +136,7 @@ struct HUDSearchPanel: View {
     }
 
     private static func problem(_ error: Error) -> RecordSourceProblem {
-        error as? RecordSourceProblem ?? .failed("Something went wrong.")
+        error as? RecordSourceProblem ?? .failed(title: "Something went wrong", detail: "Try again in a moment.")
     }
 
     // MARK: Search field
@@ -255,7 +255,7 @@ struct HUDSearchPanel: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if let pickProblem {
-                    message(pickProblem.message).padding(.vertical, 8)
+                    problemText(pickProblem).padding(.horizontal, 8).padding(.vertical, 8)
                 }
                 content()
             }
@@ -306,13 +306,25 @@ struct HUDSearchPanel: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
+    /// What went wrong, then what it means; the system's own words on hover.
+    private func problemText(_ problem: RecordSourceProblem) -> some View {
+        VStack(spacing: 2) {
+            Text(problem.title)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.8))
+            Text(problem.detail)
+                .font(.system(size: 12))
+                .foregroundStyle(.white.opacity(0.5))
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .help(problem.reason ?? "")
+    }
+
     /// What went wrong, and a button that runs the call again.
     private func problemView(_ problem: RecordSourceProblem, retry: @escaping () -> Void) -> some View {
         VStack(spacing: 8) {
-            Text(problem.message)
-                .font(.system(size: 12))
-                .foregroundStyle(.white.opacity(0.5))
-                .multilineTextAlignment(.center)
+            problemText(problem)
             Button("Try again", action: retry)
                 .buttonStyle(.plain)
                 .font(.system(size: 12, weight: .medium))

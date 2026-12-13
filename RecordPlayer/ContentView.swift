@@ -93,7 +93,7 @@ struct ContentView: View {
             .overlay(alignment: .top) {
                 // Centred over the deck, clear of the playback panel.
                 if let toast {
-                    HUDToast(toast: toast, act: { turntable.retry() }, dismiss: dismissToast)
+                    HUDToast(toast: toast, act: actOnToast, dismiss: dismissToast)
                         .padding(.top, HUDLayout.inset)
                         .padding(.horizontal, HUDLayout.inset)
                         .padding(.trailing, isPlaybackShown ? HUDLayout.rightRoom - HUDLayout.inset : 0)
@@ -293,25 +293,100 @@ struct ContentView: View {
 
     /// The alert to show, by priority: a playback problem, then offline, stalled, limited, back online.
     private var toast: Toast? {
-        if let problem = turntable.problem { return Toast(message: problem.message, actionTitle: "Try again") }
+        #if DEBUG
+        if let forced = Self.forcedToast { return forced }
+        #endif
+        if let problem = turntable.problem { return Self.toast(for: problem) }
+        return noticeToast
+    }
+
+    #if DEBUG
+    /// `--toast <name>` shows one alert and keeps it, for checking each on screen: offline, hotspot, waiting,
+    /// waiting-slow, back-online, refused, timeout, offline-play, no-subscription, no-access, not-found.
+    private static let forcedToast: Toast? = {
+        let arguments = CommandLine.arguments
+        guard let flag = arguments.firstIndex(of: "--toast"), arguments.count > flag + 1 else { return nil }
+        let refused = RecordSourceProblem.failed(
+            title: "Couldn\u{2019}t play \u{201C}Slow Burn\u{201D}",
+            detail: "Apple Music wouldn\u{2019}t play it. Try again, or pick another song.", reason: "The item is not available."
+        )
+        let timeout = RecordSourceProblem.failed(
+            title: "\u{201C}Slow Burn\u{201D} didn\u{2019}t start", detail: "Apple Music took too long to answer."
+        )
+        return switch arguments[flag + 1] {
+        case "offline": notice(.offline, limited: false)
+        case "hotspot": notice(.limited, limited: true)
+        case "waiting": notice(.stalled, limited: false)
+        case "waiting-slow": notice(.stalled, limited: true)
+        case "back-online": notice(.backOnline, limited: false)
+        case "refused": toast(for: refused)
+        case "timeout": toast(for: timeout)
+        case "offline-play": toast(for: .offline)
+        case "no-subscription": toast(for: .noSubscription)
+        case "no-access": toast(for: .accessDenied)
+        default: nil
+        }
+    }()
+    #endif
+
+    private var noticeToast: Toast? {
+        notice.flatMap { Self.notice($0, limited: network.quality == .limited) }
+    }
+
+    /// A playback problem: red, with the button that deals with it.
+    private static func toast(for problem: RecordSourceProblem) -> Toast {
+        let symbol = switch problem {
+        case .offline: "wifi.slash"
+        case .noSubscription: "music.note"
+        case .accessDenied: "lock.fill"
+        case .failed: "exclamationmark.triangle.fill"
+        }
+        let action = switch problem.fix {
+        case .retry: "Try again"
+        case .openMusic: "Open Music"
+        case .openSettings: "Open Settings"
+        }
+        return Toast(
+            symbol: symbol, tone: .stopped, title: problem.title, detail: problem.detail, help: problem.reason,
+            actionTitle: action
+        )
+    }
+
+    /// A connection notice: no button, it goes away when its cause does. `limited` picks the stall's wording.
+    private static func notice(_ notice: Notice, limited: Bool) -> Toast {
         switch notice {
         case .offline:
-            return Toast(
-                kind: .notice("wifi.slash"),
-                message: "No internet connection. Music will play again once you\u{2019}re back on Wi\u{2011}Fi or a cable."
+            Toast(
+                symbol: "wifi.slash", tone: .stopped, title: "No internet connection",
+                detail: "This Mac is offline. Music plays again once it reconnects."
             )
         case .stalled:
-            let slow = network.quality == .limited ? " This connection is too slow to stream smoothly." : ""
-            return Toast(kind: .notice("hourglass"), message: "Waiting for Apple Music\u{2026}" + slow)
+            Toast(
+                symbol: "hourglass", tone: .warning, title: "Waiting for Apple Music\u{2026}",
+                detail: limited
+                    ? "This connection is too slow to stream smoothly."
+                    : "The song will carry on as soon as it catches up."
+            )
         case .limited:
-            return Toast(
-                kind: .notice("personalhotspot"),
-                message: "You\u{2019}re on a hotspot or a limited connection. Apple Music may pause or skip songs here."
+            Toast(
+                symbol: "personalhotspot", tone: .warning, title: "You\u{2019}re on a hotspot",
+                detail: "Songs may pause or skip on this kind of connection."
             )
         case .backOnline:
-            return Toast(kind: .notice("wifi"), message: "Back online.")
-        case nil:
-            return nil
+            Toast(
+                symbol: "wifi", tone: .fixed, title: "Internet connection is back",
+                detail: "This Mac is online again, so music can play."
+            )
+        }
+    }
+
+    /// The alert's button: try the start again, or open what fixes it.
+    private func actOnToast() {
+        switch turntable.problem?.fix {
+        case .retry: turntable.retry()
+        case .openMusic: AppleMusicConnection.openMusic()
+        case .openSettings: AppleMusicConnection.openSettings()
+        case nil: break
         }
     }
 

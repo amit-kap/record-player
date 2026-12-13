@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T25** `ux` Design the system notices: every alert is now a glass pill with a tinted icon, a bold title and a plain second line, with Try again, Open Music or Open Settings when a song stops; Amit approved the design in Duet.
 - **T20** `ux` Speed up first catalog track start: play and a picked track now load first with the track's dot blinking and the deck still; once ready the platter spins up, the arm lowers and the sound starts as the needle lands.
 - **T26** `chore` Add known limits to the PRD: a Known limits section, starting with playback over an iPhone hotspot.
 - **T24** `chore` Trim the mirrored copy: the reflection leaves out the 18 parts that sit on the plinth; snapshots of all three views look the same.

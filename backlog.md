@@ -13,12 +13,6 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 
   Done when: Amit has saved the views he wants and they are the app's defaults.
 
-- **T25** `ux` **Design the system notices**
-
-  The notices at the top of the deck (hotspot or limited connection, offline, stalled stream, back online) look like a plain system message placed on the window. They need a proper design session with Amit, to fit the app's look (Amit, 2026-12-13).
-
-  Done when: Amit has approved a design for the notices and the app shows them that way.
-
 ---
 
 ## Needs input

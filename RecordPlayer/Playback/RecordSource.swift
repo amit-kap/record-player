@@ -22,17 +22,48 @@ enum RecordSourceProblem: Error, Equatable, Sendable {
     case accessDenied
     case noSubscription
     case offline
-    /// Something else; the text says what, plainly.
-    case failed(String)
+    /// Something else: what happened, what it means or what to do, and the system's own words when it gave any.
+    case failed(title: String, detail: String, reason: String? = nil)
 
-    var message: String {
+    /// What the user can do about it, as the alert's button.
+    enum Fix: Sendable { case retry, openMusic, openSettings }
+
+    /// What happened, in a few words.
+    var title: String {
         switch self {
-        case .accessDenied: "Record Player isn't allowed to use Apple Music. Allow it in System Settings → Privacy & Security → Media & Apple Music."
-        case .noSubscription: "Playing needs an Apple Music subscription."
-        case .offline: "You're offline. Connect to the internet to reach Apple Music."
-        case .failed(let text): text
+        case .accessDenied: "Record Player can\u{2019}t reach Apple Music"
+        case .noSubscription: "Apple Music subscription needed"
+        case .offline: "No internet connection"
+        case .failed(let title, _, _): title
         }
     }
+
+    /// What it means, or what to do, in one short line.
+    var detail: String {
+        switch self {
+        case .accessDenied: "Turn it on in Privacy & Security \u{203A} Media & Apple Music."
+        case .noSubscription: "Sign in to the Music app with an account that has one."
+        case .offline: "Music can\u{2019}t play while this Mac is offline."
+        case .failed(_, let detail, _): detail
+        }
+    }
+
+    /// The system's own words, shown on hover.
+    var reason: String? {
+        if case .failed(_, _, let reason) = self { return reason }
+        return nil
+    }
+
+    var fix: Fix {
+        switch self {
+        case .accessDenied: .openSettings
+        case .noSubscription: .openMusic
+        case .offline, .failed: .retry
+        }
+    }
+
+    /// Title and detail on one line, for logs.
+    var message: String { "\(title). \(detail)" }
 }
 
 /// Where records come from: what to offer before any search and, when it can, a catalog to search.
@@ -70,7 +101,7 @@ final class FixedRecordSource: RecordSource {
     func search(_ term: String) async throws -> [RecordChoice] { [] }
 
     func record(for choice: RecordChoice) async throws -> Record {
-        guard let record = records.first(where: { $0.id == choice.id }) else { throw RecordSourceProblem.failed("That record is gone.") }
+        guard let record = records.first(where: { $0.id == choice.id }) else { throw RecordSourceProblem.failed(title: "That album is gone", detail: "Pick another album.") }
         return record
     }
 

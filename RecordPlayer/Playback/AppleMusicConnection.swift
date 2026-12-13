@@ -110,7 +110,9 @@ final class AppleMusicConnection {
     }
 
     /// Step 2 happens in Music: signing in, or starting a subscription.
-    func openMusic() {
+    func openMusic() { Self.openMusic() }
+
+    static func openMusic() {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Music") else { return }
         NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
     }
