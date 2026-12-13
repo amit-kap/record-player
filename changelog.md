@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+
+## 1.0 (2026-12-13)
+- **T27** `ux` Edit the camera views: Amit's saved tonearm view (from the front left, low, light blur) and close-up blur are now the defaults, and the four camera cards in Look & Feel were rendered again from them and the new needle.
 - **T36** `ux` Show the needle touching the record: the cartridge moved back on the headshell so a bright cantilever is seen angling down into the groove. Checked in the tonearm, side and top views. The arm's shadow is left to the lamps, where it is faint on black vinyl.
 - **T35** `ux` Fix tonearm camera and needle: the tonearm view holds still over the middle of the grooves with the needle kept in focus, and the cartridge now sits 1.8 mm over the vinyl with a cantilever into the groove, so it no longer looks like it floats. Checked in the tonearm, side and close-up views.
 - **T34** `ux` Build the panel issue designs: the Music Library's loading, empty and problem states and the empty player now match the Duet frames 2.1–5.7, with actions as links in the second line and a generic vinyl cover. Each state was captured from the debug build, and the two "pick" links were clicked.

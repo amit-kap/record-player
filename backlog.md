@@ -4,15 +4,6 @@
 
 ## Open items
 
-### M1 v1
-Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntable, and play it by dragging the tonearm or pressing buttons.
-
-- **T27** `ux` **Edit the camera views**
-
-  Amit is still adjusting the camera views (top, side, tonearm close-up) with the adjust panel's sliders and Save. The close-up's CPU cost (T18) waits for the final views (Amit, 2026-12-13).
-
-  Done when: Amit has saved the views he wants and they are the app's defaults.
-
 ---
 
 ## Needs input

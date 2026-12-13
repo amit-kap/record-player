@@ -1,6 +1,6 @@
 ---
 name: Record Player
-version: 0.3
+version: 1.0
 repo: https://github.com/amit-kap/record-player
 ---
 

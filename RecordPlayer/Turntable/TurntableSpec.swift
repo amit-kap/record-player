@@ -183,15 +183,15 @@ extension TurntableSpec {
             .top: CameraPose(yaw: 0, elevation: 90, halfExtent: [0.230, 0.180]),
             // The product three-quarter shot (ref/AT-LP140XP/side-view.png), feet included.
             .side: CameraPose(yaw: 25, elevation: 45, halfExtent: [0.290, 0.225], offset: [0, -0.045, 0]),
-            // A close-up on the headshell (ref/AT-LP140XP/tonearm.png), held still over the middle of the grooves:
-            // from the right and above, so the arm runs across the frame and the record falls away out of focus.
+            // A close-up on the headshell, held still over the middle of the grooves: from the front left and low,
+            // so the arm comes toward the camera and the record falls away softly (Amit's view, 2026-12-13).
             .tonearm: CameraPose(
-                yaw: 90, elevation: 54.4, halfExtent: [0.090, 0.056], offset: [0, 0.008, 0],
-                followsStylus: true, blur: 1
+                yaw: -27.68, elevation: 29.21, roll: 1.0, halfExtent: [0.1290, 0.0803],
+                offset: [-0.0577, 0.0189, -0.0396], followsStylus: true, blur: 0.24
             ),
             // The label up close, from the front and above, with the grooves falling away out of focus.
             .closeUp: CameraPose(
-                yaw: 15, elevation: 42, halfExtent: [0.105, 0.066], offset: [-0.048, 0.024, 0], blur: 0.8
+                yaw: 15, elevation: 42, halfExtent: [0.105, 0.066], offset: [-0.048, 0.024, 0], blur: 0.30
             ),
         ]
     )
