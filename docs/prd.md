@@ -45,7 +45,6 @@ A Mac app where you pick an album or playlist from Apple Music, it drops onto a 
 - Songs and radio stations as records.
 - Editing playlists or the library.
 - Mac App Store release.
-- Smooth playback over an iPhone hotspot, for v1. On a connection macOS reports as limited, Apple's player picks a stream it can't decode, so songs pause and skip; the app says so in a notice (accepted by Amit on 2026-12-13, decision 81).
 
 ## Later
 - Switching between 3 to 4 turntable models. Amit provides the list later.
