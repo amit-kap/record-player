@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- **T11** `chore` Check network notices on real stall: with the cable out for 2 minutes during a song (2026-12-13), the offline alert came in and Back online followed; the song played on from Apple's buffer, so no mid-song stall showed. A track change offline left the deck stuck, fixed in T32.
+- **T8** `chore` Check search speed and failure messages: a search with the cable out failed at once and showed the panel's message, and the results came back on their own after reconnecting (2026-12-13). The no-subscription check is parked as T33.
 - **T32** `bug` Stop the deck loading for ever offline: a start made offline is refused at once with the offline alert (12 tries in the cable-out check, none hung), a hanging load gives up after 20 s, and offline the music panel says "No music found" with Check again.
 - **T12** `chore` Check deck buttons, tonearm drag and GPU: build 107 in front on a 27-inch display, 2026-12-13. Whole-Mac GPU was 24% with the app closed, 28% with the deck at rest and 48% while playing (top view, 30 fps); the app's CPU was 0% at rest and 11% while playing. The buttons and the drag were checked on 2026-12-08.
 - **T31** `bug` Stop the first media key opening Music: at launch the play key went to the Music app; the app now claims the keys once a record is on the platter. Play, next, previous, pause and resume were each checked with real keys.

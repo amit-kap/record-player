@@ -17,26 +17,6 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 
 ## Needs input
 
-- **T11** `chore` **Check network notices on real stall**
-
-  (was V6) Check the network notices on a real stall mid-song (how MusicKit reports it), with the cable pulled or Wi-Fi turned off live, and the motion between notices.
-
-  Done when: a real stall mid-song has been run and the notices and their motion have been seen.
-
-  Question: Will you play a song on home Wi-Fi, turn Wi-Fi off for about 20 seconds, then on, and watch the notices?
-
-  Milestone: M1
-
-- **T8** `chore` **Check search speed and failure messages**
-
-  (was V2) Check the offline and no-subscription messages on a real failure. Search speed passed on 2026-12-08: "OK Computer" listed catalog results within 1.5 seconds of Return (limit 2 seconds).
-
-  Done when: the offline and no-subscription messages have each been seen on a real failure.
-
-  Question: Both need a real failure: a search with Wi-Fi off, and one signed in without a subscription. Will you run them when you're on home Wi-Fi?
-
-  Milestone: M1
-
 ---
 
 ## Parked
