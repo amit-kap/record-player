@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T31** `bug` Stop the first media key opening Music: at launch the play key went to the Music app; the app now claims the keys once a record is on the platter. Play, next, previous, pause and resume were each checked with real keys.
 - **T29** `feat` Snap the tonearm to tracks: a needle dropped within 3 mm of a gap settles into it and plays that track from its start.
 - **T28** `bug` Fix media keys and play/pause: the deck follows the media keys, which reach Apple Music's player service rather than the app, and pausing sends the arm home, playing again from the same place.
 - **T13** `chore` Check media keys, frame rate and access: the tonearm drag and the smoothness are fine (Amit, 2026-12-13); the media keys failed (T28), snapping to tracks is T29, and VoiceOver is parked as T30.

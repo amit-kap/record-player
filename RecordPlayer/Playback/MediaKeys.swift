@@ -45,6 +45,24 @@ final class MediaKeys {
             MPNowPlayingInfoPropertyElapsedPlaybackTime: Double(turntable.elapsedSeconds),
             MPNowPlayingInfoPropertyPlaybackRate: turntable.isMotorOn ? 1.0 : 0.0,
         ]
-        info.playbackState = turntable.isMotorOn ? .playing : .paused
+        let state: MPNowPlayingPlaybackState = turntable.isMotorOn ? .playing : .paused
+        if state == .paused, !hasClaimed {
+            // macOS sends the keys to the app that last played; one that never has is skipped, and the play key
+            // opens the Music app. Saying "playing" for a moment makes this the app the keys go to.
+            hasClaimed = true
+            info.playbackState = .playing
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(300))
+                if MPNowPlayingInfoCenter.default().playbackState == .playing, !turntable.isMotorOn {
+                    MPNowPlayingInfoCenter.default().playbackState = .paused
+                }
+            }
+            return
+        }
+        hasClaimed = true
+        info.playbackState = state
     }
+
+    /// The app has been the Now Playing app once.
+    private var hasClaimed = false
 }
