@@ -445,6 +445,9 @@ enum TurntableSnapshot {
                 }
             }
         }
+        // The handler can come before the GPU has written the last frame out; reading at once gave black or
+        // banded images under load.
+        try? await Task.sleep(for: .milliseconds(150))
 
         var pixels = [UInt8](repeating: 0, count: width * height * 4)
         texture.getBytes(

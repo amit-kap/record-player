@@ -66,8 +66,8 @@ struct TurntableTheme: Sendable, Identifiable, Equatable {
     var vinylStreak: Float
     var label: Finish
 
-    /// The key lamp (see `TurntableLighting`) is drawn as this many lamps spread over a disc of `keySize` metres, so shadow edges are soft.
-    var keySize: Float
+    /// The key lamp (see `TurntableLighting`) is drawn as this many lamps spread over a disc (the lighting's
+    /// `keySize`), so shadow edges are soft.
     var keySamples: Int
 
     /// The studio around the deck, mirrored in the metal and the vinyl: a photographed 360° image in the app's
@@ -80,6 +80,9 @@ struct TurntableTheme: Sendable, Identifiable, Equatable {
     var studioLampLevel: Float
     /// Intensity of the small blue light the strobe lamp casts while the platter spins.
     var strobeLight: Float
+    /// The exposure this finish is shot at: every lamp and the studio are scaled by it, so a white deck keeps its
+    /// shape instead of clipping to flat white (decision 95).
+    var lightGain: Float = 1
 
     /// The deck as modelled: a silver top plate on a black plinth.
     static let studio = TurntableTheme(
@@ -93,7 +96,6 @@ struct TurntableTheme: Sendable, Identifiable, Equatable {
         vinylSmooth: 0.16,
         vinylStreak: 0.85,
         label: Finish(white: 0.65, roughness: 0.6, metallic: 0),
-        keySize: 0.07,
         keySamples: 5,
         studio: "studio",
         studioTurn: 90,
@@ -116,7 +118,8 @@ struct TurntableTheme: Sendable, Identifiable, Equatable {
     /// A white plinth, satin, under the studio's silver top plate and dark table.
     static let arctic: TurntableTheme = {
         var theme = studio.retitled(id: "arctic", title: "Arctic White")
-        let satin = PartFinish(color: [0.72, 0.72, 0.71], roughness: 0.32, metallic: 0)
+        let satin = PartFinish(color: [0.60, 0.60, 0.59], roughness: 0.40, metallic: 0)
+        theme.lightGain = 0.88
         theme.parts["Static_Plinth"] = satin
         theme.parts["Plinth"] = satin
         // The body's printed text and markings turn charcoal, since white print vanishes on white.
@@ -151,7 +154,7 @@ struct TurntableTheme: Sendable, Identifiable, Equatable {
     private func retitled(id: String, title: String) -> TurntableTheme {
         TurntableTheme(
             id: id, title: title, parts: parts, textures: textures, surface: surface, strobeDots: strobeDots, vinyl: vinyl,
-            vinylSmooth: vinylSmooth, vinylStreak: vinylStreak, label: label, keySize: keySize,
+            vinylSmooth: vinylSmooth, vinylStreak: vinylStreak, label: label,
             keySamples: keySamples, studio: studio, studioTurn: studioTurn, studioTilt: studioTilt,
             studioLampLevel: studioLampLevel, strobeLight: strobeLight
         )

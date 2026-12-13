@@ -26,10 +26,16 @@ final class TurntableScene {
     private var lighting: TurntableLighting
     /// The theme and lighting being faded from, and how far the fade is, 0...1.
     private var themeChange: (from: TurntableTheme, fromLighting: TurntableLighting, progress: Float)?
+    /// A change asked for while another fades: it starts when that one ends, which then hurries, so no fade is cut.
+    private var queuedLook: (theme: TurntableTheme, lighting: TurntableLighting)?
     /// How long one theme takes to fade into the next, in seconds.
-    private static let themeChangeTime: Float = 0.6
+    private static let themeChangeTime: Float = 0.9
+    /// The most a running fade takes once another change waits behind it.
+    private static let hurriedChangeTime: Float = 0.2
     /// The parts themes refinish, in the deck and in its mirrored copy, with the materials they were loaded with.
-    private var themedParts: [String: [(model: ModelEntity, original: [any Material])]] = [:]
+    /// Each has an overlay: a copy in the same place, drawn over the part while a new surface fades in, since one
+    /// surface cannot be mixed into another.
+    private var themedParts: [String: [(model: ModelEntity, original: [any Material], overlay: ModelEntity)]] = [:]
     /// The themes' surface maps, by name, loaded with the scene so a theme change never waits for a file.
     private var surfaceMaps: [String: SurfaceMaps] = [:]
 
@@ -43,6 +49,8 @@ final class TurntableScene {
     /// The spots that make up the key lamp, each with its offset on the lamp's face, and the rim.
     private var keyLamps: [(entity: Entity, offset: SIMD3<Float>)] = []
     private var rimLamp = Entity()
+    /// The spread the key's spots were placed at; each lighting's own `keySize` scales it.
+    private let keyLampSize: Float = 0.07
     /// Where the gaps between tracks are drawn on the record now, 0...1 between the first and last groove.
     private var drawnStarts: [Float]
     /// The grooved surface of the record, whose material is rebuilt when the record changes.
@@ -255,6 +263,12 @@ final class TurntableScene {
     /// studio image, the record and the strobe dots stay as the scene was built, so they stay the same. The fade is
     /// the same with Reduce Motion: it is a crossfade of colour and light, not a movement.
     func show(_ newTheme: TurntableTheme, lighting newLighting: TurntableLighting, animated: Bool = true) {
+        if animated, themeChange != nil {
+            // Cutting the running fade would jump back to where it started, so the new look waits its turn.
+            queuedLook = (newTheme, newLighting)
+            return
+        }
+        queuedLook = nil
         guard newTheme != theme || newLighting != lighting else { return }
         let old = (theme, lighting)
         themeChange = animated ? (old.0, old.1, 0) : nil
@@ -265,10 +279,15 @@ final class TurntableScene {
 
     private func advanceThemeChange(by dt: Float) {
         guard var change = themeChange else { return }
-        change.progress = min(1, change.progress + dt / Self.themeChangeTime)
+        let time = queuedLook == nil ? Self.themeChangeTime : Self.hurriedChangeTime
+        change.progress = min(1, change.progress + dt / time)
         let t = change.progress
         applyLook(from: change.from, fromLighting: change.fromLighting, progress: t * t * (3 - 2 * t))
         themeChange = change.progress < 1 ? change : nil
+        if themeChange == nil, let next = queuedLook {
+            queuedLook = nil
+            show(next.theme, lighting: next.lighting)
+        }
     }
 
     private func loadSurfaces() async throws {
@@ -292,9 +311,15 @@ final class TurntableScene {
                 guard let part = copy.findEntity(named: name) else { continue }
                 func collect(_ entity: Entity) {
                     if let model = entity as? ModelEntity, let materials = model.model?.materials {
-                        themedParts[name, default: []].append((model, materials))
+                        let overlay = ModelEntity()
+                        overlay.name = Self.overlayName
+                        overlay.model = model.model
+                        overlay.components.set(ShadowOpt.none)
+                        overlay.isEnabled = false
+                        model.addChild(overlay)
+                        themedParts[name, default: []].append((model, materials, overlay))
                     }
-                    entity.children.forEach(collect)
+                    entity.children.filter { $0.name != Self.overlayName }.forEach(collect)
                 }
                 collect(part)
             }
@@ -308,48 +333,72 @@ final class TurntableScene {
         let fromLighting = t >= 1 ? nil : fromLighting
         for (name, copies) in themedParts {
             let source = from?.parts[name], target = to.parts[name]
-            // A surface cannot fade into another, so it changes halfway, while the colours are mid-fade.
-            let surface = (from != nil && t < 0.5 ? from : to)?.textures[name]
-            let maps = surface.flatMap { surfaceMaps[$0.name] }
-            for (model, original) in copies {
-                guard source != nil || target != nil || maps != nil else {
-                    model.model?.materials = original
-                    continue
-                }
-                model.model?.materials = original.map { material in
-                    guard var refinished = material as? PhysicallyBasedMaterial else { return material }
-                    let own = (refinished.baseColor.tint, refinished.roughness.scale, refinished.metallic.scale)
-                    let a = source.map(Self.look) ?? own
-                    let b = target.map(Self.look) ?? own
-                    refinished.baseColor.tint = a.0.blended(withFraction: CGFloat(t), of: b.0) ?? b.0
-                    refinished.roughness.scale = a.1 + (b.1 - a.1) * t
-                    refinished.metallic.scale = a.2 + (b.2 - a.2) * t
-                    if let surface, let maps {
-                        refinished.normal = .init(texture: .init(maps.normal))
-                        refinished.roughness = .init(
-                            scale: refinished.roughness.scale / TurntableTheme.PartTexture.roughnessMedian,
-                            texture: .init(maps.roughness)
-                        )
-                        if let color = maps.color { refinished.baseColor.texture = .init(color) }
-                        let repeats = spec.surfaceUnit / surface.tile
-                        refinished.textureCoordinateTransform = .init(scale: [repeats, repeats])
-                    }
-                    return refinished
+            let oldSurface = from?.textures[name], newSurface = to.textures[name]
+            for (model, original, overlay) in copies {
+                if from != nil, oldSurface != newSurface {
+                    // The old look stays underneath, whole, and the new one fades in over it.
+                    if !overlay.isEnabled { model.model?.materials = finished(original, source, source, 0, oldSurface) }
+                    overlay.model?.materials = finished(original, target, target, 1, newSurface, opacity: t)
+                    overlay.isEnabled = true
+                } else {
+                    model.model?.materials = finished(original, source, target, t, newSurface)
+                    overlay.isEnabled = false
                 }
             }
         }
+        let gainFrom = from?.lightGain ?? to.lightGain
+        let gain = gainFrom + (to.lightGain - gainFrom) * t
         let key = fromLighting.map { Self.mix($0.key, toLighting.key, t) } ?? toLighting.key
+        let size = fromLighting.map { $0.keySize + (toLighting.keySize - $0.keySize) * t } ?? toLighting.keySize
         for (entity, offset) in keyLamps {
             var lamp = key
-            lamp.position += offset
-            lamp.intensity /= Float(keyLamps.count)
+            lamp.position += offset * (size / keyLampSize)
+            lamp.intensity *= gain / Float(keyLamps.count)
             aim(entity, as: lamp, at: Self.keyTarget)
         }
-        aim(rimLamp, as: fromLighting.map { Self.mix($0.rim, toLighting.rim, t) } ?? toLighting.rim, at: rimTarget)
-        let environment = fromLighting.map { $0.environment + (toLighting.environment - $0.environment) * t } ?? toLighting.environment
+        var rim = fromLighting.map { Self.mix($0.rim, toLighting.rim, t) } ?? toLighting.rim
+        rim.intensity *= gain
+        aim(rimLamp, as: rim, at: rimTarget)
+        let environment = (fromLighting.map { $0.environment + (toLighting.environment - $0.environment) * t } ?? toLighting.environment) * gain
         let tableStudio = from.map { $0.surface.studio + (to.surface.studio - $0.surface.studio) * t } ?? to.surface.studio
         setStrength(of: studio, environment)
         setStrength(of: groundStudio, environment * tableStudio)
+    }
+
+    private static let overlayName = "overlay"
+
+    /// `original` refinished part way from `a` to `b`, with `surface` laid on it; see-through at `opacity`.
+    private func finished(
+        _ original: [any Material], _ a: TurntableTheme.PartFinish?, _ b: TurntableTheme.PartFinish?, _ t: Float,
+        _ surface: TurntableTheme.PartTexture?, opacity: Float? = nil
+    ) -> [any Material] {
+        let maps = surface.flatMap { surfaceMaps[$0.name] }
+        guard a != nil || b != nil || maps != nil || opacity != nil else { return original }
+        return original.map { material in
+            guard var refinished = material as? PhysicallyBasedMaterial else { return material }
+            let own = (refinished.baseColor.tint, refinished.roughness.scale, refinished.metallic.scale)
+            let a = a.map(Self.look) ?? own
+            let b = b.map(Self.look) ?? own
+            refinished.baseColor.tint = a.0.blended(withFraction: CGFloat(t), of: b.0) ?? b.0
+            refinished.roughness.scale = a.1 + (b.1 - a.1) * t
+            refinished.metallic.scale = a.2 + (b.2 - a.2) * t
+            if let surface, let maps {
+                refinished.normal = .init(texture: .init(maps.normal))
+                refinished.roughness = .init(
+                    scale: refinished.roughness.scale / TurntableTheme.PartTexture.roughnessMedian,
+                    texture: .init(maps.roughness)
+                )
+                if let color = maps.color { refinished.baseColor.texture = .init(color) }
+                let repeats = spec.surfaceUnit / surface.tile
+                refinished.textureCoordinateTransform = .init(scale: [repeats, repeats])
+            }
+            if let opacity {
+                refinished.blending = .transparent(opacity: .init(floatLiteral: opacity))
+                // A see-through surface keeps its full shine, so the shine fades in with it.
+                refinished.specular = .init(scale: refinished.specular.scale * opacity)
+            }
+            return refinished
+        }
     }
 
     private func setStrength(of entity: Entity, _ strength: Float) {
@@ -365,12 +414,24 @@ final class TurntableScene {
 
     private static func mix(_ a: TurntableLighting.Lamp, _ b: TurntableLighting.Lamp, _ t: Float) -> TurntableLighting.Lamp {
         TurntableLighting.Lamp(
-            position: a.position + (b.position - a.position) * t,
+            position: around(a.position, b.position, t),
             intensity: a.intensity + (b.intensity - a.intensity) * t,
             color: a.color + (b.color - a.color) * t,
             innerAngle: a.innerAngle + (b.innerAngle - a.innerAngle) * t,
             outerAngle: a.outerAngle + (b.outerAngle - a.outerAngle) * t
         )
+    }
+
+    /// A lamp moving to another place goes around the deck, keeping its distance and height, the shorter way. A
+    /// straight line would pass over the record, which then mirrors the lamp and flashes white.
+    private static func around(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ t: Float) -> SIMD3<Float> {
+        let flatA = simd_length(SIMD2(a.x, a.z)), flatB = simd_length(SIMD2(b.x, b.z))
+        let turnA = atan2(a.x, a.z), turnB = atan2(b.x, b.z)
+        var turn = turnB - turnA
+        if turn > .pi { turn -= 2 * .pi } else if turn < -.pi { turn += 2 * .pi }
+        let angle = turnA + turn * t
+        let flat = flatA + (flatB - flatA) * t
+        return [sin(angle) * flat, a.y + (b.y - a.y) * t, cos(angle) * flat]
     }
 
     // MARK: Frame updates
@@ -922,7 +983,7 @@ final class TurntableScene {
             var offset = SIMD3<Float>.zero
             if i > 0 {
                 let angle = Float(i - 1) / Float(count - 1) * 2 * .pi
-                offset = (across * cos(angle) + up * sin(angle)) * theme.keySize
+                offset = (across * cos(angle) + up * sin(angle)) * keyLampSize
             }
             var lamp = lighting.key
             lamp.position += offset
