@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T45** `ux` Re-render the website's photos and hero loop: the hero loop and the tonearm, label and low-front photos are rendered again in Blender from the current model, with the new needle and labels, in the same framing and lighting.
 - **T44** `ux` Update the website for 1.1: the view and theme pictures are rendered from 1.1, the page names version 1.1 instead of early access, and it mentions the four lightings. Checked locally at desktop size and live after deploying.
 
 ## 1.1 (2026-12-13)

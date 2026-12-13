@@ -7,6 +7,7 @@ with an album cover on the label and contrasty studio lighting. Reuses render.py
 Frames are written as <out folder>/<shot>/####.png; pass first and last (e.g. 1 1) for a still.
 HERO_LIGHTS="key,strip,rim,fill,pool,sheen" overrides the light strengths (default 100,6,40,3,0,0).
 HERO_VINYL_SPECKS and HERO_PLINTH_SPECKS add dust (default 0; the landing page uses none).
+HERO_CAMERA="x,y,z/tx,ty,tz/lens[/fstop]" replaces the shot's camera (the site's tonearm and label cards).
 HERO_TRANSPARENT=1 renders the deck alone on a transparent background (RGBA PNG; the floor only catches
 its shadow), and HERO_LENS overrides the lens in mm, e.g. 50 to fit the whole deck: the repo image uses it.
 
@@ -72,6 +73,13 @@ original_shot = render.shot
 
 
 def shot_loop(name, location, target, lens, folder, dof=None):
+    # HERO_CAMERA="x,y,z/tx,ty,tz/lens[/fstop]" places the camera by hand, for the site's close cards.
+    if os.environ.get("HERO_CAMERA"):
+        parts = os.environ["HERO_CAMERA"].split("/")
+        location = tuple(float(v) for v in parts[0].split(","))
+        target = tuple(float(v) for v in parts[1].split(","))
+        lens = float(parts[2])
+        dof = float(parts[3]) if len(parts) > 3 else None
     scene = bpy.context.scene
     # One turn at 33 1/3 rpm lasts 1.8 s.
     frames = round(1.8 * FPS)
