@@ -7,6 +7,12 @@
 ### M1 v1
 Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntable, and play it by dragging the tonearm or pressing buttons.
 
+- **T32** `bug` **Stop the deck loading for ever offline**
+
+  Found in the outage check on 2026-12-13: a track picked with the cable out left the deck spinning on "Loading" with no sound, also after the connection came back. MusicKit never answers a prepare made offline. The music panel also spoke about the internet, which is the top alert's job (Amit).
+
+  Done when: a start made offline fails at once with the offline alert, a hanging load gives up, the deck plays again once back online, and offline the music panel only says no music was found.
+
 - **T27** `ux` **Edit the camera views**
 
   Amit is still adjusting the camera views (top, side, tonearm close-up) with the adjust panel's sliders and Save. The close-up's CPU cost (T18) waits for the final views (Amit, 2026-12-13).
@@ -40,6 +46,14 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 ---
 
 ## Parked
+
+- **T33** `chore` **Check the no-subscription message**
+
+  Split from T8: the no-subscription alert on a real account without Apple Music. Its wording and button were checked forced on screen (T25).
+
+  Done when: signed in without a subscription, the alert shows and Open Music opens Music.
+
+  Parked by Claude on 2026-12-13 with Amit's go-ahead ("do what it takes"): it needs an Apple ID without a subscription.
 
 - **T30** `chore` **Check controls with VoiceOver**
 
