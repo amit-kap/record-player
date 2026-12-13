@@ -4,12 +4,6 @@
 
 ## Open items
 
-- **T37** `ux` **Give each theme a real surface**
-
-  The themes feel like colour fills, not surfaces (Amit, 2026-12-13). Lay a surface on the deck's body for each theme: grain, sheen and, for Walnut, wood grain, at real size.
-
-  Done when: each theme's body reads as a material in the side and top views, without a flat fill.
-
 ---
 
 ## Needs input

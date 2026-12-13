@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T37** `ux` Give each theme a real surface: Studio is textured powder coat, Midnight glossy lacquer with polishing swirls, Arctic White satin enamel, and Walnut real walnut grain, each at real size instead of a flat colour. Checked in the side, top and tonearm views.
 
 ## 1.0 (2026-12-13)
 - **T27** `ux` Edit the camera views: Amit's saved tonearm view (from the front left, low, light blur) and close-up blur are now the defaults, and the four camera cards in Look & Feel were rendered again from them and the new needle.

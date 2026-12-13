@@ -30,6 +30,14 @@ final class TurntableScene {
     private static let themeChangeTime: Float = 0.6
     /// The parts themes refinish, in the deck and in its mirrored copy, with the materials they were loaded with.
     private var themedParts: [String: [(model: ModelEntity, original: [any Material])]] = [:]
+    /// The themes' surface maps, by name, loaded with the scene so a theme change never waits for a file.
+    private var surfaceMaps: [String: SurfaceMaps] = [:]
+
+    private struct SurfaceMaps {
+        var normal: TextureResource
+        var roughness: TextureResource
+        var color: TextureResource?
+    }
     /// The upside-down copy of the deck that the table mirrors.
     private var mirrorCopy: Entity?
     /// The spots that make up the key lamp, each with its offset on the lamp's face, and the rim.
@@ -143,6 +151,7 @@ final class TurntableScene {
         buildLights()
         progress(0.65)
         try await applyEnvironment()
+        try await loadSurfaces()
         progress(0.8)
         collectThemedParts()
         applyLook(from: nil, fromLighting: nil, progress: 1)
@@ -262,8 +271,22 @@ final class TurntableScene {
         themeChange = change.progress < 1 ? change : nil
     }
 
+    private func loadSurfaces() async throws {
+        var seen = Set<String>()
+        for texture in TurntableTheme.all.flatMap(\.textures.values) where seen.insert(texture.name).inserted {
+            func load(_ map: String, _ semantic: TextureResource.Semantic) async throws -> TextureResource {
+                try await TextureResource(named: "surface-\(texture.name)-\(map)", in: .main, options: .init(semantic: semantic))
+            }
+            surfaceMaps[texture.name] = SurfaceMaps(
+                normal: try await load("normal", .normal),
+                roughness: try await load("roughness", .scalar),
+                color: texture.hasColor ? try await load("color", .color) : nil
+            )
+        }
+    }
+
     private func collectThemedParts() {
-        let names = Set(TurntableTheme.all.flatMap { $0.parts.keys })
+        let names = Set(TurntableTheme.all.flatMap { Array($0.parts.keys) + Array($0.textures.keys) })
         for name in names {
             for copy in [deck, mirrorCopy].compactMap({ $0 }) {
                 guard let part = copy.findEntity(named: name) else { continue }
@@ -285,8 +308,11 @@ final class TurntableScene {
         let fromLighting = t >= 1 ? nil : fromLighting
         for (name, copies) in themedParts {
             let source = from?.parts[name], target = to.parts[name]
+            // A surface cannot fade into another, so it changes halfway, while the colours are mid-fade.
+            let surface = (from != nil && t < 0.5 ? from : to)?.textures[name]
+            let maps = surface.flatMap { surfaceMaps[$0.name] }
             for (model, original) in copies {
-                guard source != nil || target != nil else {
+                guard source != nil || target != nil || maps != nil else {
                     model.model?.materials = original
                     continue
                 }
@@ -298,6 +324,16 @@ final class TurntableScene {
                     refinished.baseColor.tint = a.0.blended(withFraction: CGFloat(t), of: b.0) ?? b.0
                     refinished.roughness.scale = a.1 + (b.1 - a.1) * t
                     refinished.metallic.scale = a.2 + (b.2 - a.2) * t
+                    if let surface, let maps {
+                        refinished.normal = .init(texture: .init(maps.normal))
+                        refinished.roughness = .init(
+                            scale: refinished.roughness.scale / TurntableTheme.PartTexture.roughnessMedian,
+                            texture: .init(maps.roughness)
+                        )
+                        if let color = maps.color { refinished.baseColor.texture = .init(color) }
+                        let repeats = spec.surfaceUnit / surface.tile
+                        refinished.textureCoordinateTransform = .init(scale: [repeats, repeats])
+                    }
                     return refinished
                 }
             }

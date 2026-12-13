@@ -119,6 +119,9 @@ struct TurntableSpec: Sendable, Identifiable {
     var buttonHeight: Float
     /// How close to the arm, on the table plane, a press must be to grab it.
     var armGrabDistance: Float
+    /// Metres one unit of the model's surface coordinates covers (`GRAIN_TILE` in the model script), so a theme's
+    /// surface is laid at its real size.
+    var surfaceUnit: Float
 
     var views: [TurntableCameraView: CameraPose]
 
@@ -179,6 +182,7 @@ extension TurntableSpec {
         armGrabHeight: 0.035,
         buttonHeight: 0.008,
         armGrabDistance: 0.040,  // the tube bows up to 34 mm off the pivot-to-stylus line
+        surfaceUnit: 0.022,
         views: [
             .top: CameraPose(yaw: 0, elevation: 90, halfExtent: [0.230, 0.180]),
             // The product three-quarter shot (ref/AT-LP140XP/side-view.png), feet included.

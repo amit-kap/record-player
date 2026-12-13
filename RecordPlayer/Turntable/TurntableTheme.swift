@@ -40,6 +40,23 @@ struct TurntableTheme: Sendable, Identifiable, Equatable {
     /// Parts of the model file, by name, refinished for this theme. Parts not named keep the model's own finish.
     var parts: [String: PartFinish] = [:]
 
+    /// A surface laid on a part, so it reads as a material rather than a colour (decision 92): the maps bundled as
+    /// `surface-<name>-normal.png` and `-roughness.png`, and `-color.png` when `hasColor`. Made by
+    /// `scripts/build-surfaces.sh`.
+    struct PartTexture: Sendable, Equatable {
+        var name: String
+        /// Metres one repeat of the maps covers.
+        var tile: Float
+        /// The colour map multiplies the part's colour, which is then the brightest tone of the surface.
+        var hasColor = false
+
+        /// The roughness maps' median: the theme's roughness is divided by it, so the maps only add variation.
+        static let roughnessMedian: Float = 0.4
+    }
+
+    /// Parts of the model file, by name, with a surface laid on them.
+    var textures: [String: PartTexture] = [:]
+
     var surface: Surface
     var strobeDots: Finish
     var vinyl: Finish
@@ -68,6 +85,8 @@ struct TurntableTheme: Sendable, Identifiable, Equatable {
     static let studio = TurntableTheme(
         id: "studio",
         title: "Studio",
+        // Textured powder coat: a fine pebbled grain and cloudy roughness that breaks the highlights up.
+        textures: bodyTexture(PartTexture(name: "powder", tile: 0.066)),
         surface: Surface(finish: Finish(white: 0.30, roughness: 0.3, metallic: 1), brushed: 0.0, mirror: 0.7, studio: 1.0),
         strobeDots: Finish(white: 0.42, roughness: 0.5, metallic: 0),
         vinyl: Finish(white: 0.012, roughness: 0.38, metallic: 0),
@@ -89,24 +108,31 @@ struct TurntableTheme: Sendable, Identifiable, Equatable {
         let gloss = PartFinish(color: [0.02, 0.02, 0.022], roughness: 0.18, metallic: 0)
         theme.parts["Static_Plinth"] = gloss
         theme.parts["Plinth"] = gloss
+        // Deep lacquer: a faint orange-peel ripple in the reflections and fine polishing swirls.
+        theme.textures = bodyTexture(PartTexture(name: "lacquer", tile: 0.132))
         return theme
     }()
 
     /// A white plinth, satin, under the studio's silver top plate and dark table.
     static let arctic: TurntableTheme = {
         var theme = studio.retitled(id: "arctic", title: "Arctic White")
-        let satin = PartFinish(color: [0.82, 0.82, 0.81], roughness: 0.32, metallic: 0)
+        let satin = PartFinish(color: [0.72, 0.72, 0.71], roughness: 0.32, metallic: 0)
         theme.parts["Static_Plinth"] = satin
         theme.parts["Plinth"] = satin
+        // Satin enamel: a soft eggshell grain and a gently clouded sheen.
+        theme.textures = bodyTexture(PartTexture(name: "satin", tile: 0.066))
         return theme
     }()
 
     /// A plinth of oiled walnut. The table stays the dark polished metal (decision 19); only the deck is wood.
     static let walnut: TurntableTheme = {
         var theme = studio.retitled(id: "walnut", title: "Walnut")
-        let wood = PartFinish(color: [0.24, 0.12, 0.055], roughness: 0.42, metallic: 0)
+        // The colour is the wood's lightest tone; the grain map darkens it (printed by build-surfaces.sh).
+        let wood = PartFinish(color: [0.37, 0.24, 0.155], roughness: 0.42, metallic: 0)
         theme.parts["Static_Plinth"] = wood
         theme.parts["Plinth"] = wood
+        // Oiled walnut, the grain running left to right: rings, fibre streaks and open pores.
+        theme.textures = bodyTexture(PartTexture(name: "walnut", tile: 0.33, hasColor: true))
         return theme
     }()
 
@@ -115,9 +141,14 @@ struct TurntableTheme: Sendable, Identifiable, Equatable {
 
     static func named(_ id: String?) -> TurntableTheme? { all.first { $0.id == id } }
 
+    /// The deck's body: the plinth kept apart for the reflection and the static parts joined under its material.
+    private static func bodyTexture(_ texture: PartTexture) -> [String: PartTexture] {
+        ["Static_Plinth": texture, "Plinth": texture]
+    }
+
     private func retitled(id: String, title: String) -> TurntableTheme {
         TurntableTheme(
-            id: id, title: title, parts: parts, surface: surface, strobeDots: strobeDots, vinyl: vinyl,
+            id: id, title: title, parts: parts, textures: textures, surface: surface, strobeDots: strobeDots, vinyl: vinyl,
             vinylSmooth: vinylSmooth, vinylStreak: vinylStreak, label: label, keySize: keySize,
             keySamples: keySamples, studio: studio, studioTurn: studioTurn, studioTilt: studioTilt,
             studioLampLevel: studioLampLevel, strobeLight: strobeLight
