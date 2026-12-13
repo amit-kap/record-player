@@ -4,6 +4,12 @@
 
 ## Open items
 
+- **T40** `ux` **Rework themes, lighting and their fade**
+
+  Arctic White looks washed out, a theme or lighting change looks like a jump, and the lightings add little and look dull (Amit, 2026-12-13). Review with Fable and apply its conclusions.
+
+  Done when: Arctic White holds shape and detail, the change between any two themes or lightings is a smooth fade, and each lighting gives the deck a distinct, lively mood.
+
 ---
 
 ## Needs input
