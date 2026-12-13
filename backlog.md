@@ -7,6 +7,12 @@
 ### M1 v1
 Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntable, and play it by dragging the tonearm or pressing buttons.
 
+- **T35** `ux` **Fix tonearm camera and needle**
+
+  In the tonearm view the camera rides with the arm, and the needle looks like it floats: it is 0.8 mm thin, the cartridge hangs 3.5 mm over the vinyl and nothing marks where it touches (Amit, 2026-12-13). Hold the camera still, and give the cartridge a visible cantilever into the groove, set lower, with a small shadow at the tip.
+
+  Done when: the tonearm view stays still while the arm moves, and the needle is seen touching the record in all four views.
+
 - **T27** `ux` **Edit the camera views**
 
   Amit is still adjusting the camera views (top, side, tonearm close-up) with the adjust panel's sliders and Save. The close-up's CPU cost (T18) waits for the final views (Amit, 2026-12-13).
