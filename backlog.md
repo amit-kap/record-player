@@ -63,16 +63,6 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 
   Milestone: M1
 
-- **T22** `feat` **Add crash and error reporting**
-
-  For the friends' build. Amit said "later" on 2026-12-01 (proposed: Sentry free plan; needs his account and DSN).
-
-  Done when: a crash in the friends' build shows up in the reporting service.
-
-  Question: This needs your Sentry account and its DSN (the free plan is enough). Will you create the project and give me the DSN, or leave crash reporting out of v1?
-
-  Milestone: M1
-
 - **T23** `feat` **Add a control to switch decks**
 
   Left for Later in `docs/prd.md`; model switching waits for Amit's list of models.
@@ -86,6 +76,14 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 ---
 
 ## Parked
+
+- **T22** `feat` **Add crash and error reporting**
+
+  For the friends' build. Amit said "later" on 2026-12-01 (proposed: Sentry free plan; needs his account and DSN).
+
+  Done when: a crash in the friends' build shows up in the reporting service.
+
+  Parked by Amit on 2026-12-13: left out of v1.
 
 - **T21** `chore` **Release from GitHub Actions**
 
