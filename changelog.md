@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T41** `ux` Draw lighting cards as designed, solid scrolling side panels: the lighting cards are drawn as in the Duet design, both side panels are 90% opaque, and the Look & Feel cards scroll when the window is short.
 - **T40** `ux` Rework themes, lighting and their fade: Arctic White keeps its shape instead of washing out; each lighting moves the lamps and has its own mood (warm studio, amber evening with blue dusk, cool window daylight, hard spotlight); changing theme or lighting is a smooth 0.9 s fade with no jump, flash or snap. Reviewed with Fable; checked in renders of every theme under every lighting and in recorded fades.
 - **T39** `ux` Make the deck's printed text readable: every label is real lettering in a bold face and a little larger, the ±8 and ±16 keys are printed dark, and the pitch scale's lines are thicker. Midnight's swirls are softer. Checked from the top in all four themes.
 - **T38** `ux` Show the markings on Arctic White: the body's text and markings, such as the pitch scale by the slider, are printed in charcoal on that theme so they can be read.

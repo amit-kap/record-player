@@ -71,7 +71,7 @@ struct HUDDetailPanel: View {
         .frame(width: HUDLayout.detailWidth, alignment: .leading)
         .frame(maxHeight: .infinity)
         .clipped()
-        .hudGlass()
+        .hudGlass(panel: true)
         // Any record arriving on the platter brings the player (picked here, put back at launch, or loaded by a
         // debug flag); an empty platter brings the search.
         .onChange(of: searchRequest) { show(player: false) }

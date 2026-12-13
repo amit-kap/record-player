@@ -37,12 +37,16 @@ extension Font {
 }
 
 extension View {
-    /// Dark translucent glass with a hairline border.
-    func hudGlass(radius: CGFloat = 10) -> some View {
+    /// Dark translucent glass with a hairline border. A side panel (`panel`) is 90% opaque, so the deck barely shows
+    /// through behind its text.
+    func hudGlass(radius: CGFloat = 10, panel: Bool = false) -> some View {
         background {
             RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .fill(.ultraThinMaterial)
-                .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(.black.opacity(0.45)))
+                .overlay(
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .fill(panel ? Color(red: 18 / 255, green: 18 / 255, blue: 20 / 255).opacity(0.9) : .black.opacity(0.45))
+                )
                 .overlay(
                     RoundedRectangle(cornerRadius: radius, style: .continuous)
                         .strokeBorder(.white.opacity(0.1), lineWidth: 0.5)
