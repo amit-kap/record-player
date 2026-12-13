@@ -29,16 +29,6 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 
 ## Needs input
 
-- **T12** `chore` **Check deck buttons, tonearm drag and GPU**
-
-  (was V7) Check the GPU load. One at-rest reading of about 27% CPU could not be repeated in a 40-second soak or 15 other launches. On 2026-12-08 with a real pointer on the signed build, the start/stop button started and stopped the deck, and dragging the tonearm in the top view moved it with the pointer and sought on drop.
-
-  Done when: the GPU load has been checked at rest and while playing and the result is written down.
-
-  Question: A clean GPU reading needs the window in front and the Mac otherwise idle. On 2026-12-12 you were using Chrome, so the deck was covered and drew nothing. At rest with the app in front, GPU was 2.3% system-wide. Will you leave the app in front and the Mac idle for two minutes so I can measure, or measure it yourself?
-
-  Milestone: M1
-
 - **T13** `chore` **Check media keys, frame rate and access**
 
   (was V8) Amit likes the camera glide, the following camera and the record change as they are (2026-12-12: "i like the current - dont change"). Left: the media keys; the tonearm drag in the tonearm view and between the panels; 60 fps with the blur on, during a label swap and during a record change; VoiceOver and Reduce Motion; and the lighting in the running app (60 fps with five shadowed lamps, the tonearm blur, the creeping dots).
@@ -52,6 +42,14 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 ---
 
 ## Parked
+
+- **T12** `chore` **Check deck buttons, tonearm drag and GPU**
+
+  (was V7) Check the GPU load. One at-rest reading of about 27% CPU could not be repeated in a 40-second soak or 15 other launches. On 2026-12-08 with a real pointer on the signed build, the start/stop button started and stopped the deck, and dragging the tonearm in the top view moved it with the pointer and sought on drop.
+
+  Done when: the GPU load has been checked at rest and while playing and the result is written down.
+
+  Parked by Amit on 2026-12-13.
 
 - **T11** `chore` **Check network notices on real stall**
 
