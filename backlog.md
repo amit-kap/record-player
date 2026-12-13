@@ -7,6 +7,12 @@
 ### M1 v1
 Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntable, and play it by dragging the tonearm or pressing buttons.
 
+- **T27** `ux` **Edit the camera views**
+
+  Amit is still adjusting the camera views (top, side, tonearm close-up) with the adjust panel's sliders and Save. The close-up's CPU cost (T18) waits for the final views (Amit, 2026-12-13).
+
+  Done when: Amit has saved the views he wants and they are the app's defaults.
+
 - **T25** `ux` **Design the system notices**
 
   The notices at the top of the deck (hotspot or limited connection, offline, stalled stream, back online) look like a plain system message placed on the window. They need a proper design session with Amit, to fit the app's look (Amit, 2026-12-13).
@@ -16,16 +22,6 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 ---
 
 ## Needs input
-
-- **T18** `ux` **Check close-up view CPU cost**
-
-  The close-up view costs about 31% CPU while playing in the signed build (top view 19%). It is worth a look against the rule to keep the CPU low (2026-12-08 checks).
-
-  Done when: the close-up view's CPU while playing is measured again and either lowered or accepted by Amit.
-
-  Question: Measuring the close-up view needs the app in front and playing on normal Wi-Fi; on the hotspot playback skips (T2). Will you leave it playing in the close-up view, in front, for two minutes on home Wi-Fi so I can measure, or accept 31%?
-
-  Milestone: M1
 
 - **T13** `chore` **Check media keys, frame rate and access**
 
@@ -100,6 +96,14 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 ---
 
 ## Parked
+
+- **T18** `ux` **Check close-up view CPU cost**
+
+  The close-up view costs about 31% CPU while playing in the signed build (top view 19%). It is worth a look against the rule to keep the CPU low (2026-12-08 checks).
+
+  Done when: the close-up view's CPU while playing is measured again and either lowered or accepted by Amit.
+
+  Parked by Amit on 2026-12-13: until he has finished editing the camera views (T27); then the final close-up is measured.
 
 - **T2** `bug` **Fix playback over iPhone hotspot**
 
