@@ -216,14 +216,12 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
             if let album = albums[choice.id] { return try await record(id: choice.id, album: album) }
             if let playlist = playlists[choice.id] { return try await record(id: choice.id, playlist: playlist) }
             if let record = try await lookUp(id: choice.id) { return record }
-            throw RecordSourceProblem.failed(
-                title: "This album isn\u{2019}t on Apple Music", detail: "It can\u{2019}t be streamed. Pick another album."
-            )
+            throw RecordSourceProblem.unavailable(title: "\u{201C}\(choice.title)\u{201D} isn\u{2019}t on Apple Music")
         } catch let problem as RecordSourceProblem {
             throw problem
         } catch {
             logger.error("Loading \(choice.id, privacy: .public) failed: \(String(describing: error), privacy: .public)")
-            throw Self.problem(from: error, title: "Couldn\u{2019}t open \u{201C}\(choice.title)\u{201D}")
+            throw Self.problem(from: error, title: "Couldn\u{2019}t open \u{201C}\(choice.title)\u{201D}", detail: "Try again, or pick another album.")
         }
     }
 
@@ -274,10 +272,7 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
             // A library album only streams, through the subscription (Amit, 2026-11-29). Songs the Apple Music album
             // lacks are left off the record.
             guard let stream = await stream(for: detailed, playing: tracks) else {
-                throw RecordSourceProblem.failed(
-                    title: "\u{201C}\(detailed.title)\u{201D} isn\u{2019}t on Apple Music",
-                    detail: "It can\u{2019}t be streamed. Pick another album."
-                )
+                throw RecordSourceProblem.unavailable(title: "\u{201C}\(detailed.title)\u{201D} isn\u{2019}t on Apple Music")
             }
             let kept = zip(tracks, stream.tracks).filter { $0.1 != nil }
             tracks = kept.map(\.0)
@@ -317,9 +312,7 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
     ) throws -> Record {
         let playable = tracks.filter { ($0.duration ?? 0) > 0 }
         guard !playable.isEmpty else {
-            throw RecordSourceProblem.failed(
-                title: "\u{201C}\(title)\u{201D} can\u{2019}t play", detail: "None of its songs are available to stream here."
-            )
+            throw RecordSourceProblem.unavailable(title: "\u{201C}\(title)\u{201D} can\u{2019}t be played")
         }
         loaded[id] = playable
         return Record(
@@ -437,11 +430,13 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
     private let network = NetworkStatus.shared
 
     /// A plain reason for `error`, titled `title` (what could not be done).
-    private static func problem(from error: Error, title: String) -> RecordSourceProblem {
+    private static func problem(
+        from error: Error, title: String, detail: String = "Apple Music didn\u{2019}t answer. Try again in a moment."
+    ) -> RecordSourceProblem {
         if let problem = error as? RecordSourceProblem { return problem }
         if (error as? URLError)?.code == .notConnectedToInternet { return .offline }
         return .failed(
-            title: title, detail: "Apple Music didn\u{2019}t answer. Try again in a moment.",
+            title: title, detail: detail,
             reason: deepestReason(of: error as NSError)
         )
     }

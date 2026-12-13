@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T34** `ux` Build the panel issue designs: the Music Library's loading, empty and problem states and the empty player now match the Duet frames 2.1–5.7, with actions as links in the second line and a generic vinyl cover. Each state was captured from the debug build, and the two "pick" links were clicked.
 - **T11** `chore` Check network notices on real stall: with the cable out for 2 minutes during a song (2026-12-13), the offline alert came in and Back online followed; the song played on from Apple's buffer, so no mid-song stall showed. A track change offline left the deck stuck, fixed in T32.
 - **T8** `chore` Check search speed and failure messages: a search with the cable out failed at once and showed the panel's message, and the results came back on their own after reconnecting (2026-12-13). The no-subscription check is parked as T33.
 - **T32** `bug` Stop the deck loading for ever offline: a start made offline is refused at once with the offline alert (12 tries in the cable-out check, none hung), a hanging load gives up after 20 s, and offline the music panel says "No music found" with Check again.

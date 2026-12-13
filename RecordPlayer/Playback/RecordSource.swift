@@ -24,6 +24,8 @@ enum RecordSourceProblem: Error, Equatable, Sendable {
     case offline
     /// Something else: what happened, what it means or what to do, and the system's own words when it gave any.
     case failed(title: String, detail: String, reason: String? = nil)
+    /// This album can't be had here, so trying again won't help: pick another.
+    case unavailable(title: String)
 
     /// What the user can do about it, as the alert's button.
     enum Fix: Sendable { case retry, openMusic, openSettings }
@@ -35,6 +37,7 @@ enum RecordSourceProblem: Error, Equatable, Sendable {
         case .noSubscription: "Apple Music subscription needed"
         case .offline: "No internet connection"
         case .failed(let title, _, _): title
+        case .unavailable(let title): title
         }
     }
 
@@ -45,6 +48,7 @@ enum RecordSourceProblem: Error, Equatable, Sendable {
         case .noSubscription: "Sign in to the Music app with an account that has one."
         case .offline: "Music can\u{2019}t play while this Mac is offline."
         case .failed(_, let detail, _): detail
+        case .unavailable: "Pick another album."
         }
     }
 
@@ -58,7 +62,7 @@ enum RecordSourceProblem: Error, Equatable, Sendable {
         switch self {
         case .accessDenied: .openSettings
         case .noSubscription: .openMusic
-        case .offline, .failed: .retry
+        case .offline, .failed, .unavailable: .retry
         }
     }
 
@@ -101,7 +105,7 @@ final class FixedRecordSource: RecordSource {
     func search(_ term: String) async throws -> [RecordChoice] { [] }
 
     func record(for choice: RecordChoice) async throws -> Record {
-        guard let record = records.first(where: { $0.id == choice.id }) else { throw RecordSourceProblem.failed(title: "That album is gone", detail: "Pick another album.") }
+        guard let record = records.first(where: { $0.id == choice.id }) else { throw RecordSourceProblem.unavailable(title: "That album is gone") }
         return record
     }
 

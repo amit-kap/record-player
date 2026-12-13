@@ -19,6 +19,44 @@ struct HUDSearchPanel: View {
     /// `--search <term>` (debug) starts with that query, for screenshots.
     @State private var query = HUDSearchPanel.initialQuery
 
+    #if DEBUG
+    /// `--panel <state>` (debug) shows one of the list's states and keeps it, for screenshots: loading, offline,
+    /// recents-failed, no-recents, search-loading, search-failed, no-match, pick-failed, pick-unavailable. The
+    /// search ones need `--search <term>`.
+    private static var forcedState: String? {
+        let arguments = CommandLine.arguments
+        guard let flag = arguments.firstIndex(of: "--panel"), arguments.count > flag + 1 else { return nil }
+        return arguments[flag + 1]
+    }
+
+    private func force(_ state: String, source: RecordSource) async {
+        let timeout = "The request timed out."
+        switch state {
+        case "loading": return
+        case "offline": libraryProblem = .offline
+        case "recents-failed": libraryProblem = .failed(title: "", detail: "", reason: timeout)
+        case "no-recents": library = []
+        case "pick-failed", "pick-unavailable":
+            library = (try? await source.browse()) ?? []
+            guard let first = library?.first else { return }
+            failedPick = first
+            pickProblem = state == "pick-failed"
+                ? .failed(title: "Couldn\u{2019}t open \u{201C}\(first.title)\u{201D}", detail: "", reason: timeout)
+                : .unavailable(title: "\u{201C}\(first.title)\u{201D} isn\u{2019}t on Apple Music")
+        default: library = (try? await source.browse()) ?? []
+        }
+    }
+    #endif
+
+    /// `--panel none` (debug): the list as if no source were connected.
+    private static var forcesNoSource: Bool {
+        #if DEBUG
+        forcedState == "none"
+        #else
+        false
+        #endif
+    }
+
     private static var initialQuery: String {
         #if DEBUG
         let arguments = CommandLine.arguments
@@ -34,6 +72,8 @@ struct HUDSearchPanel: View {
     @State private var catalog: [RecordChoice]?
     @State private var catalogProblem: RecordSourceProblem?
     @State private var pickProblem: RecordSourceProblem?
+    /// The album whose opening failed, shown with `pickProblem`.
+    @State private var failedPick: RecordChoice?
     /// The record being fetched. The panel waits while it is set.
     @State private var loadingID: String?
     /// Bumped by "Try again" to rerun the failed call.
@@ -74,6 +114,7 @@ struct HUDSearchPanel: View {
         .accessibilityLabel("Music Library")
         .onAppear { searchFocused = model.record == nil }
         .task(id: libraryAttempt) { await loadLibrary() }
+        .onChange(of: query) { pickProblem = nil }
         .task(id: SearchKey(term: isSearching ? term : "", attempt: searchAttempt)) { await runSearch() }
     }
 
@@ -83,6 +124,12 @@ struct HUDSearchPanel: View {
         guard let source else { return }
         library = nil
         libraryProblem = nil
+        #if DEBUG
+        if let forced = Self.forcedState {
+            await force(forced, source: source)
+            return
+        }
+        #endif
         do {
             let loaded = try await source.browse()
             guard !Task.isCancelled else { return }
@@ -97,6 +144,18 @@ struct HUDSearchPanel: View {
     private func runSearch() async {
         catalog = nil
         catalogProblem = nil
+        #if DEBUG
+        switch Self.forcedState {
+        case "search-loading": return
+        case "search-failed":
+            catalogProblem = .failed(title: "", detail: "", reason: "The request timed out.")
+            return
+        case "no-match":
+            catalog = []
+            return
+        default: break
+        }
+        #endif
         guard isSearching, let source, source.canSearch else { return }
         let asked = term
         do {
@@ -120,6 +179,7 @@ struct HUDSearchPanel: View {
         }
         loadingID = choice.id
         pickProblem = nil
+        failedPick = choice
         // The label's cover starts loading now, while the album's details are fetched, so it is ready when the
         // record lands on the platter.
         if let artwork = choice.artwork {
@@ -184,24 +244,44 @@ struct HUDSearchPanel: View {
 
     // MARK: Content
 
+    /// Each state of the list, an issue or a list. A change crossfades.
     @ViewBuilder
     private var content: some View {
-        if source == nil {
-            message("Records arrive once Apple Music is connected.").frame(height: 96)
-        } else if isSearching {
-            searchResults
-        } else if let libraryProblem {
-            problemView(libraryProblem) { libraryAttempt += 1 }.frame(height: 120)
-        } else if let library {
-            let played = library.filter { $0.kind == .album }
-            if played.isEmpty {
-                message("Nothing played on Apple Music lately. Search for an album.").frame(height: 96)
+        Group {
+            if source == nil || Self.forcesNoSource {
+                HUDIssue(symbol: "opticaldisc", title: "No albums yet", detail: "Your albums will show here.")
+            } else if let pickProblem, let failedPick {
+                pickIssue(pickProblem, choice: failedPick)
+            } else if isSearching {
+                searchResults
+            } else if let libraryProblem {
+                issue(libraryProblem, failed: "Couldn\u{2019}t load recent albums") { libraryAttempt += 1 }
+            } else if let library {
+                let played = library.filter { $0.kind == .album }
+                if played.isEmpty {
+                    HUDIssue(symbol: "clock.arrow.circlepath", title: "No recent albums", detail: "Search above to find one.")
+                } else {
+                    scrolling { section("Recents", played) }
+                }
             } else {
-                scrolling { section("Recents", played) }
+                loader
             }
-        } else {
-            loader
         }
+        .transition(.opacity)
+        .animation(.easeInOut(duration: 0.25), value: contentKey)
+    }
+
+    /// Which of `content`'s states shows, so a change between them crossfades.
+    private var contentKey: String {
+        if source == nil || Self.forcesNoSource { return "none" }
+        if pickProblem != nil, failedPick != nil { return "pick" }
+        if isSearching {
+            if catalogProblem != nil { return "search problem" }
+            return catalog?.contains { $0.kind == .album } == true ? "results" : "search mark"
+        }
+        if libraryProblem != nil { return "library problem" }
+        guard let library else { return "loading" }
+        return library.contains { $0.kind == .album } ? "recents" : "no recents"
     }
 
     /// The loader in the middle of the space under the search field.
@@ -212,51 +292,31 @@ struct HUDSearchPanel: View {
     /// The loader, or when nothing matched, the same square crossed out with a nudge to change the words under it.
     /// One view for both, so the loader's note glides to a stop and is crossed out in place.
     private func searchState(isLoading: Bool) -> some View {
-        VStack(spacing: 16) {
+        HUDIssue(
+            title: isLoading ? "Loading" : "No albums match \u{201C}\(term)\u{201D}",
+            detail: isLoading ? nil : "Try another spelling or fewer words."
+        ) {
             HUDSearchMark(isLoading: isLoading)
-            if !isLoading {
-                VStack(spacing: 4) {
-                    Text("No albums match \u{201C}\(term)\u{201D}")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.85))
-                        .lineLimit(2)
-                    Text("Try another spelling or fewer words.")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.white.opacity(0.5))
-                }
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 8)
-                .transition(.opacity)
-            }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(.easeInOut(duration: 0.4), value: isLoading)
-        .accessibilityElement(children: .combine)
     }
 
     /// Apple Music catalog albums that match, once the search answers.
     @ViewBuilder
     private var searchResults: some View {
         let found = (catalog ?? []).filter { $0.kind == .album }
-        if catalogProblem == nil, catalog == nil || found.isEmpty {
+        if let catalogProblem {
+            issue(catalogProblem, failed: "Couldn\u{2019}t search albums") { searchAttempt += 1 }
+        } else if catalog == nil || found.isEmpty {
             searchState(isLoading: catalog == nil)
         } else {
-            scrolling {
-                if let catalogProblem {
-                    problemView(catalogProblem) { searchAttempt += 1 }.frame(height: 96)
-                } else {
-                    section("Apple Music", found)
-                }
-            }
+            scrolling { section("Apple Music", found) }
         }
     }
 
     private func scrolling<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                if let pickProblem {
-                    problemText(pickProblem).padding(.horizontal, 8).padding(.vertical, 8)
-                }
                 content()
             }
             .padding(.bottom, 8)
@@ -295,46 +355,49 @@ struct HUDSearchPanel: View {
         }
     }
 
-    // MARK: States
+    // MARK: Issues
 
-    private func message(_ text: String) -> some View {
-        Text(text)
-            .font(.system(size: 12))
-            .foregroundStyle(.white.opacity(0.5))
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 8)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    /// A list that couldn't load. The panel speaks only of music: a lost connection is the top alert's to tell
+    /// (Amit, 2026-12-13), so offline it just finds none. The system's own words show on hover.
+    private func issue(
+        _ problem: RecordSourceProblem, failed title: String, retry: @escaping () -> Void
+    ) -> HUDIssue<HUDIssueSymbol> {
+        if problem == .offline {
+            return HUDIssue(
+                symbol: "music.note.slash", title: "No music found", detail: "[Check again](rp:retry) in a moment.",
+                act: { _ in retry() }
+            )
+        }
+        return HUDIssue(
+            symbol: "exclamationmark.circle", title: title, detail: "[Try again](rp:retry) in a moment.",
+            help: problem.reason, act: { _ in retry() }
+        )
     }
 
-    /// What went wrong, then what it means; the system's own words on hover. The panel speaks only of music: a lost
-    /// connection is the top alert's to tell (Amit, 2026-12-13), so offline it just finds none.
-    private func problemText(_ problem: RecordSourceProblem) -> some View {
-        VStack(spacing: 2) {
-            Text(problem == .offline ? "No music found" : problem.title)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.8))
-            if problem != .offline {
-                Text(problem.detail)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.white.opacity(0.5))
+    /// An album that couldn't be opened: its cover in place of the icon, and the list gone until another is picked.
+    @ViewBuilder
+    private func pickIssue(_ problem: RecordSourceProblem, choice: RecordChoice) -> some View {
+        if problem == .offline {
+            issue(problem, failed: "") { Task { await pick(choice) } }
+        } else {
+            HUDIssue(
+                title: problem.title, detail: Self.pickDetail(problem), help: problem.reason,
+                act: { action in
+                    if action == "retry" {
+                        Task { await pick(choice) }
+                    } else {
+                        pickProblem = nil
+                    }
+                }
+            ) {
+                HUDChoiceCover(choice: choice, side: HUDIssueTile.side, radius: HUDIssueTile.side / 4)
             }
         }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-        .help(problem.reason ?? "")
     }
 
-    /// What went wrong, and a button that runs the call again.
-    private func problemView(_ problem: RecordSourceProblem, retry: @escaping () -> Void) -> some View {
-        VStack(spacing: 8) {
-            problemText(problem)
-            Button(problem == .offline ? "Check again" : "Try again", action: retry)
-                .buttonStyle(.plain)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(Color.hudAccent)
-        }
-        .padding(.horizontal, 8)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    private static func pickDetail(_ problem: RecordSourceProblem) -> String {
+        if case .unavailable = problem { return "[Pick another album](rp:back)." }
+        return "[Try again](rp:retry), or [pick another album](rp:back)."
     }
 }
 
@@ -424,7 +487,7 @@ private struct HUDChoiceCover: View {
 /// reduced motion the note rests in the middle and is simply crossed out.
 struct HUDSearchMark: View {
     let isLoading: Bool
-    var side: CGFloat = 72
+    var side: CGFloat = HUDIssueTile.side
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// When the gliding began to slow, and where the carousel was then.
@@ -537,10 +600,10 @@ extension View {
     }
 }
 
-private extension View {
+extension View {
     /// The rounded square that holds the loader and the no-match mark.
     func hudStateTile(side: CGFloat) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: side / 4, style: .continuous)
         return frame(width: side, height: side)
             .background(shape.fill(.white.opacity(0.08)))
             .clipShape(shape)

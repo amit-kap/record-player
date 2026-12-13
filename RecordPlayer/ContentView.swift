@@ -338,7 +338,7 @@ struct ContentView: View {
         case .offline: "wifi.slash"
         case .noSubscription: "music.note"
         case .accessDenied: "lock.fill"
-        case .failed: "exclamationmark.triangle.fill"
+        case .failed, .unavailable: "exclamationmark.triangle.fill"
         }
         let action = switch problem.fix {
         case .retry: "Try again"

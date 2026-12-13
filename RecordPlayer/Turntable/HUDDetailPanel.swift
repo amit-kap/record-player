@@ -26,7 +26,7 @@ struct HUDDetailPanel: View {
         self.searchRequest = searchRequest
         self.choose = choose
         self.hide = hide
-        _showsPlayer = State(initialValue: (model.record != nil || model.change != nil) && !Self.opensSearch)
+        _showsPlayer = State(initialValue: (model.record != nil || model.change != nil || Self.opensPlayer) && !Self.opensSearch)
         Logger(subsystem: "com.amitka.recordplayer", category: "connection")
             .notice("panel: opens on \(model.record == nil ? "search" : "player", privacy: .public)")
     }
@@ -35,6 +35,15 @@ struct HUDDetailPanel: View {
     private static var opensSearch: Bool {
         #if DEBUG
         CommandLine.arguments.contains("--records")
+        #else
+        false
+        #endif
+    }
+
+    /// `--player` (debug) opens the player even with nothing on the platter, for screenshots.
+    private static var opensPlayer: Bool {
+        #if DEBUG
+        CommandLine.arguments.contains("--player")
         #else
         false
         #endif
@@ -149,19 +158,23 @@ private struct HUDPlayerScreen: View {
         VStack(alignment: .leading, spacing: 0) {
             header
                 .padding(.bottom, 10)
-            HUDCover(artwork: artwork, side: Self.contentWidth)
-                .padding(.bottom, 16)
-            info
-                .padding(.bottom, 16)
-            if hasStarted {
-                progress
-                    .padding(.bottom, 12)
-                    .transition(.opacity)
+            if model.record == nil, model.change == nil {
+                empty
+            } else {
+                HUDCover(artwork: artwork, side: Self.contentWidth)
+                    .padding(.bottom, 16)
+                info
+                    .padding(.bottom, 16)
+                if hasStarted {
+                    progress
+                        .padding(.bottom, 12)
+                        .transition(.opacity)
+                }
+                transport
+                HUDTrackList(model: model)
+                    .padding(.top, 14)
+                HUDRecordDetails(record: model.record)
             }
-            transport
-            HUDTrackList(model: model)
-                .padding(.top, 14)
-            HUDRecordDetails(record: model.record)
         }
         .padding(HUDLayout.detailPadding)
         .frame(width: HUDLayout.detailWidth)
@@ -202,6 +215,36 @@ private struct HUDPlayerScreen: View {
         } trailing: {
             EmptyView()
         }
+    }
+
+    // MARK: Empty
+
+    /// No record on the platter: a slashed record where the cover goes, and a way to pick one. Nothing to play, so
+    /// no controls and no tracks (Amit, 2026-12-13).
+    private var empty: some View {
+        VStack(spacing: 0) {
+            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .fill(.white.opacity(0.04))
+                .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 0.5))
+                .overlay(HUDNoRecordMark())
+                .frame(width: Self.contentWidth, height: Self.contentWidth)
+                .padding(.bottom, 16)
+            Text("No record on the platter")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.95))
+                .padding(.bottom, 4)
+            Text(HUDIssue<EmptyView>.linked("[Pick an album](rp:back) to put one on.", size: 13))
+                .font(.system(size: 13))
+                .foregroundStyle(.white.opacity(0.5))
+                .environment(\.openURL, OpenURLAction { _ in
+                    back()
+                    return .handled
+                })
+            Spacer(minLength: 0)
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Song
@@ -392,9 +435,7 @@ private struct HUDCover: View {
                         .id(shown.id)
                         .transition(.opacity)
                 } else {
-                    Image(systemName: "opticaldisc")
-                        .font(.system(size: 40, weight: .light))
-                        .foregroundStyle(.white.opacity(0.2))
+                    HUDGenericCover(side: side)
                 }
             }
             .clipShape(shape)
