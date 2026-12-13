@@ -7,6 +7,12 @@
 ### M1 v1
 Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntable, and play it by dragging the tonearm or pressing buttons.
 
+- **T26** `chore` **Add known limits to the PRD**
+
+  A known limit is written down where it shows what v1 ships with on purpose: a "Known limits" section in `docs/prd.md`, starting with playback over an iPhone hotspot (Amit, 2026-12-13).
+
+  Done when: `docs/prd.md` has a Known limits section with the hotspot limit.
+
 - **T25** `ux` **Design the system notices**
 
   The notices at the top of the deck (hotspot or limited connection, offline, stalled stream, back online) look like a plain system message placed on the window. They need a proper design session with Amit, to fit the app's look (Amit, 2026-12-13).
