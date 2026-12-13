@@ -67,12 +67,6 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 
   Done when: the user can switch between decks in the running app.
 
-- **T24** `chore` **Trim the mirrored copy**
-
-  The mirrored copy still holds the whole deck, which costs little with 42 meshes. Trimming it to the plinth and feet would break reflections at low camera angles.
-
-  Done when: the mirrored copy holds only the plinth and feet and low-angle reflections still look right.
-
 ---
 
 ## Needs input

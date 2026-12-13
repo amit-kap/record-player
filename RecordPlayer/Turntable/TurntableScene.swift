@@ -1,3 +1,4 @@
+import OSLog
 import AppKit
 import ImageIO
 import os
@@ -682,6 +683,7 @@ final class TurntableScene {
         if CommandLine.arguments.contains("--no-mirror") { return }
         #endif
         let copy = deck.clone(recursive: true)
+        trimToBody(copy)
         let mirror = Entity()
         mirror.scale = [1, -1, 1]
         mirror.position.y = 2 * spec.groundHeight
@@ -701,6 +703,34 @@ final class TurntableScene {
         prepare(mirror)
         root.addChild(mirror)
         mirrorCopy = copy
+    }
+
+    /// Takes out of the copy every part that sits wholly on top of the plinth and inside its outline: the platter,
+    /// the arm, the buttons. Seen from above the table, the reflected plinth always hides them, so only the plinth's
+    /// sides and feet are left to draw.
+    private func trimToBody(_ copy: Entity) {
+        let half = spec.plinthHalfSize
+        let logger = Logger(subsystem: "com.amitka.recordplayer", category: "mirror")
+        var removed = 0
+        func sitsOnTop(_ entity: Entity) -> Bool {
+            let bounds = entity.visualBounds(recursive: true, relativeTo: root)
+            guard !bounds.isEmpty else { return false }
+            return bounds.min.y >= -0.0005
+                && bounds.min.x >= -half.x && bounds.max.x <= half.x
+                && bounds.min.z >= -half.y && bounds.max.z <= half.y
+        }
+        func trim(_ entity: Entity) {
+            for child in Array(entity.children) {
+                if sitsOnTop(child) {
+                    child.removeFromParent()
+                    removed += 1
+                } else {
+                    trim(child)
+                }
+            }
+        }
+        trim(copy)
+        logger.notice("mirror: left out \(removed, privacy: .public) parts that sit on the plinth")
     }
 
     private func poseArm() {
