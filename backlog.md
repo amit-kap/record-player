@@ -1,5 +1,11 @@
 ## Inbox
 
+- **T42** `ux` **Make the Spotlight card a spot from above**
+
+  On the drawn Spotlight lighting card the pool of light sits right behind the ball, so it reads as a ring around it rather than one hard spot shining down from above (Amit, 2026-12-13).
+
+  Done when: the Spotlight card reads at a glance as a single spot from above: a bright pool on the ground with the ball lit from the top and a crisp shadow under it.
+
 ---
 
 ## Open items
