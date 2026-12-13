@@ -63,19 +63,17 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 
   Milestone: M1
 
+---
+
+## Parked
+
 - **T23** `feat` **Add a control to switch decks**
 
   Left for Later in `docs/prd.md`; model switching waits for Amit's list of models.
 
   Done when: the user can switch between decks in the running app.
 
-  Question: Which decks should v1 offer? There is one model now; a switch needs at least a second deck model.
-
-  Milestone: M1
-
----
-
-## Parked
+  Parked by Amit on 2026-12-13: until he has the list of deck models.
 
 - **T22** `feat` **Add crash and error reporting**
 
