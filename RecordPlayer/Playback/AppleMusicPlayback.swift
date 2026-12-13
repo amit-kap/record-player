@@ -34,6 +34,12 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
     private var isStalled = false
 
     private let player = ApplicationMusicPlayer.shared
+    /// A `prepare` is running: the player's own state changes then are the app's doing.
+    private var isPreparing = false
+    /// Counts prepares, so a late timeout leaves a newer one alone.
+    private var prepareCount = 0
+    /// Seconds a prepare may take before it gives up.
+    private static let prepareLimit = 20
     /// Watches the player for starts and pauses the app did not ask for.
     private var stateWatch: AnyCancellable?
 
@@ -47,14 +53,14 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
 
     /// A start or pause from outside: hands it to the turntable, which runs its own start or stop.
     private func followPlayer() {
-        guard record != nil, queuedRecordID == record?.id, starting == nil else { return }
+        guard record != nil, queuedRecordID == record?.id, starting == nil, !isPreparing else { return }
         switch player.state.playbackStatus {
-        case .playing where watch == nil:
+        case .playing where watch == nil && parked != nil:
             // Started from outside while the deck was still: quiet again, and let the deck start it properly.
             logger.info("remote: play")
             player.pause()
             onRemoteChange?(true)
-        case .paused where watch != nil && !isAtEnd:
+        case .paused where watch != nil && !isAtEnd && network.isOnline:
             logger.info("remote: pause")
             remotePause()
         default:
@@ -486,11 +492,39 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
         starting = nil
         lastHeard = nil
         resetStall()
+        guard network.isOnline else {
+            // MusicKit never answers a prepare made offline (seen 2026-12-13): the deck would load for ever.
+            logger.notice("prepare: offline, refused at once")
+            parked = (track, time)
+            ready(false)
+            onPlaybackFailed?(.offline)
+            return
+        }
         let needsQueue = queuedRecordID != record.id || playerTrack != track
         let queue = tracks
         let streamed = streams[record.id].flatMap { stream in stream.tracks[track].map { (stream.album, $0) } }
         let begun = ContinuousClock.now
+        isPreparing = true
+        prepareCount += 1
+        let count = prepareCount
+        // A prepare that hangs (the connection lost on the way) gives up, so the deck never loads for ever.
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Self.prepareLimit))
+            guard let self, self.isPreparing, self.prepareCount == count else { return }
+            self.logger.error("prepare: no answer after \(Self.prepareLimit, privacy: .public) s")
+            self.startTask?.cancel()
+            self.startTask = nil
+            self.isPreparing = false
+            self.queuedRecordID = nil
+            self.matched = nil
+            self.parked = (track, time)
+            ready(false)
+            self.onPlaybackFailed?(self.network.isOnline ? .failed(
+                title: "Couldn\u{2019}t start this song", detail: "Apple Music took too long to answer."
+            ) : .offline)
+        }
         startTask = Task {
+            defer { if self.prepareCount == count { isPreparing = false } }
             do {
                 if needsQueue {
                     // Queued as in `play`: an album from its song, anything else from the track on.
@@ -672,8 +706,10 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
         // Stopped without being asked: the end of the record when the last track had all but finished.
         guard let heard = lastHeard, heard.track == record.tracks.count - 1,
               heard.time > record.tracks[heard.track].duration - 3 else {
-            if player.state.playbackStatus == .paused {
-                // Paused from outside, and the state change was missed.
+            if player.state.playbackStatus == .paused, network.isOnline {
+                // Paused from outside, and the state change was missed. Offline, a pause is the stream running
+                // dry (seen 2026-12-13 at a track change with the cable out), so it counts as a stall instead.
+                logger.info("remote: pause, seen by the watch")
                 remotePause()
                 return
             }

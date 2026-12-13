@@ -1,3 +1,4 @@
+import OSLog
 import Observation
 import simd
 import TurntableCore
@@ -66,6 +67,8 @@ final class TurntableModel {
 
     /// A start is waiting for its sound, and the needle is held up.
     var isCueing: Bool { cueing != nil }
+
+    private let log = Logger(subsystem: "com.amitka.recordplayer", category: "deck")
 
     /// Where play/pause stopped the record, with the arm sent home: the next play starts there again.
     private var resumeAt: RecordLayout.Position?
@@ -227,6 +230,7 @@ final class TurntableModel {
 
     /// The media keys or Control Center started or paused Apple Music's player: the deck does the same.
     private func remote(play: Bool) {
+        log.info("remote \(play ? "play" : "pause", privacy: .public): playing \(self.isPlaying, privacy: .public), cueing \(self.isCueing, privacy: .public)")
         guard play != (isPlaying || isCueing) else { return }
         togglePlay()
     }
@@ -397,6 +401,7 @@ final class TurntableModel {
             if let start = pendingStart {
                 // The needle has just landed, or the platter has just started again.
                 pendingStart = nil
+                log.info("needle down: play track \(start.track, privacy: .public) at \(Int(start.time), privacy: .public) s")
                 playback.play(track: start.track, at: start.time)
             }
             // The needle follows the music inward.
@@ -408,6 +413,7 @@ final class TurntableModel {
         if !shouldSound, playback.isPlaying {
             // A stopped platter keeps its place; a lifted arm starts again from wherever it lands.
             if isNeedleDown, !isDragging, pendingStart == nil {
+                log.info("sound off the record: needle \(needleOnRecord, privacy: .public), motor \(self.isMotorOn, privacy: .public), cueing \(self.cueing != nil, privacy: .public)")
                 pendingStart = RecordLayout.Position(track: playback.trackIndex, time: playback.time)
             }
             playback.pause()

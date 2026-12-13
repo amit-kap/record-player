@@ -306,15 +306,18 @@ struct HUDSearchPanel: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    /// What went wrong, then what it means; the system's own words on hover.
+    /// What went wrong, then what it means; the system's own words on hover. The panel speaks only of music: a lost
+    /// connection is the top alert's to tell (Amit, 2026-12-13), so offline it just finds none.
     private func problemText(_ problem: RecordSourceProblem) -> some View {
         VStack(spacing: 2) {
-            Text(problem.title)
+            Text(problem == .offline ? "No music found" : problem.title)
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.8))
-            Text(problem.detail)
-                .font(.system(size: 12))
-                .foregroundStyle(.white.opacity(0.5))
+            if problem != .offline {
+                Text(problem.detail)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.white.opacity(0.5))
+            }
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
@@ -325,7 +328,7 @@ struct HUDSearchPanel: View {
     private func problemView(_ problem: RecordSourceProblem, retry: @escaping () -> Void) -> some View {
         VStack(spacing: 8) {
             problemText(problem)
-            Button("Try again", action: retry)
+            Button(problem == .offline ? "Check again" : "Try again", action: retry)
                 .buttonStyle(.plain)
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(Color.hudAccent)
