@@ -29,16 +29,6 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 
 ## Needs input
 
-- **T8** `chore` **Check search speed and failure messages**
-
-  (was V2) Check the offline and no-subscription messages on a real failure. Search speed passed on 2026-12-08: "OK Computer" listed catalog results within 1.5 seconds of Return (limit 2 seconds).
-
-  Done when: the offline and no-subscription messages have each been seen on a real failure.
-
-  Question: Both need a real failure that I can't cause safely: turning Wi-Fi off cuts this agent's session, and there is no account without a subscription. Will you search once with Wi-Fi off, and once signed in without a subscription if you have such an account? (Onboarding now shows one step for no account or no subscription, T4.)
-
-  Milestone: M1
-
 - **T9** `chore` **Try onboarding push animation**
 
   (was V4) Try the onboarding push animation after the last step ticks.
@@ -82,6 +72,14 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 ---
 
 ## Parked
+
+- **T8** `chore` **Check search speed and failure messages**
+
+  (was V2) Check the offline and no-subscription messages on a real failure. Search speed passed on 2026-12-08: "OK Computer" listed catalog results within 1.5 seconds of Return (limit 2 seconds).
+
+  Done when: the offline and no-subscription messages have each been seen on a real failure.
+
+  Parked by Amit on 2026-12-13: until he finds a way to test a real offline and no-subscription failure.
 
 - **T2** `bug` **Fix playback over iPhone hotspot**
 
