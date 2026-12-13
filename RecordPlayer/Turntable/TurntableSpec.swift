@@ -30,9 +30,10 @@ struct CameraPose: Sendable, Codable, Equatable {
     var roll: Float = 0
     /// Half width and half height that stay visible around what the camera looks at.
     var halfExtent: SIMD2<Float>
-    /// What the camera looks at: a point on the deck, or an offset from the needle when it follows it.
+    /// What the camera looks at: a point on the deck, or an offset from the middle of the grooves.
     var offset: SIMD3<Float> = .zero
-    /// The view stays centred on the needle as the arm moves.
+    /// The view is centred where the needle rides halfway through a side, and holds still as the arm moves (Amit,
+    /// 2026-12-13). The name is kept so poses saved before then still load.
     var followsStylus = false
     /// Depth-of-field blur away from what the camera looks at, 0 for none.
     var blur: Float = 0
@@ -182,8 +183,8 @@ extension TurntableSpec {
             .top: CameraPose(yaw: 0, elevation: 90, halfExtent: [0.230, 0.180]),
             // The product three-quarter shot (ref/AT-LP140XP/side-view.png), feet included.
             .side: CameraPose(yaw: 25, elevation: 45, halfExtent: [0.290, 0.225], offset: [0, -0.045, 0]),
-            // A close-up that rides with the headshell (ref/AT-LP140XP/tonearm.png): from the right and above,
-            // so the arm runs across the frame and the record falls away out of focus.
+            // A close-up on the headshell (ref/AT-LP140XP/tonearm.png), held still over the middle of the grooves:
+            // from the right and above, so the arm runs across the frame and the record falls away out of focus.
             .tonearm: CameraPose(
                 yaw: 90, elevation: 54.4, halfExtent: [0.090, 0.056], offset: [0, 0.008, 0],
                 followsStylus: true, blur: 1

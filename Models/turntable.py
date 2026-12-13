@@ -652,11 +652,30 @@ def build_tonearm():
     box("FingerLift", "black_metal", on_shell(length - 0.0200, 0.0165), (0.0160, 0.0034), origin.z - 0.0008, origin.z + 0.0008, arm, bevel=0.0006, yaw=yaw)
     box("FingerLiftTip", "black_metal", on_shell(length - 0.0200, 0.0250), (0.0036, 0.0034), origin.z - 0.0008, origin.z + 0.0045, arm, bevel=0.0006, yaw=yaw)
 
-    # Cartridge and stylus under the plate.
-    box("CartridgeBody", "black_metal", on_shell(length - 0.016), (0.0165, 0.0200), origin.z - 0.0100, origin.z - 0.0010, arm, bevel=0.0008, yaw=yaw)
-    box("StylusGrip", "cartridge", on_shell(length - 0.0045), (0.0150, 0.0080), origin.z - 0.0125, origin.z - 0.0030, arm, bevel=0.0008, yaw=yaw)
-    cylinder("Stylus", "bright", local(0, ARM_LENGTH), 0.0004, origin.z - STYLUS_DROP, origin.z - 0.0120, arm, vertices=8)
+    # Cartridge and stylus under the plate. The body hangs to 1.8 mm over the record, and a thin cantilever runs
+    # down from under its front to the diamond in the groove, so the needle is seen to touch the vinyl.
+    tip_z = origin.z - STYLUS_DROP
+    box("CartridgeBody", "black_metal", on_shell(length - 0.016), (0.0165, 0.0200), tip_z + 0.0030, origin.z - 0.0010, arm, bevel=0.0008, yaw=yaw)
+    box("StylusGrip", "cartridge", on_shell(length - 0.0045), (0.0150, 0.0080), tip_z + 0.0018, origin.z - 0.0030, arm, bevel=0.0008, yaw=yaw)
+    tip = local(0, ARM_LENGTH, -STYLUS_DROP + 0.0004)
+    root = on_shell(length - 0.0085, 0.0, -STYLUS_DROP + 0.0024)
+    slanted("Cantilever", "bright", root, tip, 0.00045, 0.00025, arm)
+    cylinder("StylusTip", "bright", local(0, ARM_LENGTH), 0.00008, tip_z, tip_z + 0.0005, arm, vertices=8, radius_top=0.0003)
     return arm
+
+
+def slanted(name, mat, a, b, radius, radius_end, parent):
+    """A thin tapered rod from point a to point b."""
+    direction = b - a
+    obj = cylinder(name, mat, Vector((0, 0, 0)), radius, -direction.length / 2, direction.length / 2, None, vertices=12, radius_top=radius_end)
+    obj.rotation_mode = "QUATERNION"
+    obj.rotation_quaternion = direction.normalized().to_track_quat("Z", "Y")
+    obj.location = (a + b) / 2
+    bpy.context.view_layer.update()
+    world = obj.matrix_world.copy()
+    obj.parent = parent
+    obj.matrix_world = world
+    return obj
 
 
 # --- Preview and export -----------------------------------------------------------------------------------------

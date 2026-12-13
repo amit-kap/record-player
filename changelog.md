@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T35** `ux` Fix tonearm camera and needle: the tonearm view holds still over the middle of the grooves with the needle kept in focus, and the cartridge now sits 1.8 mm over the vinyl with a cantilever into the groove, so it no longer looks like it floats. Checked in the tonearm, side and close-up views.
 - **T34** `ux` Build the panel issue designs: the Music Library's loading, empty and problem states and the empty player now match the Duet frames 2.1–5.7, with actions as links in the second line and a generic vinyl cover. Each state was captured from the debug build, and the two "pick" links were clicked.
 - **T11** `chore` Check network notices on real stall: with the cable out for 2 minutes during a song (2026-12-13), the offline alert came in and Back online followed; the song played on from Apple's buffer, so no mid-song stall showed. A track change offline left the deck stuck, fixed in T32.
 - **T8** `chore` Check search speed and failure messages: a search with the cable out failed at once and showed the panel's message, and the results came back on their own after reconnecting (2026-12-13). The no-subscription check is parked as T33.

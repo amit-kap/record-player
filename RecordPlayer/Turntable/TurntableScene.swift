@@ -200,14 +200,19 @@ final class TurntableScene {
     /// change of view.
     private(set) var blur: Float = 0
     /// Distance from the camera to what it is looking at, in metres.
-    var focusDistance: Float { simd_length(sceneCamera.position - sceneCamera.target) }
+    /// The tonearm view holds still but keeps the needle sharp wherever the arm is.
+    var focusDistance: Float {
+        guard pose.followsStylus else { return simd_length(sceneCamera.position - sceneCamera.target) }
+        let tip = geometry.stylusPosition(swing: currentSwing)
+        return simd_length(sceneCamera.position - [tip.x, spec.recordTop + lift * spec.armLiftTravel, tip.y])
+    }
 
     private func fittedCamera() -> SceneCamera {
         let pose = pose
         var framing = pose.framing
         if pose.followsStylus {
-            let tip = geometry.stylusPosition(swing: currentSwing)
-            framing.target += [tip.x, spec.recordTop + lift * spec.armLiftTravel, tip.y]
+            let middle = geometry.stylusPosition(swing: geometry.swing(forRadius: (geometry.leadInRadius + geometry.leadOutRadius) / 2))
+            framing.target += [middle.x, spec.recordTop, middle.y]
         }
         return SceneCamera.fitting(framing, in: viewSize, verticalFOV: Self.verticalFOV)
     }
@@ -221,8 +226,6 @@ final class TurntableScene {
         let wanted = pose.blur
         blur += (wanted - blur) * (1 - exp(-dt * 5))
         guard var change = viewChange else {
-            // A view that follows the needle moves with it every frame.
-            place(fittedCamera())
             return
         }
         change.progress += dt / Self.viewChangeTime
