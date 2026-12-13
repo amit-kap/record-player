@@ -25,22 +25,11 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 
   Done when: a criterion for the start time is written in `docs/prd.md` and a picked track meets it.
 
-
----
-
-## Needs input
-
----
-
-## Parked
-
 - **T13** `chore` **Check media keys, frame rate and access**
 
   (was V8) Amit likes the camera glide, the following camera and the record change as they are (2026-12-12: "i like the current - dont change"). Left: the media keys; the tonearm drag in the tonearm view and between the panels; 60 fps with the blur on, during a label swap and during a record change; VoiceOver and Reduce Motion; and the lighting in the running app (60 fps with five shadowed lamps, the tonearm blur, the creeping dots).
 
   Done when: each of these has been run and seen to work, or has a new item for what failed.
-
-  Parked by Amit on 2026-12-13.
 
 - **T12** `chore` **Check deck buttons, tonearm drag and GPU**
 
@@ -48,15 +37,11 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 
   Done when: the GPU load has been checked at rest and while playing and the result is written down.
 
-  Parked by Amit on 2026-12-13.
-
 - **T11** `chore` **Check network notices on real stall**
 
   (was V6) Check the network notices on a real stall mid-song (how MusicKit reports it), with the cable pulled or Wi-Fi turned off live, and the motion between notices.
 
   Done when: a real stall mid-song has been run and the notices and their motion have been seen.
-
-  Parked by Amit on 2026-12-13: he is on a hotspot for now.
 
 - **T8** `chore` **Check search speed and failure messages**
 
@@ -64,15 +49,11 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 
   Done when: the offline and no-subscription messages have each been seen on a real failure.
 
-  Parked by Amit on 2026-12-13: until he finds a way to test a real offline and no-subscription failure.
-
 - **T2** `bug` **Fix playback over iPhone hotspot**
 
   (was P1) Playback pauses and skips over an iPhone hotspot: macOS reports it as "expensive, constrained" and Apple's player service picks the `pach` stream that fails to decode (decisions 53 and 54). It is an edge case, tested last (Amit); making the Music app play is the last resort.
 
   Done when: an album plays through on an iPhone hotspot with no pause or skip.
-
-  Parked by Amit on 2026-12-12: an edge case.
 
 - **T21** `chore` **Release from GitHub Actions**
 
@@ -97,5 +78,13 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
   The mirrored copy still holds the whole deck, which costs little with 42 meshes. Trimming it to the plinth and feet would break reflections at low camera angles.
 
   Done when: the mirrored copy holds only the plinth and feet and low-angle reflections still look right.
+
+---
+
+## Needs input
+
+---
+
+## Parked
 
 ---
