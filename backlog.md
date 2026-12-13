@@ -7,6 +7,12 @@
 ### M1 v1
 Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntable, and play it by dragging the tonearm or pressing buttons.
 
+- **T31** `bug` **Stop the first media key opening Music**
+
+  Found while checking T28 on 2026-12-13: before anything has played, macOS has no Now Playing app, so the play key opened the Music app.
+
+  Done when: at launch the play key starts the deck and the Music app stays closed.
+
 - **T27** `ux` **Edit the camera views**
 
   Amit is still adjusting the camera views (top, side, tonearm close-up) with the adjust panel's sliders and Save. The close-up's CPU cost (T18) waits for the final views (Amit, 2026-12-13).
