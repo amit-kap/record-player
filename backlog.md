@@ -1,5 +1,12 @@
 ## Inbox
 
+---
+
+## Open items
+
+### M1 v1
+Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntable, and play it by dragging the tonearm or pressing buttons.
+
 - **T18** `ux` **Check close-up view CPU cost**
 
   The close-up view costs about 31% CPU while playing in the signed build (top view 19%). It is worth a look against the rule to keep the CPU low (2026-12-08 checks).
@@ -18,16 +25,14 @@
 
   Done when: a criterion for the start time is written in `docs/prd.md` and a picked track meets it.
 
----
-
-## Open items
-
-### M1 v1
-Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntable, and play it by dragging the tonearm or pressing buttons.
 
 ---
 
 ## Needs input
+
+---
+
+## Parked
 
 - **T13** `chore` **Check media keys, frame rate and access**
 
@@ -35,13 +40,7 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 
   Done when: each of these has been run and seen to work, or has a new item for what failed.
 
-  Question: Each check needs your hands: the media keys on the keyboard, VoiceOver, and dragging with a real pointer. Will you run them?
-
-  Milestone: M1
-
----
-
-## Parked
+  Parked by Amit on 2026-12-13.
 
 - **T12** `chore` **Check deck buttons, tonearm drag and GPU**
 
