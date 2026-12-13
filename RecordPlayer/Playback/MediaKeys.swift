@@ -19,8 +19,8 @@ final class MediaKeys {
             }
         }
         center.togglePlayPauseCommand.addTarget(handler: handle { $0.togglePlay() })
-        center.playCommand.addTarget(handler: handle { if !($0.isNeedleDown && $0.isMotorOn) { $0.togglePlay() } })
-        center.pauseCommand.addTarget(handler: handle { if $0.isNeedleDown && $0.isMotorOn { $0.togglePlay() } })
+        center.playCommand.addTarget(handler: handle { if !($0.isNeedleDown && $0.isMotorOn), !$0.isCueing { $0.togglePlay() } })
+        center.pauseCommand.addTarget(handler: handle { if ($0.isNeedleDown && $0.isMotorOn) || $0.isCueing { $0.togglePlay() } })
         center.nextTrackCommand.addTarget(handler: handle { $0.nextTrack() })
         center.previousTrackCommand.addTarget(handler: handle { $0.previousTrack() })
     }

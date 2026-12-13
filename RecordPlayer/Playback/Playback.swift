@@ -119,6 +119,10 @@ protocol RecordPlayback: AnyObject {
     /// Called when the sound stops while the deck keeps going (a stream waiting for data), and when it resumes.
     var onStallChanged: ((Bool) -> Void)? { get set }
 
+    /// Gets `track` ready to sound at `time` without playing it, then calls `ready` once: true when `play` can start
+    /// it at once, false when it was refused (and `onPlaybackFailed` says why). A later `prepare`, `play`, `pause` or
+    /// `load` cancels it, and `ready` is not called.
+    func prepare(track: Int, at time: Double, ready: @escaping @MainActor (Bool) -> Void)
     /// Plays from `time` seconds into `track`, and carries on through the following tracks.
     func play(track: Int, at time: Double)
     /// Stops the sound and keeps the position.

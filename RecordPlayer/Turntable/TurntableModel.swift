@@ -58,6 +58,14 @@ final class TurntableModel {
     private var isNeedleOnRecord = false
     /// Where to start playing when the needle next touches down or the platter next starts.
     private var pendingStart: RecordLayout.Position?
+    /// A start picked from the controls, waiting for its sound to be ready. Until then nothing on the deck moves:
+    /// the platter stays still and the arm stays where it is, raised if it was playing (T20).
+    private var cueing: RecordLayout.Position?
+    /// Counts starts, so a sound that gets ready after another start, a drag or a new record is ignored.
+    private var cueCount = 0
+
+    /// A start is waiting for its sound, and the needle is held up.
+    var isCueing: Bool { cueing != nil }
 
     /// Previous restarts the track when it is further in than this, in seconds.
     private let restartThreshold: Double = 3
@@ -113,6 +121,7 @@ final class TurntableModel {
         isDragging = true
         isNeedleDown = false
         pendingStart = nil
+        cancelCue()
         targetSwing = currentSwing
         return true
     }
@@ -154,6 +163,7 @@ final class TurntableModel {
     }
 
     private func returnArm() {
+        cancelCue()
         isNeedleDown = false
         isMotorOn = false
         setStalled(false)
@@ -167,7 +177,10 @@ final class TurntableModel {
     /// down it lifts the needle and sends the arm home.
     func startStop() {
         guard !isDragging, isReady else { return }
-        if isNeedleDown {
+        if cueing != nil {
+            playback?.pause()
+            returnArm()
+        } else if isNeedleDown {
             returnArm()
         } else {
             play(track: 0)
@@ -178,7 +191,11 @@ final class TurntableModel {
     /// keeps the place; with the arm at rest it plays from the first groove.
     func togglePlay() {
         guard !isDragging, isReady else { return }
-        if isNeedleDown {
+        if cueing != nil {
+            // Pressed again while the sound loads: never mind, and the arm goes home.
+            playback?.pause()
+            returnArm()
+        } else if isNeedleDown {
             isMotorOn.toggle()
             if isMotorOn { problem = nil } else { setStalled(false) }
         } else {
@@ -199,17 +216,49 @@ final class TurntableModel {
         play(track: time > restartThreshold ? currentTrack : max(currentTrack - 1, 0))
     }
 
-    /// Moves the needle to the start of a track and plays it, from rest too.
+    /// Plays a track from its start, from rest too. The sound is made ready first, with the track's dot blinking;
+    /// only then does the platter spin up and the arm swing over and lower, and the sound starts as the needle
+    /// lands (T20).
     func play(track: Int) {
         guard !isDragging, isReady, (0..<layout.trackCount).contains(track) else { return }
         problem = nil
         setStalled(false)
         let start = RecordLayout.Position(track: track, time: 0)
-        targetSwing = geometry.swing(forProgress: layout.progress(track: track, time: 0))
+        showPosition(start)
+        guard let playback else {
+            begin(start)
+            return
+        }
+        // A playing record goes quiet and its needle lifts where it is while the next track loads.
+        if playback.isPlaying { playback.pause() }
+        pendingStart = nil
+        cueCount += 1
+        let count = cueCount
+        cueing = start
+        updateLoading()
+        playback.prepare(track: track, at: 0) { [weak self] ready in
+            guard let self, self.cueCount == count, self.cueing != nil else { return }
+            self.cueing = nil
+            if ready { self.begin(start) }
+            self.updateLoading()
+        }
+    }
+
+    /// Swings the arm to `start` with the platter turning, to play from there as the needle lands.
+    private func begin(_ start: RecordLayout.Position) {
+        targetSwing = geometry.swing(forProgress: layout.progress(track: start.track, time: start.time))
         isNeedleDown = true
         isMotorOn = true
         pendingStart = start
         showPosition(start)
+    }
+
+    /// Forgets a start that was waiting for its sound.
+    private func cancelCue() {
+        guard cueing != nil else { return }
+        cueCount += 1
+        cueing = nil
+        updateLoading()
     }
 
     // MARK: Changing the record
@@ -219,6 +268,7 @@ final class TurntableModel {
     /// Does nothing while a change runs, or for the record that is already there.
     func load(_ record: Record?) {
         guard change == nil, !isDragging, record?.id != self.record?.id else { return }
+        cancelCue()
         playback?.pause()
         returnArm()
         problem = nil
@@ -295,7 +345,7 @@ final class TurntableModel {
     /// Called every frame by the scene, which knows whether the needle has actually reached the record.
     func advance(needleOnRecord: Bool) {
         isNeedleOnRecord = needleOnRecord
-        let shouldSound = needleOnRecord && isNeedleDown && isMotorOn && !isDragging
+        let shouldSound = needleOnRecord && isNeedleDown && isMotorOn && !isDragging && cueing == nil
 
         guard let playback else {
             // Silent turntable: nothing moves the arm inward, the needle just sits in its groove.
@@ -312,9 +362,7 @@ final class TurntableModel {
             targetSwing = geometry.swing(forProgress: layout.progress(track: position.track, time: position.time))
             showPosition(position)
         }
-        // Loading lasts from the press until the sound begins, the arm's swing to the record included.
-        let loading = isNeedleDown && isMotorOn && !isDragging && (pendingStart != nil || playback.isStarting)
-        if isLoadingSound != loading { isLoadingSound = loading }
+        updateLoading()
         if !shouldSound, playback.isPlaying {
             // A stopped platter keeps its place; a lifted arm starts again from wherever it lands.
             if isNeedleDown, !isDragging, pendingStart == nil {
@@ -322,6 +370,13 @@ final class TurntableModel {
             }
             playback.pause()
         }
+    }
+
+    /// Loading lasts from the press until the sound begins: while the sound gets ready, then the arm's swing.
+    private func updateLoading() {
+        let starting = isNeedleDown && isMotorOn && !isDragging && (pendingStart != nil || playback?.isStarting == true)
+        let loading = cueing != nil || (playback != nil && starting)
+        if isLoadingSound != loading { isLoadingSound = loading }
     }
 
     // MARK: Buttons

@@ -209,6 +209,29 @@ final class LocalPlayback: NSObject, RecordPlayback {
     var time: Double { player?.currentTime ?? pausedTime }
     var isPlaying: Bool { player?.isPlaying ?? false }
 
+    /// How long `prepare` waits, as a slow stream would: for the playback check, or `--prepare-delay <ms>` (debug).
+    var prepareDelay: Duration = .zero
+
+    /// Local files are ready at once, unless `prepareDelay` holds them.
+    func prepare(track: Int, at time: Double, ready: @escaping @MainActor (Bool) -> Void) {
+        let ok = record?.tracks.indices.contains(track) == true
+        var delay = prepareDelay
+        #if DEBUG
+        if let flag = CommandLine.arguments.firstIndex(of: "--prepare-delay"), CommandLine.arguments.count > flag + 1,
+           let ms = Int(CommandLine.arguments[flag + 1]) {
+            delay = .milliseconds(ms)
+        }
+        #endif
+        guard delay > .zero else {
+            ready(ok)
+            return
+        }
+        Task { @MainActor in
+            try? await Task.sleep(for: delay)
+            ready(ok)
+        }
+    }
+
     func play(track: Int, at time: Double) {
         guard urls.indices.contains(track) else { return }
         if let refusal {

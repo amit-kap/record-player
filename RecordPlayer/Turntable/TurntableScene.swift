@@ -343,7 +343,7 @@ final class TurntableScene {
         currentSwing += (model.targetSwing - currentSwing) * (1 - exp(-dt * follow))
 
         let arrived = abs(model.targetSwing - currentSwing) < 0.004
-        let liftTarget: Float = (model.isNeedleDown && arrived) ? 0 : 1
+        let liftTarget: Float = (model.isNeedleDown && arrived && !model.isCueing) ? 0 : 1
         lift += (liftTarget - lift) * (1 - exp(-dt * 9))
         poseArm()
         advanceViewChange(by: dt)
@@ -385,7 +385,7 @@ final class TurntableScene {
         guard viewChange == nil, themeChange == nil, labelFade == nil, labelLoads.isEmpty, vinylBuild == nil
         else { return false }
         let arrived = abs(model.targetSwing - currentSwing) < 0.0002
-        let liftTarget: Float = model.isNeedleDown && arrived ? 0 : 1
+        let liftTarget: Float = model.isNeedleDown && arrived && !model.isCueing ? 0 : 1
         guard arrived, abs(liftTarget - lift) < 0.002, abs(pose.blur - blur) < 0.002 else { return false }
         return buttons.keys.allSatisfy { control in
             abs((model.pressedControl == control ? 1 : 0) - (buttonTravel[control] ?? 0)) < 0.01
@@ -399,7 +399,7 @@ final class TurntableScene {
         guard abs(platter.speed - PlatterMotion.fullSpeed) < 0.001 * PlatterMotion.fullSpeed else { return false }
         guard viewChange == nil, themeChange == nil, labelFade == nil, labelLoads.isEmpty, vinylBuild == nil
         else { return false }
-        let liftTarget: Float = model.isNeedleDown ? 0 : 1
+        let liftTarget: Float = model.isNeedleDown && !model.isCueing ? 0 : 1
         guard abs(model.targetSwing - currentSwing) < 0.002, abs(liftTarget - lift) < 0.002,
               abs(pose.blur - blur) < 0.002 else { return false }
         return buttons.keys.allSatisfy { (buttonTravel[$0] ?? 0) < 0.01 }

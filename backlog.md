@@ -27,16 +27,6 @@ Goal: A user can pick an album from Apple Music, watch it drop onto a 3D turntab
 
   Milestone: M1
 
-- **T20** `ux` **Speed up first catalog track start**
-
-  A catalog track picked from the list took about 4 seconds to start sounding (Paranoid Android, normal Wi-Fi), and no criterion covers it (2026-12-08).
-
-  Done when: a criterion for the start time is written in `docs/prd.md` and a picked track meets it.
-
-  Question: What start time should a picked track meet? I suggest under 2 seconds on normal Wi-Fi. The measuring needs home Wi-Fi, since the hotspot skews it.
-
-  Milestone: M1
-
 - **T13** `chore` **Check media keys, frame rate and access**
 
   (was V8) Amit likes the camera glide, the following camera and the record change as they are (2026-12-12: "i like the current - dont change"). Left: the media keys; the tonearm drag in the tonearm view and between the panels; 60 fps with the blur on, during a label swap and during a record change; VoiceOver and Reduce Motion; and the lighting in the running app (60 fps with five shadowed lamps, the tonearm blur, the creeping dots).

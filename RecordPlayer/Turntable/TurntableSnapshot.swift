@@ -148,6 +148,27 @@ enum TurntableSnapshot {
         await run(2, "keeps playing")
         model.previousTrack()
         await run(3, "previous, 4 s in")
+        // A slow stream (T20): nothing on the deck moves until the sound is ready, then the arm swings and plays.
+        model.startStop()
+        await run(2, "stopped before a slow start")
+        playback.prepareDelay = .seconds(1.5)
+        let restSwing = scene.currentSwing
+        model.play(track: 1)
+        await run(1, "slow start, still loading")
+        check(model.isLoadingSound && model.isCueing && model.currentTrack == 1, "the dot shows on the picked track while it loads")
+        check(!model.isMotorOn && !model.isNeedleDown && abs(scene.currentSwing - restSwing) < 0.001,
+              "the platter and the arm wait while the sound loads")
+        check(!playback.isPlaying, "no sound while loading")
+        await run(2.5, "slow start, ready")
+        check(model.isMotorOn && model.isNeedleDown && !model.isCueing, "the deck moves once the sound is ready")
+        check(playback.isPlaying && playback.trackIndex == 1, "the picked track sounds after the arm lands")
+        model.play(track: 2)
+        await run(0.7, "slow next, loading")
+        check(model.isCueing && !playback.isPlaying, "a playing record goes quiet while the next track loads")
+        check(model.currentTrack == 2, "the loading dot sits on the picked track")
+        await run(3, "slow next, ready")
+        check(playback.isPlaying && playback.trackIndex == 2, "the next track sounds once ready")
+        playback.prepareDelay = .zero
         model.togglePlay()
         await run(2, "pause pressed")
         model.togglePlay()

@@ -420,6 +420,52 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
 
     // MARK: RecordPlayback
 
+    func prepare(track: Int, at time: Double, ready: @escaping @MainActor (Bool) -> Void) {
+        guard let record, tracks.indices.contains(track) else {
+            ready(false)
+            return
+        }
+        startTask?.cancel()
+        starting = nil
+        lastHeard = nil
+        resetStall()
+        let needsQueue = queuedRecordID != record.id || playerTrack != track
+        let queue = tracks
+        let streamed = streams[record.id].flatMap { stream in stream.tracks[track].map { (stream.album, $0) } }
+        let begun = ContinuousClock.now
+        startTask = Task {
+            do {
+                if needsQueue {
+                    // Queued as in `play`: an album from its song, anything else from the track on.
+                    if let (album, start) = streamed {
+                        player.queue = ApplicationMusicPlayer.Queue(album: album, startingAt: start)
+                    } else {
+                        player.queue = ApplicationMusicPlayer.Queue(for: Array(queue[track...]))
+                    }
+                    queuedRecordID = record.id
+                    matched = nil
+                    try await Self.prepare()
+                }
+                guard !Task.isCancelled else { return }
+                logger.notice("prepare: track \(track, privacy: .public) ready after \(ContinuousClock.now - begun, privacy: .public)")
+                parked = (track, time)
+                ready(true)
+            } catch is CancellationError {
+                // Another start, a pause or a new record took over.
+            } catch {
+                logger.error("Prepare failed: \(String(describing: error), privacy: .public)")
+                guard !Task.isCancelled else { return }
+                queuedRecordID = nil
+                matched = nil
+                let problem = await playbackProblem(from: error)
+                guard !Task.isCancelled else { return }
+                parked = (track, time)
+                ready(false)
+                onPlaybackFailed?(problem)
+            }
+        }
+    }
+
     func play(track: Int, at time: Double) {
         guard let record, tracks.indices.contains(track) else { return }
         startTask?.cancel()
@@ -430,6 +476,7 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
         let needsQueue = queuedRecordID != record.id || playerTrack != track
         let queue = tracks
         let streamed = streams[record.id].flatMap { stream in stream.tracks[track].map { (stream.album, $0) } }
+        let pressed = ContinuousClock.now
         startTask = Task {
             do {
                 if needsQueue {
@@ -464,6 +511,7 @@ final class AppleMusicPlayback: RecordPlayback, RecordSource {
                     try await Task.sleep(for: .milliseconds(100))
                 }
                 if abs(player.playbackTime - time) > 1 { player.playbackTime = time }
+                logger.notice("play: track \(track, privacy: .public) sounding after \(ContinuousClock.now - pressed, privacy: .public)")
                 starting = nil
                 resetStall()
                 startWatching()

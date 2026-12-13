@@ -231,6 +231,7 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
         withObservationTracking {
             _ = model.targetSwing
             _ = model.isNeedleDown
+            _ = model.isCueing
             _ = model.isMotorOn
             _ = model.isDragging
             _ = model.pressedControl

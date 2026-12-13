@@ -126,6 +126,7 @@ struct HUDPanelHeader<Leading: View, Trailing: View>: View {
     private var state: String {
         if model.change != nil { return "Changing record" }
         if model.record == nil { return "Empty" }
+        if model.isLoadingSound { return "Loading" }
         if model.problem != nil { return "Stopped" }
         guard model.nowPlaying != nil else { return "Ready" }
         return model.isPlaying ? "Now playing" : "Paused"
@@ -462,8 +463,9 @@ private struct HUDTrackList: View {
         .accessibilityLabel("Tracks")
     }
 
+    /// The track under the needle, or the one whose sound is loading before the arm moves.
     private func isCurrent(_ index: Int) -> Bool {
-        model.nowPlaying != nil && index == model.currentTrack
+        (model.nowPlaying != nil || model.isLoadingSound) && index == model.currentTrack
     }
 
     private func row(number: Int, track: RecordTrack, isCurrent: Bool) -> some View {
