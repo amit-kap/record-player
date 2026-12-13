@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T44** `ux` Update the website for 1.1: the view and theme pictures are rendered from 1.1, the page names version 1.1 instead of early access, and it mentions the four lightings. Checked locally at desktop size and live after deploying.
 
 ## 1.1 (2026-12-13)
 - **T43** `chore` Release 1.1 to the website: the version is 1.1, published as GitHub release v1.1, which the site's download buttons fetch, and the site names version 1.1.

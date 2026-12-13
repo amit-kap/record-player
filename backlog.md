@@ -10,12 +10,6 @@
 
 ## Open items
 
-- **T44** `ux` **Update the website for 1.1**
-
-  The landing page still describes the early-access build: its view and theme pictures predate the new camera views, needle and surfaces, it calls itself early access, and it does not mention the lightings (Amit, 2026-12-13).
-
-  Done when: the live page's view and theme pictures come from 1.1, its text names version 1.1 instead of early access and mentions the four lightings, and it is deployed.
-
 ---
 
 ## Needs input

@@ -6,7 +6,7 @@
 
 - Plays full albums from the Apple Music catalog (full tracks, not previews). Search, pick an album, and it drops onto the platter with its cover on the label. Your own library and playlists are not offered.
 - Drag the tonearm to any track to skip there; Space, the arrow keys and the Mac media keys also work.
-- Four camera views (top, side, tonearm, close-up; keys 1 to 4) and four deck finishes (Studio, Walnut, Arctic White, Midnight).
+- Four camera views (top, side, tonearm, close-up; keys 1 to 4) four deck finishes, each a real surface (Studio, Walnut, Arctic White, Midnight), and four lightings (Studio, Evening, Daylight, Spotlight).
 - Low power: the deck draws nothing at rest, 30 fps while the record only spins, 60 fps while something moves.
 - Notarized by Apple, so it opens without a warning.
 

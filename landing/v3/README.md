@@ -1,6 +1,6 @@
 # Record Player landing page (v3)
 
-1. **Purpose:** the early-access download page. Built 2026-12-07 from the Duet frame "Hero B · Chrome and groove" (`Record Player.duet`, page "Landing v3"). v2 stays in `../`, v1 in `../../site/`.
+1. **Purpose:** the download page. Built 2026-12-07 from the Duet frame "Hero B · Chrome and groove" (`Record Player.duet`, page "Landing v3"). v2 stays in `../`, v1 in `../../site/`.
 2. **Sections:** hero (pitch, download, the deck with a Now Playing card), features (five cards), FAQ (six questions), footer (closing call to download, columns, legal line).
 3. **Stack:** plain HTML, CSS and JS. No build step.
    1. Run: `python3 -m http.server 4323 --directory landing/v3` from the project root, then open http://localhost:4323.
@@ -10,7 +10,7 @@
 6. **Open items:**
    1. **Download link:** the buttons fetch the newest GitHub release's DMG (`scripts/release.sh --publish`) and fall back to the releases page.
    2. **Feedback link:** a hosted form (Tally, Formspree or a Google Form) that opens in a new tab. It's the Tally form "Record Player User Feedbacks" (https://tally.so/r/9NW1VK), set in `FEEDBACK_URL` in `main.js`. With no URL, the footer's Early access column and the FAQ's "Send feedback" sentence hide.
-   3. **Themes:** the page shows all four finishes from the mock (Studio, Walnut, Arctic White, Midnight), but the app ships only Studio and Midnight until backlog L2 lands.
+   3. **View and theme pictures:** rendered from the app with `--snapshot` (Studio lighting; views at 704×448, themes from the side at 704×400), most recently for 1.1 (backlog T44). The hero loop, tonearm, label and low-front pictures are still the Blender renders of 2026-12-07.
    4. **Mobile:** a first pass only; the mobile design comes after the desktop is final.
    5. **Album art:** the hero shows Foo Fighters' *Wasting Light* cover. Kept for the public page (Amit, 2026-12-07).
 7. **Deploy:** `scripts/deploy-site.sh` uploads this folder to Cloudflare Workers static assets (Worker `record-player`, `wrangler.jsonc` at the project root), served at https://record-player.amitkap.com. `.assetsignore` keeps this README out; `_headers` sets caching.
