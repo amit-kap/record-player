@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T38** `ux` Show the markings on Arctic White: the body's text and markings, such as the pitch scale by the slider, are printed in charcoal on that theme so they can be read.
 - **T37** `ux` Give each theme a real surface: Studio is textured powder coat, Midnight glossy lacquer with polishing swirls, Arctic White satin enamel, and Walnut real walnut grain, each at real size instead of a flat colour. Checked in the side, top and tonearm views.
 
 ## 1.0 (2026-12-13)

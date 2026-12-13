@@ -119,6 +119,8 @@ struct TurntableTheme: Sendable, Identifiable, Equatable {
         let satin = PartFinish(color: [0.72, 0.72, 0.71], roughness: 0.32, metallic: 0)
         theme.parts["Static_Plinth"] = satin
         theme.parts["Plinth"] = satin
+        // The body's printed text and markings turn charcoal, since white print vanishes on white.
+        theme.parts["Static_Ink"] = PartFinish(color: [0.08, 0.08, 0.09], roughness: 0.5, metallic: 0)
         // Satin enamel: a soft eggshell grain and a gently clouded sheen.
         theme.textures = bodyTexture(PartTexture(name: "satin", tile: 0.066))
         return theme

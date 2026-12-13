@@ -4,12 +4,6 @@
 
 ## Open items
 
-- **T38** `ux` **Show the markings on Arctic White**
-
-  On Arctic White the body's white print vanishes, near the pitch slider most of all (Amit, 2026-12-13). Print it in a dark colour on that theme.
-
-  Done when: the ticks, lines and labels near the slider can be read on Arctic White.
-
 ---
 
 ## Needs input
