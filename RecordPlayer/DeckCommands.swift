@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// What the menu bar acts on. The deck window publishes it while it is in front, so the menus show its state
-/// (Play or Pause, the camera view, theme and lighting ticked) and reach its actions.
+/// (Play or Pause, the camera view and theme ticked) and reach its actions.
 struct DeckMenuActions {
     var isPlaying: Bool
     var playPause: () -> Void
@@ -13,7 +13,6 @@ struct DeckMenuActions {
     var toggleLook: () -> Void
     var cameraView: Binding<TurntableCameraView>
     var theme: Binding<TurntableTheme>
-    var lighting: Binding<TurntableLighting>
     /// False until Apple Music is connected, since there is nothing to search before.
     var canSearch: Bool
     var search: () -> Void
@@ -30,7 +29,7 @@ extension FocusedValues {
     }
 }
 
-/// The menu bar: File searches Apple Music, Controls plays, View holds the panels, camera views, themes and lightings, and
+/// The menu bar: File searches Apple Music, Controls plays, View holds the panels, camera views and themes, and
 /// Help links to the site and the feedback form. Every key the app answers to is listed here.
 struct DeckCommands: Commands {
     @FocusedValue(\.deck) private var deck
@@ -88,17 +87,6 @@ struct DeckCommands: Commands {
                         set: { _ in deck?.theme.wrappedValue = option }
                     ))
                     .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
-                    .disabled(deck == nil)
-                }
-            }
-            Divider()
-            Section("Lighting") {
-                ForEach(Array(TurntableLighting.all.enumerated()), id: \.element.id) { index, option in
-                    Toggle(option.title, isOn: Binding(
-                        get: { deck?.lighting.wrappedValue == option },
-                        set: { _ in deck?.lighting.wrappedValue = option }
-                    ))
-                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [.command, .option])
                     .disabled(deck == nil)
                 }
             }

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T50** `ux` Remove Lighting from the panel and menu: the Look & Feel panel shows Theme and Camera only, the View menu has no lightings and ⌥⌘1–⌥⌘4 do nothing. The Evening, Daylight and Spotlight lightings are deleted, so the deck has one light setup; a lighting saved earlier is ignored.
 - **T46** `chore` Give the scene a slot for environments: the place the deck stands in (its ground, light and movement) is now one unit the scene talks to, and the dark studio table is the first. The studio looks the same in every view, theme and lighting.
 - **T45** `ux` Re-render the website's photos and hero loop: the hero loop and the tonearm, label and low-front photos are rendered again in Blender from the current model, with the new needle and labels, in the same framing and lighting.
 - **T44** `ux` Update the website for 1.1: the view and theme pictures are rendered from 1.1, the page names version 1.1 instead of early access, and it mentions the four lightings. Checked locally at desktop size and live after deploying.

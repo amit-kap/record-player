@@ -19,12 +19,6 @@ Goal: a user can put the deck in one of two or three real 3D places, each with i
 
   Done when: the loop runs with no visible seam, the meadow stands still with Reduce Motion, and the app draws nothing between gusts while no record plays.
 
-- **T50** `ux` **Remove Lighting from the panel and menu**
-
-  Amit, 2026-12-16: "id remove the lighting section and just keep for now the theme and camera sections". Each environment brings its own light, so the Lighting cards, the menu entries and their keys go, and a saved lighting is ignored.
-
-  Done when: the Look & Feel panel shows Theme and Camera only, the View menu has no lightings, and `docs/prd.md` says so.
-
 - **T51** `chore` **Measure the meadow on an older Mac**
 
   The meadow was measured only on an M5 Pro. It is measured on the slowest Mac the app supports, and gets a lighter version if it needs one.
