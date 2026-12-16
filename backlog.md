@@ -19,12 +19,6 @@
 ### M9 3D environments
 Goal: a user can put the deck in one of two or three real 3D places, each with its own light and movement, at low CPU.
 
-- **T49** `feat` **Move the meadow with a breeze**
-
-  Two gusts in a 24 s loop move the grasses, flowers and clover, whether or not a record plays (Amit, 2026-12-15: "it should move always"). With Reduce Motion the meadow stands still. The app draws only while something moves.
-
-  Done when: the loop runs with no visible seam, the meadow stands still with Reduce Motion, and the app draws nothing between gusts while no record plays.
-
 - **T51** `chore` **Measure the meadow on an older Mac**
 
   The meadow was measured only on an M5 Pro. It is measured on the slowest Mac the app supports, and gets a lighter version if it needs one.
@@ -70,6 +64,16 @@ Goal: a user can put the deck in one of two or three real 3D places, each with i
   Done when: in all four views the deck reads as lit by the meadow's sun, and Amit accepts it.
 
   Question: the deck is lit by the meadow's sun on branch `item/T48` (pushed; it sits on top of T47's work): warm light from the left through the same alder leaves that dapple the grass, long shadows from the arm, cool sky in the shade. Do you accept it in all four views and themes? The sheets are `docs/renders/meadow-app/03-deck-lit-vs-stills.jpg` and `04-themes-all-views.jpg` in the `meadow` worktree. One limit: the deck's shadow on the grass is baked, so the arm's moving shadow shows on the deck only.
+
+  Milestone: M9
+
+- **T49** `feat` **Move the meadow with a breeze**
+
+  Two gusts in a 24 s loop move the grasses, flowers and clover, whether or not a record plays (Amit, 2026-12-15: "it should move always"). With Reduce Motion the meadow stands still. The app draws only while something moves.
+
+  Done when: the loop runs with no visible seam, the meadow stands still with Reduce Motion, and the app draws nothing between gusts while no record plays.
+
+  Question: the breeze runs on branch `item/T49` (pushed; it sits on top of T47 and T48, so it lands when they do). Checked: frames one loop apart are the same picture, the still tool's Reduce Motion flag holds the meadow exactly still, and with nothing playing the app is at 0.0% CPU between gusts and about 14% during one (M5 Pro; a gust keeps the meadow moving 7.2 s, so 14.4 s of every 24 s). Is the movement right? The clip is `docs/renders/meadow-app/06-breeze-side-draft.mp4` in the `meadow` worktree. Two things I could not settle: rule 5 in `AGENTS.md` says the app draws nothing at rest, and with the breeze it draws during a gust while nothing plays, so the rule needs your new wording; and turning Reduce Motion on or off while the app runs was not tried.
 
   Milestone: M9
 
