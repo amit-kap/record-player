@@ -83,6 +83,7 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
     private var unseenTimer: Timer?
     /// Wakes the resting view when the place the deck stands in next moves by itself.
     private var placeTimer: Timer?
+    private var motion: (any NSObjectProtocol)?
     /// The view, poses and size asked for last. They can arrive while the scene is still being built.
     private var wanted: (view: TurntableCameraView, poses: [TurntableCameraView: CameraPose], size: CGSize)?
     /// The theme asked for last. It can arrive while the scene is still being built.
@@ -116,6 +117,16 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.seenMayHaveChanged() }
         }
+        // With Reduce Motion the place stands still; turning it off again must wake a resting view.
+        motion = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let scene = self.scene else { return }
+                scene.placeMayMove = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+                self.wake()
+            }
+        }
     }
 
     func start(
@@ -137,6 +148,8 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
             }
             if let wantedTheme { scene.show(wantedTheme, lighting: wantedLighting ?? lighting, animated: false) }
             blur?.collect(from: scene.root)
+            scene.placeFollowsWallClock()
+            scene.placeMayMove = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
             self.scene = scene
             self.renderer = renderer
             builtAt = CACurrentMediaTime()
@@ -172,6 +185,7 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
         placeTimer?.invalidate()
         placeTimer = nil
         if let occlusion { NotificationCenter.default.removeObserver(occlusion) }
+        if let motion { NSWorkspace.shared.notificationCenter.removeObserver(motion) }
         occlusion = nil
         view?.isPaused = true
     }

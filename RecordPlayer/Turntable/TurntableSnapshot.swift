@@ -10,7 +10,7 @@ import UniformTypeIdentifiers
 /// Debug only: renders the turntable to a PNG without a window, so the look can be checked from the command line.
 ///
 ///     RecordPlayer --snapshot out.png [--size 1280x800] [--view top|side|tonearm] [--play] [--track 2] [--swing 0.4]
-///         [--frames 300] [--change lifting|dropping --progress 0.5] [--empty]
+///         [--frames 300] [--change lifting|dropping --progress 0.5] [--empty] [--reduce-motion]
 ///
 /// `--play` and `--track` play the test record muted, so the label carries the track's cover; without them the
 /// record is silent and shows the placeholder label. `--change` swaps the record and stops in the middle of the
@@ -364,6 +364,8 @@ enum TurntableSnapshot {
         playback?.load(first)
         let model = TurntableModel(playback: playback, record: playback == nil ? .placeholder : first)
         let scene = try await TurntableScene(spec: model.spec, theme: snapshotTheme, lighting: snapshotLighting, trackStarts: model.trackStarts)
+        // `--reduce-motion`: the place stands still, as with Reduce Motion.
+        if CommandLine.arguments.contains("--reduce-motion") { scene.placeMayMove = false }
         scene.show(view, in: CGSize(width: width, height: height), animated: false)
         // Marketing stills: `--floor stone` puts the deck on a stone slab, `--zoom 2.5` pulls the camera back.
         if value(after: "--floor", in: CommandLine.arguments) == "stone" {

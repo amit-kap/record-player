@@ -627,9 +627,9 @@ def export(folder):
     def put(values):
         at=len(blob);blob.extend(values if isinstance(values,bytes) else values.tobytes());blob.extend(b'\0'*(-len(blob)%4))
         return at
-    def group(name,role,co,roots,loose,colour):
+    def group(name,role,co,roots,loose,colour,tall=None):
         n,h,w,_=co.shape
-        tall=np.maximum(co[...,2].reshape(n,-1).max(1)-roots[:,2],.001)
+        if tall is None:tall=np.maximum(co[...,2].reshape(n,-1).max(1)-roots[:,2],.001)
         rel=app(co)-app(roots)[:,None,None,:]
         # A fortieth of a millimetre is finer than any view shows; the one-grid groups span metres and take what fits.
         scale=max(float(np.abs(rel).max()/32767),2.5e-5 if n>1 else 0)
@@ -645,13 +645,22 @@ def export(folder):
             c[:,1:]=c[:,1:]-c[:,:-1].copy()
             entry['colours']=put(np.ascontiguousarray(c.reshape(-1,3).T).tobytes())
         return entry
-    groups=[];first=0
+    # A plant is every grid that stands on one root: a daisy's stem, rays, disc and pollen. Its height is that of
+    # its tallest part, so the breeze leans all of it as one.
+    places={};plant={}
     for name in names:
         g=GRIDS[name];n,h,w=g['shape'];me=g['obj'].data
-        co=np.empty(n*h*w*3,dtype='f');me.vertices.foreach_get('co',co);co=co.reshape(n,h,w,3)
+        co=np.empty(n*h*w*3,dtype='f');me.vertices.foreach_get('co',co);places[name]=co.reshape(n,h,w,3)
+        if g['roots'] is None:continue
+        tall=places[name][...,2].reshape(n,-1).max(1)-g['roots'][:,2]
+        for key,t in zip(map(bytes,g['roots']),tall):plant[key]=max(plant.get(key,.001),float(t))
+    groups=[];first=0
+    for name in names:
+        g=GRIDS[name];n,h,w=g['shape'];co=places[name]
         still=g['roots'] is None
         roots=np.tile(np.array([[0,0,-.09]],dtype='f'),(n,1)) if still else g['roots']
-        groups.append(group(name,'ground' if still else 'plants',co,roots,0. if still else g['loose'],shown[first:first+n*h*w]))
+        tall=None if still else np.array([plant[key] for key in map(bytes,g['roots'])],dtype='f')
+        groups.append(group(name,'ground' if still else 'plants',co,roots,0. if still else g['loose'],shown[first:first+n*h*w],tall))
         first+=n*h*w
     groups.append(group('Grass roof','roof',canopy(),np.array([[0,0,-.09]],dtype='f'),0.,None))
     groups.append(group('Alder leaves','shade',SHADE[0],SHADE[0][:,0,0],0.,None))
