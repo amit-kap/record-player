@@ -3,6 +3,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import Metal
+import QuartzCore
 import RealityKit
 import TurntableCore
 import UniformTypeIdentifiers
@@ -11,6 +12,7 @@ import UniformTypeIdentifiers
 ///
 ///     RecordPlayer --snapshot out.png [--size 1280x800] [--view top|side|tonearm] [--play] [--track 2] [--swing 0.4]
 ///         [--frames 300] [--change lifting|dropping --progress 0.5] [--empty] [--reduce-motion]
+///     RecordPlayer --measure [--size 1920x1080]
 ///
 /// `--play` and `--track` play the test record muted, so the label carries the track's cover; without them the
 /// record is silent and shows the placeholder label. `--change` swaps the record and stops in the middle of the
@@ -32,6 +34,10 @@ enum TurntableSnapshot {
         let arguments = CommandLine.arguments
         if arguments.contains("--playback-check") {
             await playbackCheck()
+            return true
+        }
+        if arguments.contains("--measure") {
+            await measure()
             return true
         }
         guard let flag = arguments.firstIndex(of: "--snapshot"), arguments.count > flag + 1 else {
@@ -65,6 +71,99 @@ enum TurntableSnapshot {
             FileHandle.standardError.write(Data("snapshot failed: \(error)\n".utf8))
         }
         return true
+    }
+
+    /// `--measure [--size 1920x1080]`: how long this Mac takes to draw one frame of the deck in its place, in each
+    /// camera view with the blur that view has, over one whole loop of the place's movement. While a record spins or
+    /// the place moves the app draws 30 frames a second, so a frame may take 33 ms at most. Frames are drawn one
+    /// after the other, each waited for, so the app itself is a little faster than these numbers. Exits with 1 when
+    /// a view is too slow.
+    private static func measure() async {
+        var width = 1920, height = 1080
+        if let size = value(after: "--size", in: CommandLine.arguments) {
+            let parts = size.split(separator: "x").compactMap { Int($0) }
+            if parts.count == 2 { (width, height) = (parts[0], parts[1]) }
+        }
+        let format = MTLPixelFormat.bgra8Unorm_srgb
+        func texture(on device: any MTLDevice) -> (any MTLTexture)? {
+            let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+                pixelFormat: format, width: width, height: height, mipmapped: false
+            )
+            descriptor.usage = [.renderTarget, .shaderRead]
+            descriptor.storageMode = .private
+            return device.makeTexture(descriptor: descriptor)
+        }
+        guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue(),
+              let drawn = device.makeSharedEvent(), let picture = texture(on: device), let target = texture(on: device),
+              let output = try? RealityRenderer.CameraOutput(.singleProjection(colorTexture: picture)),
+              let renderer = try? RealityRenderer() else {
+            print("MEASURE failed: no renderer")
+            exit(1)
+        }
+        let model = TurntableModel(playback: nil, record: .placeholder)
+        guard let scene = try? await TurntableScene(spec: model.spec, theme: snapshotTheme, trackStarts: model.trackStarts) else {
+            print("MEASURE failed: no scene")
+            exit(1)
+        }
+        renderer.entities.append(scene.root)
+        renderer.activeCamera = scene.camera
+        renderer.cameraSettings.antialiasing = .multisample4X
+        let blur = DepthOfFieldPass(device: device, target: format)
+        blur?.collect(from: scene.root)
+
+        var machine = [CChar](repeating: 0, count: 64)
+        var length = machine.count
+        sysctlbyname("hw.model", &machine, &length, nil, 0)
+        print("MEASURE \(String(cString: machine)), \(device.name), \(width)x\(height)")
+
+        let step = 1.0 / 30, limit = 1000 * step
+        var frame: UInt64 = 0
+        /// Draws one frame as the app does and returns the milliseconds it took, start to finished picture.
+        func draw() async -> Double {
+            let start = CACurrentMediaTime()
+            scene.update(deltaTime: Float(step), model: model)
+            frame += 1
+            guard (try? renderer.updateAndRender(
+                deltaTime: step, cameraOutput: output, actionsAfterRender: [.signal(drawn, value: frame)]
+            )) != nil, let commands = queue.makeCommandBuffer() else { return 0 }
+            commands.encodeWaitForEvent(drawn, value: frame)
+            blur?.encode(
+                into: commands, colour: picture, target: target, camera: scene.camera,
+                lens: .init(
+                    verticalFOV: TurntableScene.verticalFOV, near: scene.camera.camera.near, far: scene.camera.camera.far
+                ),
+                focusDistance: scene.focusDistance, blur: scene.blur
+            )
+            await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+                commands.addCompletedHandler { _ in done.resume() }
+                commands.commit()
+            }
+            return (CACurrentMediaTime() - start) * 1000
+        }
+        var slow: [String] = []
+        for view in TurntableCameraView.allCases {
+            scene.show(view, in: CGSize(width: width, height: height), animated: false)
+            for _ in 0..<20 { _ = await draw() }
+            // One loop of the place, or five seconds where the place never moves.
+            let loop = scene.placeLoop ?? 5
+            var moving: [Double] = [], still: [Double] = []
+            for _ in 0..<Int((loop / step).rounded()) {
+                let moves = scene.placeIsMoving
+                let took = await draw()
+                if moves { moving.append(took) } else { still.append(took) }
+            }
+            func mean(_ times: [Double]) -> Double { times.isEmpty ? 0 : times.reduce(0, +) / Double(times.count) }
+            let worst = mean(Array((moving + still).sorted().suffix(max(1, (moving.count + still.count) / 20))))
+            let line = moving.isEmpty
+                ? String(format: "%.1f ms a frame", mean(still))
+                : String(format: "%.1f ms a frame while the place moves, %.1f ms while it is still", mean(moving), mean(still))
+            print("MEASURE \(view.rawValue): \(line); slowest twentieth \(String(format: "%.1f", worst)) ms")
+            if max(mean(moving), mean(still)) > limit { slow.append(view.rawValue) }
+        }
+        print(slow.isEmpty
+            ? String(format: "MEASURE holds 30 frames a second in every view (a frame may take %.1f ms)", limit)
+            : String(format: "MEASURE too slow for 30 frames a second (%.1f ms a frame) in: ", limit) + slow.joined(separator: ", "))
+        exit(slow.isEmpty ? 0 : 1)
     }
 
     /// Plays the test record muted and prints what the turntable does, step by step. Exits with 1 when a check fails.

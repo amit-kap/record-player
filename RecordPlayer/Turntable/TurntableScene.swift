@@ -432,6 +432,8 @@ final class TurntableScene {
     var placeIsMoving: Bool { environment.isMoving }
     /// Seconds until the place next moves by itself; nil when it stays still.
     var untilPlaceMoves: TimeInterval? { environment.untilNextMove }
+    /// How long the place's movement takes to come round again, in seconds; nil when it never moves.
+    var placeLoop: TimeInterval? { environment.loop }
     /// Whether the place may move by itself. The view sets it false with Reduce Motion.
     var placeMayMove: Bool {
         get { environment.mayMove }

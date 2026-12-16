@@ -588,6 +588,8 @@ final class MeadowEnvironment: DeckEnvironment {
         liveStart = CACurrentMediaTime()
     }
 
+    var loop: TimeInterval? { TimeInterval(Wind.loop) }
+
     func advance(by dt: Float) {
         time += Double(dt)
         let blowing = blows(at: now)
