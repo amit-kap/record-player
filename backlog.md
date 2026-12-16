@@ -31,16 +31,6 @@
 ### M9 3D environments
 Goal: a user can put the deck in one of two or three real 3D places, each with its own light and movement, at low CPU.
 
-- **T49** `feat` **Move the meadow with a breeze**
-
-  Light air moves the grasses, flowers and clover all the time, very subtly, and twice in a 24 s loop a gust crosses, whether or not a record plays (Amit, 2026-12-15: "it should move always"; 2026-12-16: "the grass should contantly move slightly very subtle movemnt - every so and so a wind gust arrives"). After a gust the plants come back naturally, not with an ease to a stop (Amit, 2026-12-16: "it looks mechanic"). With Reduce Motion the meadow stands still.
-
-  Done when: the loop runs with no visible seam, the meadow never comes to a stop, it stands still with Reduce Motion, and Amit accepts the movement.
-
-  Question: reworked on your word, on branch `item/T49` (pushed; it sits on top of T47 and T48, so it lands when they do). The meadow now sways all the time, about 1 mm at the top of a blade, and after a gust each plant comes back as the wind dies away, with a slight wobble of its own, so none stops and no two come back alike. Is the movement right now? Run `open build/opt/RecordPlayer.app` in the `meadow` worktree. Checked: pictures 24 s apart are the same, the picture changes in every tenth of a second of the loop, and the still tool's Reduce Motion flag holds it still. The cost is yours to accept: the meadow never rests, so with its window in view and nothing playing the app draws 30 frames a second all the time, about 16% of one core on the M5 Pro, where the first version was at 0% between gusts. Covered, it still draws nothing. Rule 5 in `AGENTS.md` says the app draws nothing at rest, so it needs your new wording. Turning Reduce Motion on or off while the app runs was not tried.
-
-  Answer: approved by Amit on 2026-12-16 after running the build: "ok - so this env is approved".
-
 - **T52** `feat` **Add a second 3D place**
 
   A second real place beside the meadow, picked by the rules the set tests gave us. Amit agrees the place from references before anything is built.

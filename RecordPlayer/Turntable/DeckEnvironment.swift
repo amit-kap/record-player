@@ -25,6 +25,11 @@ protocol DeckEnvironment: AnyObject {
 
     /// Moves the place on by `dt` seconds.
     func advance(by dt: Float)
+    /// Whether the place may move by itself; false with Reduce Motion.
+    var mayMove: Bool { get set }
+    /// From now on the place keeps time by the wall clock, as the app needs: it rests between frames, and the
+    /// place's movement must be where it would be had it never stopped. Without this it keeps time by its frames.
+    func followWallClock()
     /// Whether the place moves right now. It is then drawn even while the deck rests.
     var isMoving: Bool { get }
     /// Seconds until the place next moves by itself; nil when it stays still.
@@ -61,6 +66,11 @@ extension DeckEnvironment {
     func advance(by dt: Float) {}
     var isMoving: Bool { false }
     var untilNextMove: TimeInterval? { nil }
+    var mayMove: Bool {
+        get { true }
+        set {}
+    }
+    func followWallClock() {}
 }
 
 extension PhysicallyBasedMaterial {

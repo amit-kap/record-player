@@ -432,6 +432,13 @@ final class TurntableScene {
     var placeIsMoving: Bool { environment.isMoving }
     /// Seconds until the place next moves by itself; nil when it stays still.
     var untilPlaceMoves: TimeInterval? { environment.untilNextMove }
+    /// Whether the place may move by itself. The view sets it false with Reduce Motion.
+    var placeMayMove: Bool {
+        get { environment.mayMove }
+        set { if environment.mayMove != newValue { environment.mayMove = newValue } }
+    }
+    /// The app's window calls this once: the place then keeps time by the wall clock, through the app's rests.
+    func placeFollowsWallClock() { environment.followWallClock() }
 
     /// Nothing is moving and nothing is waiting to: the next frame would be the same picture.
     func isAtRest(for model: TurntableModel) -> Bool {

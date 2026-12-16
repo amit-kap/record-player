@@ -1,6 +1,7 @@
 import AppKit
 import ImageIO
 import Metal
+import QuartzCore
 import RealityKit
 import TurntableCore
 
@@ -92,9 +93,10 @@ final class MeadowEnvironment: DeckEnvironment {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else {
             throw Failure.bad("no Metal device")
         }
-        let grass = try await Self.plants(plants, in: arrays, device: device, queue: queue)
-        grass.components.set(DepthShapeComponent())
-        root.addChild(grass)
+        self.plants = try await Self.plants(plants, in: arrays, device: device, queue: queue)
+        self.plants.entity.components.set(DepthShapeComponent())
+        root.addChild(self.plants.entity)
+        write(moving: false)
         let roof = header.groups.first { $0.role == "roof" }.map { Self.shape(of: $0, in: arrays) }
         for group in header.groups where group.role == "ground" {
             let ground = try await Self.ground(group, in: arrays)
@@ -188,6 +190,16 @@ final class MeadowEnvironment: DeckEnvironment {
     private static let understoreyShare: Float = 0.12
     private var sunLamps: [Entity] = []
     private let understorey = Entity()
+
+    private let plants: Plants
+    /// Whether the plants may move at all; with Reduce Motion they stand still.
+    var mayMove = true
+    /// The frames' own time, in seconds, for when the wall clock is not followed (stills).
+    private var time: Double = 0
+    /// Set in the app: the wall-clock moment the meadow's clock started.
+    private var liveStart: CFTimeInterval?
+    /// Whether the mesh holds every plant exactly upright, so nothing needs writing while the meadow is still.
+    private var isUpright = false
 
     func stand(_ deck: Entity) async throws {
         // The meadow's own light is baked into its colours; these lamps light only the deck. A real sun has a
@@ -343,7 +355,7 @@ final class MeadowEnvironment: DeckEnvironment {
     /// coordinates in the colour atlas in buffer 1.
     private static func plants(
         _ groups: [Header.Group], in arrays: Data, device: any MTLDevice, queue: any MTLCommandQueue
-    ) async throws -> ModelEntity {
+    ) async throws -> Plants {
         let points = groups.reduce(0) { $0 + $1.points }, indices = groups.reduce(0) { $0 + $1.indices }
         let items = groups.reduce(0) { $0 + $1.count }
 
@@ -441,41 +453,26 @@ final class MeadowEnvironment: DeckEnvironment {
                 }
             }
         }
+        // Where the plants stand along the wind, which sets when a gust's front reaches each, and how far a tip can
+        // be carried, so the bounds never cut a leaning plant off.
+        var along: ClosedRange<Float> = 0...0, reach: Float = 0
+        for i in 0..<items {
+            let a = itemTable[i * 4] * Wind.direction.x + itemTable[i * 4 + 2] * Wind.direction.y
+            along = i == 0 ? a...a : min(along.lowerBound, a)...max(along.upperBound, a)
+            reach = max(reach, Wind.furthest(forHeight: itemTable[i * 4 + 3]))
+        }
+        reach *= groups.map(\.loose).max() ?? 1
         mesh.parts.replaceAll([LowLevelMesh.Part(
-            indexCount: indices, topology: .triangle, materialIndex: 0, bounds: BoundingBox(min: low, max: high)
+            indexCount: indices, topology: .triangle, materialIndex: 0,
+            bounds: BoundingBox(min: low - SIMD3(repeating: reach), max: high + SIMD3(repeating: reach))
         )])
 
-        // The kernel unpacks every point's place into the mesh.
         let library = try await device.makeLibrary(source: kernelSource, options: nil)
-        guard let function = library.makeFunction(name: "place"),
-              let itemBuffer = device.makeBuffer(bytes: itemTable, length: itemTable.count * 4) else {
-            throw Failure.bad("no place kernel")
+        guard let place = library.makeFunction(name: "place"), let lean = library.makeFunction(name: "lean"),
+              let itemBuffer = device.makeBuffer(bytes: itemTable, length: itemTable.count * 4),
+              let leanBuffer = device.makeBuffer(length: items * 8, options: .storageModePrivate) else {
+            throw Failure.bad("no kernels for the plants")
         }
-        let pipeline = try await device.makeComputePipelineState(function: function)
-        guard let commands = queue.makeCommandBuffer(), let encoder = commands.makeComputeCommandEncoder() else {
-            throw Failure.bad("cannot place the plants")
-        }
-        let target = mesh.replace(bufferIndex: 0, using: commands)
-        encoder.setComputePipelineState(pipeline)
-        encoder.setBuffer(packed, offset: 0, index: 0)
-        encoder.setBuffer(itemBuffer, offset: 0, index: 1)
-        encoder.setBuffer(target, offset: 0, index: 2)
-        var firstPoint = 0, firstItem = 0
-        for group in groups {
-            var g = KernelGroup(
-                firstPoint: UInt32(firstPoint), firstItem: UInt32(firstItem), perItem: UInt32(group.rows * group.cols),
-                count: UInt32(group.points), scale: group.scale
-            )
-            encoder.setBytes(&g, length: MemoryLayout<KernelGroup>.stride, index: 3)
-            let width = min(pipeline.maxTotalThreadsPerThreadgroup, 256)
-            encoder.dispatchThreads(
-                MTLSize(width: group.points, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: width, height: 1, depth: 1)
-            )
-            firstPoint += group.points
-            firstItem += group.count
-        }
-        encoder.endEncoding()
-        commands.commit()
 
         let texture = try await TextureResource(
             image: tagged(try image(rgba: atlas, width: atlasWidth, height: atlasHeight)),
@@ -487,7 +484,42 @@ final class MeadowEnvironment: DeckEnvironment {
         let entity = ModelEntity(mesh: try await MeshResource(from: mesh), materials: [surface])
         entity.name = "meadow plants"
         entity.components.set(ShadowOpt.none)
-        return entity
+
+        var parts: [KernelGroup] = []
+        var firstPoint = 0, firstItem = 0
+        for group in groups {
+            parts.append(KernelGroup(
+                firstPoint: UInt32(firstPoint), firstItem: UInt32(firstItem), perItem: UInt32(group.rows * group.cols),
+                count: UInt32(group.points), scale: group.scale, loose: group.loose, profile: Wind.profile
+            ))
+            firstPoint += group.points
+            firstItem += group.count
+        }
+        return Plants(
+            entity: entity, mesh: mesh, queue: queue,
+            place: try await device.makeComputePipelineState(function: place),
+            lean: try await device.makeComputePipelineState(function: lean),
+            packed: packed, items: itemBuffer, leans: leanBuffer, itemCount: items, groups: parts, along: along
+        )
+    }
+
+    /// The plants as drawn, and what the kernels need to move them.
+    private struct Plants {
+        let entity: ModelEntity
+        let mesh: LowLevelMesh
+        let queue: any MTLCommandQueue
+        let place: any MTLComputePipelineState
+        let lean: any MTLComputePipelineState
+        /// Each point's place from where its plant stands, as the file holds it.
+        let packed: any MTLBuffer
+        /// Per grid: where its plant stands, and the plant's height.
+        let items: any MTLBuffer
+        /// Per grid: how far the breeze carries its plant's top, across and toward the viewer.
+        let leans: any MTLBuffer
+        let itemCount: Int
+        let groups: [KernelGroup]
+        /// The least and most any plant stands along the wind.
+        let along: ClosedRange<Float>
     }
 
     private struct KernelGroup {
@@ -496,9 +528,156 @@ final class MeadowEnvironment: DeckEnvironment {
         var perItem: UInt32
         var count: UInt32
         var scale: Float
+        var loose: Float
+        var profile: Float
+        var padding: Float = 0
     }
 
-    /// One thread per point: its place is where its plant stands plus its packed offset from there.
+    // MARK: Breeze
+
+    /// The wind (Amit, 2026-12-16: "the grass should contantly move slightly very subtle movemnt - every so and so a
+    /// wind gust arrives"). Light air never stops: a slow swell drifts across the meadow and every plant sways a
+    /// little in it at its own pace. Twice in the loop a gust crosses from one side at `speed`: each plant is pushed
+    /// over as the front reaches it, shakes while it is held, and then comes back as the wind dies away, with a
+    /// slight wobble of its own, into the light air. No plant ever stops, and no two come back alike. Every term
+    /// repeats exactly after `loop`, so the loop has no seam.
+    private enum Wind {
+        static let loop: Float = 24
+        /// When each gust sets off, in seconds into the loop, and how strong it is.
+        static let gusts: [(start: Float, strength: Float)] = [(1.0, 1.0), (14.5, 0.65)]
+        /// Where the wind blows to, across the frame (x) and toward the viewer (z), and the direction across it.
+        static let direction = SIMD2<Float>(0.9659258, -0.2588190)
+        static let across = SIMD2<Float>(-0.2588190, -0.9659258)
+        static let speed: Float = 1.2
+        /// Seconds a gust takes to push a plant over, and about how long it holds it there.
+        static let rise: Float = 0.5, hold: Float = 1.0
+        /// How far a gust leans a plant, how much the plant shakes while held, and its quick flutter, all as a
+        /// share of the plant's own give (`stiffness`).
+        static let gust: Float = 0.10, turbulence: Float = 0.10, flutter: Float = 0.02
+        static let flutterCycles: Float = 3
+        /// The light air: the swell every plant shares with its neighbours, and each plant's own sway.
+        static let air: Float = 0.015, ownAir: Float = 0.006
+        /// How a plant comes back: the seconds the wind takes to die away on it, the rate it wobbles at (Hz) and
+        /// how quickly the wobble is damped. The kernel draws each plant's own from these ranges.
+        static let dying: ClosedRange<Float> = 0.55...1.0
+        static let spring: ClosedRange<Float> = 0.60...0.90
+        static let damping: ClosedRange<Float> = 0.25...0.40
+        /// How much a plant gives for its height, from the stiffest to the loosest.
+        static let stiffness: ClosedRange<Float> = 0.08...0.14
+        static let profile: Float = 1.8
+
+        /// How far, at most, the top of a plant this tall is carried.
+        static func furthest(forHeight height: Float) -> Float {
+            let gusts = (gust * (1 + turbulence) * 1.2 + flutter) * gusts.map { abs($0.strength) }.reduce(0, +)
+            return stiffness.upperBound * height / 0.05 * (gusts + air * 1.5 + ownAir)
+        }
+    }
+
+    private static func wrapped(_ t: Double) -> Double {
+        let loop = Double(Wind.loop)
+        return t - loop * (t / loop).rounded(.down)
+    }
+
+    /// The meadow's clock, wrapped into the loop: the wall clock in the app, the frames' own time elsewhere.
+    private var now: Double {
+        if let liveStart { return Self.wrapped(CACurrentMediaTime() - liveStart) }
+        return Self.wrapped(time)
+    }
+
+    func followWallClock() {
+        liveStart = CACurrentMediaTime()
+    }
+
+    var loop: TimeInterval? { TimeInterval(Wind.loop) }
+
+    func advance(by dt: Float) {
+        time += Double(dt)
+        if mayMove || !isUpright { write(moving: mayMove) }
+    }
+
+    /// The meadow always moves, so it always needs frames; with Reduce Motion it needs one, to stand upright.
+    var isMoving: Bool { mayMove || !isUpright }
+
+    var untilNextMove: TimeInterval? { mayMove ? 0 : nil }
+
+    /// Writes every point of every plant into the mesh: leaning in the wind, or exactly upright.
+    private func write(moving: Bool) {
+        let plants = self.plants
+        guard let commands = plants.queue.makeCommandBuffer(), let encoder = commands.makeComputeCommandEncoder() else { return }
+        let width = { (pipeline: any MTLComputePipelineState) in
+            MTLSize(width: min(pipeline.maxTotalThreadsPerThreadgroup, 256), height: 1, depth: 1)
+        }
+        if moving {
+            var p = [Float](repeating: 0, count: 34)
+            p[0] = Float(now)
+            p[1] = Wind.loop
+            p[2] = Wind.speed
+            p[3] = plants.along.lowerBound
+            p[4] = Wind.rise
+            p[5] = Wind.hold
+            p[6] = Wind.turbulence
+            p[7] = Wind.air
+            p[8] = Wind.gust
+            p[9] = Wind.flutter
+            p[10] = Wind.ownAir
+            p[11] = Wind.stiffness.lowerBound
+            p[12] = Wind.flutterCycles
+            p[13] = Wind.stiffness.upperBound - Wind.stiffness.lowerBound
+            p[14] = Wind.direction.x
+            p[15] = Wind.direction.y
+            p[16] = Wind.across.x
+            p[17] = Wind.across.y
+            p[18] = Float(Wind.gusts.count)
+            for (j, gust) in Wind.gusts.prefix(4).enumerated() {
+                p[20 + j] = gust.start
+                p[24 + j] = gust.strength
+            }
+            p[28] = Wind.spring.lowerBound
+            p[29] = Wind.spring.upperBound - Wind.spring.lowerBound
+            p[30] = Wind.damping.lowerBound
+            p[31] = Wind.damping.upperBound - Wind.damping.lowerBound
+            p[32] = Wind.dying.lowerBound
+            p[33] = Wind.dying.upperBound - Wind.dying.lowerBound
+            var count = UInt32(plants.itemCount)
+            encoder.setComputePipelineState(plants.lean)
+            encoder.setBuffer(plants.items, offset: 0, index: 0)
+            encoder.setBuffer(plants.leans, offset: 0, index: 1)
+            encoder.setBytes(&p, length: p.count * 4, index: 2)
+            encoder.setBytes(&count, length: 4, index: 3)
+            encoder.dispatchThreads(
+                MTLSize(width: plants.itemCount, height: 1, depth: 1), threadsPerThreadgroup: width(plants.lean)
+            )
+        }
+        let target = plants.mesh.replace(bufferIndex: 0, using: commands)
+        encoder.setComputePipelineState(plants.place)
+        encoder.setBuffer(plants.packed, offset: 0, index: 0)
+        encoder.setBuffer(plants.items, offset: 0, index: 1)
+        encoder.setBuffer(target, offset: 0, index: 2)
+        encoder.setBuffer(plants.leans, offset: 0, index: 4)
+        for var group in plants.groups {
+            if !moving { group.loose = 0 }
+            encoder.setBytes(&group, length: MemoryLayout<KernelGroup>.stride, index: 3)
+            encoder.dispatchThreads(
+                MTLSize(width: Int(group.count), height: 1, depth: 1), threadsPerThreadgroup: width(plants.place)
+            )
+        }
+        encoder.endEncoding()
+        commands.commit()
+        isUpright = !moving
+    }
+
+    /// `lean`, one thread per grid: how far the wind carries the top of its plant right now. Every grid of one plant
+    /// stands on the same root, and everything a plant has of its own (how much it gives, how it sways and how it
+    /// comes back from a gust) is drawn from where that root is, so a daisy's stem, petals and disc lean as one.
+    /// A gust lets a plant go the way a damped spring follows a force that dies away: with the force as
+    /// exp(-y / dying), the plant is at C exp(-y / dying) plus a wobble that fades, never a fixed ease.
+    /// Parameters `p`: 0 loop time, 1 loop, 2 front speed, 3 the least any plant stands along the wind, 4 rise,
+    /// 5 hold, 6 turbulence, 7 air, 8 gust, 9 flutter, 10 own air, 11 least stiffness, 12 flutter cycles,
+    /// 13 stiffness range, 14-15 wind direction, 16-17 across it, 18 gust count, 20-23 gust starts, 24-27 gust
+    /// strengths, 28-29 spring rate and range, 30-31 damping and range, 32-33 dying and range.
+    ///
+    /// `place`, one thread per point: where its plant stands, plus its own place from there, carried by the plant's
+    /// lean in proportion to how high up the plant it is, and dipped so the plant keeps its length.
     private static let kernelSource = """
     #include <metal_stdlib>
     using namespace metal;
@@ -509,19 +688,116 @@ final class MeadowEnvironment: DeckEnvironment {
         uint perItem;
         uint count;
         float scale;
+        float loose;
+        float profile;
+        float padding;
     };
+
+    static inline float ss(float e0, float e1, float x) {
+        const float t = clamp((x - e0) / (e1 - e0), 0.0f, 1.0f);
+        return t * t * (3.0f - 2.0f * t);
+    }
+
+    static inline float chance(float2 at, float2 by) {
+        return fract(sin(dot(at, by)) * 43758.5453f);
+    }
+
+    // sin(2 pi m u + phase) with a whole m: the same after every loop, and a small argument for sin.
+    static inline float wave(float m, float u, float phase) {
+        return sin(6.28318530718f * fract(m * u) + phase);
+    }
+
+    kernel void lean(device const float *items [[buffer(0)]],
+                     device float *leans [[buffer(1)]],
+                     constant float *p [[buffer(2)]],
+                     constant uint &count [[buffer(3)]],
+                     uint i [[thread_position_in_grid]]) {
+        if (i >= count) return;
+        device const float *b = items + i * 4;
+        const float rx = b[0], rz = b[2], h = b[3];
+        const float t = p[0], loop = p[1], speed = p[2], aMin = p[3];
+        const float rise = p[4], turbulence = p[6], air = p[7], gust = p[8], flutter = p[9], ownAir = p[10];
+        const float2 dir = float2(p[14], p[15]), perp = float2(p[16], p[17]);
+        const uint gusts = uint(p[18]);
+        const float twoPi = 6.28318530718f;
+        const float u = t / loop;
+        const float2 root = float2(rx, rz) * 100.0f;
+        const float r1 = chance(root, float2(12.9898f, 78.233f));
+        const float r2 = chance(root, float2(39.3468f, 11.135f));
+        const float r3 = chance(root, float2(73.156f, 52.235f));
+        const float r4 = chance(root, float2(27.619f, 91.417f));
+        const float r5 = chance(root, float2(63.727f, 17.823f));
+        const float pa = twoPi * r1, pb = twoPi * r2;
+        const float k = (p[11] + p[13] * r5) * h / 0.05f;
+        const float a = rx * dir.x + rz * dir.y, c = rx * perp.x + rz * perp.y;
+
+        // Light air, always: a swell that comes and goes, two ripples drifting with the wind that neighbours
+        // share, and the plant's own small sway.
+        const float swell = 0.65f + 0.35f * wave(2.0f, u, -2.1f * a + 1.3f * c);
+        const float s1 = wave(6.0f, u, -7.0f * a + 2.0f * c + 0.9f * sin(3.0f * c) + (r1 - 0.5f) * 1.6f);
+        const float s2 = wave(9.0f, u, -11.0f * a - 4.0f * c + (r2 - 0.5f) * 2.2f);
+        const float s3 = wave(7.0f, u, -5.0f * a + 6.0f * c + (r3 - 0.5f) * 1.6f);
+        float along = air * swell * (s1 + 0.5f * s2) + ownAir * wave(10.0f + floor(5.0f * r3), u, pa);
+        float across = air * 0.5f * swell * s3 + ownAir * 0.8f * wave(11.0f + floor(5.0f * r4), u, pb);
+
+        // Gusts. The front is not a straight line, and each plant meets it a little early or late.
+        const float front = 0.25f * sin(3.1f * rx + 1.7f * rz) + 0.18f * sin(-2.3f * rx + 4.1f * rz + 1.3f);
+        const float arrive = (a - aMin) / speed + 0.43f + front + 0.35f * fract(pa * 7.13f);
+        const float hold = p[5] * (0.75f + 0.5f * r3);
+        const float w0 = twoPi * (p[28] + p[29] * r4), zeta = p[30] + p[31] * r2;
+        const float sigma = zeta * w0, wd = w0 * sqrt(1.0f - zeta * zeta);
+        const float lambda = 1.0f / (p[32] + p[33] * r1);
+        const float C = w0 * w0 / (lambda * lambda - 2.0f * sigma * lambda + w0 * w0);
+        const float B = (lambda * C + sigma * (1.0f - C)) / wd;
+        const float fa = wave(p[12] * (5.0f + floor(3.0f * r3)), u, pa);
+        const float fb = wave(p[12] * (4.0f + floor(3.0f * r4)), u, pb);
+        for (uint j = 0; j < gusts; j++) {
+            const float x = t - p[20 + j] - arrive;
+            const float tau = x - loop * floor(x / loop);
+            const float push = ss(0.0f, rise, tau);
+            float g, e;
+            if (tau <= rise + hold) {
+                // Pushed over and held, shaking a little.
+                e = push;
+                g = push * (1.0f + turbulence * sin(twoPi * 0.8f * tau + pa) * push
+                    * (1.0f - ss(rise + hold - 0.35f, rise + hold, tau)));
+            } else {
+                // Let go: the wind dies away and the plant follows it back, wobbling.
+                const float y = tau - rise - hold;
+                e = exp(-lambda * y);
+                g = C * e + exp(-sigma * y) * ((1.0f - C) * cos(wd * y) + B * sin(wd * y));
+            }
+            const float strength = p[24 + j];
+            along += strength * (gust * g + flutter * e * fa);
+            across += strength * flutter * 0.7f * e * fb;
+        }
+        const float2 D = k * (along * dir + across * perp);
+        leans[i * 2] = D.x;
+        leans[i * 2 + 1] = D.y;
+    }
 
     kernel void place(device const short *packed [[buffer(0)]],
                       device const float *items [[buffer(1)]],
                       device float *out [[buffer(2)]],
                       constant Group &g [[buffer(3)]],
+                      device const float *leans [[buffer(4)]],
                       uint i [[thread_position_in_grid]]) {
         if (i >= g.count) return;
         const uint v = (g.firstPoint + i) * 3;
-        device const float *item = items + (g.firstItem + i / g.perItem) * 4;
-        out[v] = item[0] + float(packed[v]) * g.scale;
-        out[v + 1] = item[1] + float(packed[v + 1]) * g.scale;
-        out[v + 2] = item[2] + float(packed[v + 2]) * g.scale;
+        const uint grid = g.firstItem + i / g.perItem;
+        device const float *item = items + grid * 4;
+        float3 from = float3(float(packed[v]), float(packed[v + 1]), float(packed[v + 2])) * g.scale;
+        if (g.loose != 0.0f) {
+            const float2 D = float2(leans[grid * 2], leans[grid * 2 + 1]) * g.loose;
+            const float s = clamp(from.y / item[3], 0.0f, 1.0f);
+            const float2 o = D * pow(s, g.profile);
+            from.x += o.x;
+            from.z += o.y;
+            from.y -= 0.5f * dot(o, o) / max(s * item[3], 1e-4f);
+        }
+        out[v] = item[0] + from.x;
+        out[v + 1] = item[1] + from.y;
+        out[v + 2] = item[2] + from.z;
     }
     """
 
