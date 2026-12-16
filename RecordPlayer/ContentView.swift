@@ -16,8 +16,6 @@ struct ContentView: View {
     @State private var isLookShown = ContentView.isConnected && ContentView.lookFlag
     /// The saved theme.
     @State private var theme = TurntableTheme.named(UserDefaults.standard.string(forKey: ContentView.themeKey)) ?? .studio
-    /// The saved lighting.
-    @State private var lighting = TurntableLighting.named(UserDefaults.standard.string(forKey: ContentView.lightingKey)) ?? .studio
     @State private var pointer = PointerActivity()
     /// Whether the panel shows the controls rather than the steps to connect Apple Music.
     @State private var showsControls = ContentView.isConnected
@@ -37,7 +35,7 @@ struct ContentView: View {
 
     var body: some View {
         HUDFramedTurntable(
-            model: turntable, theme: theme, lighting: lighting, cameraView: cameraView, adjustedPoses: adjustedPoses,
+            model: turntable, theme: theme, cameraView: cameraView, adjustedPoses: adjustedPoses,
             leftRoom: isLookShown ? 1 : 0, room: isPlaybackShown ? 1 : 0
         )
             // With reduced motion the deck moves at once, while the panels only fade.
@@ -55,7 +53,7 @@ struct ContentView: View {
             }
             .overlay(alignment: .leading) {
                 if isLookShown {
-                    HUDLookPanel(theme: $theme, lighting: $lighting, cameraView: $cameraView, hide: toggleLook)
+                    HUDLookPanel(theme: $theme, cameraView: $cameraView, hide: toggleLook)
                         .hudPanelShape()
                         .padding(HUDLayout.inset)
                         // Below the window's own buttons.
@@ -127,7 +125,6 @@ struct ContentView: View {
             }
             .onAppear { adjustedPoses = CameraPoseStore.load(deck: turntable.spec.id) }
             .onChange(of: theme) { UserDefaults.standard.set(theme.id, forKey: Self.themeKey) }
-            .onChange(of: lighting) { UserDefaults.standard.set(lighting.id, forKey: Self.lightingKey) }
             .background { keyboardShortcuts }
             .focusedSceneValue(\.deck, menuActions)
             .onAppear { mediaKeys.connect(to: turntable) }
@@ -148,14 +145,6 @@ struct ContentView: View {
                     Task {
                         try? await Task.sleep(for: .seconds(2))
                         theme = target
-                    }
-                }
-                // `--switch-lighting <id>` does the same for a lighting.
-                if let flag = CommandLine.arguments.firstIndex(of: "--switch-lighting"), CommandLine.arguments.count > flag + 1,
-                   let target = TurntableLighting.named(CommandLine.arguments[flag + 1]) {
-                    Task {
-                        try? await Task.sleep(for: .seconds(2))
-                        lighting = target
                     }
                 }
                 // `--panel-window` shows a copy of the playback panel in a window of its own, for screenshots of a
@@ -459,7 +448,6 @@ struct ContentView: View {
 
     private static let playbackKey = "hudShown"
     private static let themeKey = "theme"
-    private static let lightingKey = "lighting"
 
     /// `--look` (debug) shows the look and feel panel at launch, in place of the playback panel.
     private static var lookFlag: Bool {
@@ -516,7 +504,6 @@ struct ContentView: View {
             toggleLook: toggleLook,
             cameraView: $cameraView,
             theme: $theme,
-            lighting: $lighting,
             canSearch: showsControls,
             search: showSearch
         )

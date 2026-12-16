@@ -1,8 +1,8 @@
 import CoreGraphics
 import simd
 
-/// Every colour and finish of the turntable; where its lamps stand and how bright they are is `TurntableLighting`,
-/// a separate choice, so any theme takes any lighting. A new theme is a new value, not new code.
+/// Every colour and finish of the turntable; where the lamps stand and how bright they are is `TurntableLighting`.
+/// A new theme is a new value, not new code.
 ///
 /// The deck is lit the way a dark, glossy product is photographed: a studio around it that shows up as
 /// reflections, one lamp that throws the shadows (the key), and a thin light from behind that draws the edges
