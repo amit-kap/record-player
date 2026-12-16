@@ -31,16 +31,6 @@
 ### M9 3D environments
 Goal: a user can put the deck in one of two or three real 3D places, each with its own light and movement, at low CPU.
 
-- **T48** `ux` **Light the deck with the meadow's sun**
-
-  In the meadow the deck is lit by the same low dawn sun as the grass, in every theme, and throws its shadow on the grass.
-
-  Done when: in all four views the deck reads as lit by the meadow's sun, and Amit accepts it.
-
-  Question: the deck is lit by the meadow's sun on branch `item/T48` (pushed; it sits on top of T47's work): warm light from the left through the same alder leaves that dapple the grass, long shadows from the arm, cool sky in the shade. Do you accept it in all four views and themes? The sheets are `docs/renders/meadow-app/03-deck-lit-vs-stills.jpg` and `04-themes-all-views.jpg` in the `meadow` worktree. One limit: the deck's shadow on the grass is baked, so the arm's moving shadow shows on the deck only.
-
-  Answer: approved by Amit on 2026-12-16 after running the build: "ok - so this env is approved".
-
 - **T49** `feat` **Move the meadow with a breeze**
 
   Light air moves the grasses, flowers and clover all the time, very subtly, and twice in a 24 s loop a gust crosses, whether or not a record plays (Amit, 2026-12-15: "it should move always"; 2026-12-16: "the grass should contantly move slightly very subtle movemnt - every so and so a wind gust arrives"). After a gust the plants come back naturally, not with an ease to a stop (Amit, 2026-12-16: "it looks mechanic"). With Reduce Motion the meadow stands still.

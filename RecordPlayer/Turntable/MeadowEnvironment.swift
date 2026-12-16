@@ -23,13 +23,15 @@ final class MeadowEnvironment: DeckEnvironment {
     private let spec: TurntableSpec
     private let theme: TurntableTheme
     private let header: Header
-    private let sun = Entity()
+    /// The file's arrays, kept only until the deck stands in the meadow.
+    private var arrays: Data?
 
     private struct Header: Decodable {
         /// `count` grids of `rows` x `cols` points. The numbers after `loose` are offsets into the file's arrays.
         struct Group: Decodable {
             var name: String
-            /// "plants" sway, "ground" is drawn and never moves, "roof" is the height of the grass, for the blur.
+            /// "plants" sway, "ground" is drawn and never moves, "roof" is the height of the grass, for the blur,
+            /// "shade" is the leaves between the sun and the deck.
             var role: String
             var count: Int
             var rows: Int
@@ -75,6 +77,7 @@ final class MeadowEnvironment: DeckEnvironment {
         self.header = header
         let arrays = try (file.subdata(in: (8 + headerLength)..<file.count) as NSData).decompressed(using: .zlib) as Data
         guard arrays.count == header.length else { throw Failure.bad("meadow.bin: the arrays are cut short") }
+        self.arrays = arrays
         for group in header.groups {
             guard group.rows >= 2, group.cols >= 2, group.colours + group.points * 3 <= arrays.count,
                   group.positions + group.points * 6 <= arrays.count, group.roots + group.count * 12 <= arrays.count,
@@ -172,33 +175,162 @@ final class MeadowEnvironment: DeckEnvironment {
         return (positions, triangles)
     }
 
-    func stand(_ deck: Entity) async throws {
-        // One low sun, from where the meadow's own light was baked, so the deck's shadows fall the way the
-        // grass's do.
-        let toward = simd_normalize(SIMD3<Float>(header.sunToward[0], header.sunToward[1], header.sunToward[2]))
-        let colour = header.sunColour
-        sun.components.set(DirectionalLightComponent(
-            color: NSColor(
-                srgbRed: CGFloat(Self.encoded(colour[0])), green: CGFloat(Self.encoded(colour[1])),
-                blue: CGFloat(Self.encoded(colour[2])), alpha: 1
-            ),
-            intensity: 55000, isRealWorldProxy: false
-        ))
-        sun.components.set(DirectionalLightComponent.Shadow(maximumDistance: 4.5, depthBias: 0.5))
-        // A directional light shines along its own -z, so it looks from the sun at the deck.
-        sun.look(at: .zero, from: toward * 4, relativeTo: nil)
-        root.addChild(sun)
+    // MARK: Light
 
-        surroundings.components.set(ImageBasedLightComponent(
-            source: .single(try await StudioEnvironment.studioImage(for: theme)), intensityExponent: log2(0.25)
-        ))
+    /// The sun stands this far off, as spots: far enough that its rays are all but parallel over the deck.
+    private static let sunDistance: Float = 6
+    /// Half the sun's width in the sky as First Light draws it (1.65 degrees across), which sets how soft shadows get.
+    private static let sunHalfAngle: Float = 0.825 * .pi / 180
+    /// How strong the sun and the sky are before a theme's own gain.
+    private static let sunStrength: Float = 3_200_000
+    private static let skyStrength: Float = 3
+    /// How much of the sky reaches what stands under the plinth, down in the grass.
+    private static let understoreyShare: Float = 0.12
+    private var sunLamps: [Entity] = []
+    private let understorey = Entity()
+
+    func stand(_ deck: Entity) async throws {
+        // The meadow's own light is baked into its colours; these lamps light only the deck. A real sun has a
+        // size, which is what softens a shadow as it falls further from what casts it, so the sun is five spots
+        // spread over its face, each with its own shadow (as the studio's key lamp is).
+        let toward = simd_normalize(SIMD3<Float>(header.sunToward[0], header.sunToward[1], header.sunToward[2]))
+        let across = simd_normalize(simd_cross(toward, [0, 1, 0])), up = simd_cross(across, toward)
+        let radius = Self.sunDistance * tan(Self.sunHalfAngle)
+        let colour = NSColor(
+            srgbRed: CGFloat(Self.encoded(header.sunColour[0])), green: CGFloat(Self.encoded(header.sunColour[1])),
+            blue: CGFloat(Self.encoded(header.sunColour[2])), alpha: 1
+        )
+        let count = max(1, theme.keySamples)
+        for i in 0..<count {
+            var offset = SIMD3<Float>.zero
+            if i > 0 {
+                let angle = Float(i - 1) / Float(count - 1) * 2 * .pi
+                offset = (across * cos(angle) + up * sin(angle)) * radius
+            }
+            let lamp = Entity()
+            // A narrow cone: the deck and the leaves that shade it, so the shadow's detail is spent on them.
+            lamp.components.set(SpotLightComponent(
+                color: colour, intensity: 0, innerAngleInDegrees: 5, outerAngleInDegrees: 6.5,
+                attenuationRadius: Self.sunDistance * 2
+            ))
+            lamp.components.set(SpotLightComponent.Shadow())
+            lamp.look(at: .zero, from: toward * Self.sunDistance + offset, relativeTo: nil)
+            root.addChild(lamp)
+            sunLamps.append(lamp)
+        }
+        if let arrays, let leaves = header.groups.first(where: { $0.role == "shade" }) {
+            root.addChild(try await Self.shade(leaves, in: arrays, toward: toward))
+        }
+        arrays = nil
+
+        let sky = try await EnvironmentResource(equirectangular: Self.sky(sunToward: toward))
+        surroundings.components.set(ImageBasedLightComponent(source: .single(sky)))
         root.addChild(surroundings)
+        // The sky's light has no shadows of its own. What stands wholly in the lower half of the way down to the
+        // ground, the feet, is down among the grass under the plinth, so it takes only a little of the sky.
+        understorey.components.set(ImageBasedLightComponent(source: .single(sky)))
+        root.addChild(understorey)
+        func shade(_ entity: Entity) {
+            if entity.components.has(ModelComponent.self),
+               entity.visualBounds(relativeTo: deck).max.y < spec.groundHeight / 2 {
+                entity.components.set(ImageBasedLightReceiverComponent(imageBasedLight: understorey))
+            }
+            entity.children.forEach(shade)
+        }
+        shade(deck)
+        show(theme, lighting: .studio, from: nil, progress: 1)
     }
 
+    /// The meadow has one light, its own; a theme only scales it, so a white deck keeps its shape.
     func show(
         _ theme: TurntableTheme, lighting: TurntableLighting,
         from: (theme: TurntableTheme, lighting: TurntableLighting)?, progress: Float
-    ) {}
+    ) {
+        let before = from?.theme.lightGain ?? theme.lightGain
+        let gain = before + (theme.lightGain - before) * progress
+        for lamp in sunLamps {
+            guard var light = lamp.components[SpotLightComponent.self] else { continue }
+            light.intensity = Self.sunStrength * gain / Float(sunLamps.count)
+            lamp.components.set(light)
+        }
+        for (light, share) in [(surroundings, Float(1)), (understorey, Self.understoreyShare)] {
+            guard var sky = light.components[ImageBasedLightComponent.self] else { continue }
+            sky.intensityExponent = log2(Self.skyStrength * share * gain)
+            light.components.set(sky)
+        }
+    }
+
+    /// The alder leaves that hang, out of frame, between the sun and the deck: they break the sun on the deck into
+    /// the same patches that are baked into the grass around it. In First Light the sun's rays are parallel; here
+    /// they fan out from spots, so each leaf is drawn in toward the sun's line by as much as the rays spread on
+    /// their way to the deck.
+    private static func shade(_ group: Header.Group, in arrays: Data, toward: SIMD3<Float>) async throws -> ModelEntity {
+        let shape = shape(of: group, in: arrays)
+        let positions = shape.positions.map { point in
+            let along = simd_dot(point, toward)
+            return toward * along + (point - toward * along) * (sunDistance - along) / sunDistance
+        }
+        var part = MeshDescriptor(name: group.name)
+        // Both faces, so a leaf casts whichever way it was wound.
+        var triangles = shape.triangles
+        for t in stride(from: 0, to: shape.triangles.count, by: 3) {
+            triangles += [shape.triangles[t], shape.triangles[t + 2], shape.triangles[t + 1]]
+        }
+        // What the camera cannot see is not drawn, and then casts nothing. One point inside the plinth stretches
+        // the leaves' bounds into every view, so they are always drawn, out of frame, and always cast.
+        triangles += [UInt32(positions.count), UInt32(positions.count), UInt32(positions.count)]
+        part.positions = MeshBuffers.Positions(positions + [[0, -0.03, 0]])
+        part.primitives = .triangles(triangles)
+        // A lit material: an unlit one casts no shadow.
+        var leaf = PhysicallyBasedMaterial()
+        leaf.baseColor = .init(tint: .black)
+        leaf.roughness = 1.0
+        leaf.faceCulling = .none
+        let entity = ModelEntity(mesh: try await MeshResource(from: [part]), materials: [leaf])
+        entity.name = group.name
+        entity.components.set(DynamicLightShadowComponent(castsShadow: true))
+        entity.components.set(DepthShapeComponent())
+        return entity
+    }
+
+    /// The sky over the meadow at dawn, as the deck mirrors it: First Light's cool open sky, paler toward the
+    /// horizon and warm around the low sun, over the dark green of the grass.
+    private static func sky(sunToward sun: SIMD3<Float>) -> CGImage {
+        let width = 256, height = 128
+        let space = CGColorSpace(name: CGColorSpace.extendedLinearSRGB)!
+        let info = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.floatComponents.rawValue
+            | CGBitmapInfo.byteOrder32Little.rawValue
+        let canvas = CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 32, bytesPerRow: width * 16,
+            space: space, bitmapInfo: info
+        )!
+        let pixels = canvas.data!.bindMemory(to: SIMD4<Float>.self, capacity: width * height)
+        // First Light's world: (0.52, 0.72, 0.94) at strength 0.61.
+        let zenith = SIMD3<Float>(0.317, 0.439, 0.573)
+        let haze = SIMD3<Float>(0.50, 0.54, 0.56)
+        let glow = SIMD3<Float>(1.0, 0.728, 0.369)
+        let grass = SIMD3<Float>(0.030, 0.052, 0.016)
+        // First Light's "Low sky bounce": a wide, cool, soft light low in front of the deck, which opens its near faces.
+        let bounce = SIMD3<Float>(0.86, 0.91, 1.0), bounceFrom = simd_normalize(SIMD3<Float>(0.18, 0.29, 0.67))
+        for y in 0..<height {
+            let latitude = (0.5 - (Float(y) + 0.5) / Float(height)) * .pi
+            for x in 0..<width {
+                let longitude = ((Float(x) + 0.5) / Float(width) - 0.5) * 2 * .pi
+                let direction = SIMD3<Float>(cos(latitude) * sin(longitude), sin(latitude), cos(latitude) * cos(longitude))
+                let near = max(0, simd_dot(direction, sun))
+                let low = pow(1 - abs(direction.y), 3)
+                var colour = zenith + (haze - zenith) * low + glow * (0.25 * pow(near, 5) + 4 * pow(near, 48))
+                    + bounce * 0.9 * pow(max(0, simd_dot(direction, bounceFrom)), 3)
+                if direction.y < 0 {
+                    // The horizon is soft: the sky's colour sinks into the grass over a few degrees.
+                    let sunk = min(1, -direction.y / 0.12)
+                    colour += (grass * (1 + 1.2 * pow(near, 2)) - colour) * sunk
+                }
+                pixels[y * width + x] = SIMD4(colour, 1)
+            }
+        }
+        return canvas.makeImage()!
+    }
 
     /// A linear colour value as its sRGB one.
     private static func encoded(_ linear: Float) -> Float {

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T48** `ux` Light the deck with the meadow's sun: in the meadow the deck is lit by the same low dawn sun as the grass, through the same leaves that dapple it, in every theme and view. The deck's shadow on the grass is baked, so the arm's moving shadow shows on the deck only. Approved by Amit.
 - **T47** `feat` Bring the First Light meadow into the app: the deck stands in a dawn meadow of grasses, clover, daisies and seed heads, drawn as real 3D in real time from one 18 MB file, with the dawn light baked into the plants' colours. Dew is left out. Checked beside the First Light stills in the Top and Side views and approved by Amit.
 - **T50** `ux` Remove Lighting from the panel and menu: the Look & Feel panel shows Theme and Camera only, the View menu has no lightings and ⌥⌘1–⌥⌘4 do nothing. The Evening, Daylight and Spotlight lightings are deleted, so the deck has one light setup; a lighting saved earlier is ignored.
 - **T46** `chore` Give the scene a slot for environments: the place the deck stands in (its ground, light and movement) is now one unit the scene talks to, and the dark studio table is the first. The studio looks the same in every view, theme and lighting.

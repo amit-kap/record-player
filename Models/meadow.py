@@ -169,7 +169,7 @@ def light():
     direction=Vector((-1,.56,.39)).normalized()
     ortho=Vector((.56,1.,0)).normalized()
     axis=direction.cross(ortho)
-    coords=[];faces=[]
+    coords=[];faces=[];centres=[]
     for x,y,scale in [(-.46,.23,.13),(-.46,-.056,.146),(-.04,-.344,.115),(.39,-.26,.12),(.382,.148,.14),(.17,.44,.103),(-.20,.497,.14),(-.061,.275,.073)]:
         for k in range(46):
             base=Vector((x+rng.gauss(0,scale*.45),y+rng.gauss(0,scale*.56),-.042))+direction*1.48
@@ -177,10 +177,15 @@ def light():
             len1=scale*rng.uniform(.068,.339);len2=len1*rng.uniform(.29,.68)
             v1=(ortho*cos(theta)+axis*sin(theta))*len1
             v2=(axis*cos(theta)-ortho*sin(theta))*len2
-            faces.append(list(range(len(coords),len(coords)+8)))
+            faces.append(list(range(len(coords),len(coords)+8)));centres.append(base)
             for t in range(8):
                 coords.append(base+v1*cos(pi*t/4)+v2*sin(pi*t/4))
     mesh=bpy.data.meshes.new('Alder canopy');mesh.from_pydata(coords,[],faces);mesh.update()
+    # The same leaves for the app, which shades the deck with them: each a fan, its centre and then its rim.
+    rim=np.array([tuple(c) for c in coords],dtype='f').reshape(-1,8,3)
+    rim=np.concatenate((rim,rim[:,:1]),1)
+    hub=np.repeat(np.array([tuple(c) for c in centres],dtype='f')[:,None,:],9,1)
+    SHADE.append(np.stack((hub,rim),1))
     o=bpy.data.objects.new('Alder  /  filtered sunlight',mesh);rig.objects.link(o)
     o.visible_camera=False;o.visible_glossy=False;o.visible_diffuse=False;o.visible_transmission=False
     o.display_type='WIRE'
@@ -201,6 +206,7 @@ def light():
     sparkle.visible_diffuse=False
     sparkle.visible_transmission=False
 GRIDS={}
+SHADE=[]
 def mesh_grid(name,verts,mat,coll,rgb=None,roots=None,loose=1.):
     # N folded surfaces, along their length and across their width. `roots` is where each one's plant stands
     # in the ground, for the breeze; without it the surface never moves. `loose` scales how far it sways.
@@ -605,7 +611,8 @@ def export(folder):
     # (raw, RFC 1951). Offsets are from the first byte of the arrays, each a multiple of 4. All in the app's axes.
     #
     # Each group is `count` grids of `rows` x `cols` points; `low` and `high` box it in. Its role is "plants" (they
-    # sway, by `loose`), "ground" (drawn, never moves) or "roof" (never drawn: the height of the grass, for the blur).
+    # sway, by `loose`), "ground" (drawn, never moves), "roof" (never drawn: the height of the grass, for the blur)
+    # or "shade" (leaves out of frame between the sun and the deck: fans of 2 x 9 points, a centre and its rim).
     # Per grid: where its plant stands (`roots`, 3 float32) and how tall the plant is (`heights`, float32).
     # Per point: its place from there (`positions`, 3 int16 times `scale` metres) and its display colour
     # (`colours`, 3 bytes sRGB; none for a roof).
@@ -647,6 +654,7 @@ def export(folder):
         groups.append(group(name,'ground' if still else 'plants',co,roots,0. if still else g['loose'],shown[first:first+n*h*w]))
         first+=n*h*w
     groups.append(group('Grass roof','roof',canopy(),np.array([[0,0,-.09]],dtype='f'),0.,None))
+    groups.append(group('Alder leaves','shade',SHADE[0],SHADE[0][:,0,0],0.,None))
     sun=bpy.data.objects['First sun']
     packed=zlib.compressobj(9,zlib.DEFLATED,-15)
     packed=packed.compress(bytes(blob))+packed.flush()
