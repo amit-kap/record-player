@@ -18,6 +18,12 @@
 
   Done when: Tonearm and Close-up hold 60 frames a second at 5120×2880 on the M5 Pro, measured with `RecordPlayer --measure --size 5120x2880`.
 
+- **T57** `chore` **Check Reduce Motion switched while running**
+
+  Noticed while landing T49: the meadow stands still when the app starts with Reduce Motion on (checked with the still tool's flag), but switching Reduce Motion in System Settings while the app runs was not tried.
+
+  Done when: with the app open in the meadow, turning Reduce Motion on makes the plants stand still and turning it off starts them again.
+
 ---
 
 ## Open items
