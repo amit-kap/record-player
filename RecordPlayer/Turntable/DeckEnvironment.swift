@@ -31,6 +31,30 @@ protocol DeckEnvironment: AnyObject {
     var untilNextMove: TimeInterval? { get }
 }
 
+/// The places the deck can stand in.
+enum DeckPlace: String, CaseIterable, Sendable {
+    case meadow
+    case studio
+
+    /// The place the app shows. A debug build takes another with `--place <name>`.
+    static var shown: DeckPlace {
+        #if DEBUG
+        let arguments = CommandLine.arguments
+        if let flag = arguments.firstIndex(of: "--place"), arguments.count > flag + 1,
+           let place = DeckPlace(rawValue: arguments[flag + 1]) { return place }
+        #endif
+        return .meadow
+    }
+
+    @MainActor
+    func environment(spec: TurntableSpec, theme: TurntableTheme, lighting: TurntableLighting) async throws -> any DeckEnvironment {
+        switch self {
+        case .meadow: try await MeadowEnvironment(spec: spec, theme: theme)
+        case .studio: StudioEnvironment(spec: spec, theme: theme, lighting: lighting)
+        }
+    }
+}
+
 /// A place where nothing moves and nothing copies the deck needs none of these.
 extension DeckEnvironment {
     var deckCopies: [Entity] { [] }

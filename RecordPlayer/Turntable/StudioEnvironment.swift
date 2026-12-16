@@ -229,7 +229,8 @@ final class StudioEnvironment: DeckEnvironment {
 
     // MARK: Studio light
 
-    private func loadStudio() async throws {
+    /// The studio's picture for `theme`, as a light.
+    static func studioImage(for theme: TurntableTheme) async throws -> EnvironmentResource {
         // Read as floats, so lamps brighter than white keep their strength.
         guard let url = Bundle.main.url(forResource: theme.studio, withExtension: "hdr"),
               let source = CGImageSourceCreateWithURL(url as CFURL, nil),
@@ -238,11 +239,15 @@ final class StudioEnvironment: DeckEnvironment {
               ) else {
             throw TurntableSceneError.partMissing(theme.studio)
         }
-        let environment = try await EnvironmentResource(
+        return try await EnvironmentResource(
             equirectangular: TurntableTextures.turned(
                 image, turn: theme.studioTurn, tilt: theme.studioTilt, lampLevel: theme.studioLampLevel
             )
         )
+    }
+
+    private func loadStudio() async throws {
+        let environment = try await Self.studioImage(for: theme)
         func light(_ entity: Entity, strength: Float) {
             entity.components.set(ImageBasedLightComponent(
                 source: .single(environment), intensityExponent: log2(max(strength, 0.001))
