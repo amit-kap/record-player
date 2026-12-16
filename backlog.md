@@ -31,6 +31,12 @@
 ### M9 3D environments
 Goal: a user can put the deck in one of two or three real 3D places, each with its own light and movement, at low CPU.
 
+- **T58** `ux` **Correct the deck to the real one**
+
+  Beside photos of the real deck (`ref/AT-LP140XP`), the model is wrong in shape: the tonearm's place, gimbal, rest and cue lever, the platter's edge, the target light, the headshell and cartridge, and a list of smaller parts and prints (Amit, 2026-12-16: "Fix everything"). The model keeps no branding, the two speed keys stay previous and next, and there is no dust cover.
+
+  Done when: Amit has accepted pictures of the corrected model beside the photos, and the app shows it with the arm still landing on the record's grooves.
+
 - **T52** `feat` **Add a second 3D place**
 
   A second real place beside the meadow, picked by the rules the set tests gave us. Amit agrees the place from references before anything is built.
