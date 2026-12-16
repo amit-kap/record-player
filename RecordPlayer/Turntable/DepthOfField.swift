@@ -2,6 +2,13 @@ import Metal
 import RealityKit
 import simd
 
+/// The shape the blur takes an entity to have, in place of its own mesh: a simpler stand-in for a heavy one, or
+/// nothing at all (no triangles), which leaves the entity out.
+struct DepthShapeComponent: Component {
+    var positions: [SIMD3<Float>] = []
+    var triangles: [UInt32] = []
+}
+
 /// A shallow depth of field: what is nearer or further than the focus distance is blurred, more the further off it is.
 /// RealityKit draws the picture but does not hand out how far away each pixel is. So the scene's shapes are drawn
 /// once more here, as distances from the camera only, and the blur reads those.
@@ -79,9 +86,21 @@ final class DepthOfFieldPass {
     func collect(from root: Entity) {
         shapes = []
         func visit(_ entity: Entity) {
+            if let stand = entity.components[DepthShapeComponent.self] {
+                if !stand.triangles.isEmpty,
+                   let vertices = device.makeBuffer(
+                       bytes: stand.positions, length: stand.positions.count * MemoryLayout<SIMD3<Float>>.stride
+                   ),
+                   let indices = device.makeBuffer(
+                       bytes: stand.triangles, length: stand.triangles.count * MemoryLayout<UInt32>.stride
+                   ) {
+                    shapes.append(Shape(
+                        entity: entity, vertices: vertices, indices: indices, indexCount: stand.triangles.count
+                    ))
+                }
             // Every entity gets buffers of its own. RealityKit hands out a new object each time a mesh is asked
             // for, so meshes cannot be told apart by identity and shared.
-            if let mesh = entity.components[ModelComponent.self]?.mesh, let ready = buffers(for: mesh) {
+            } else if let mesh = entity.components[ModelComponent.self]?.mesh, let ready = buffers(for: mesh) {
                 shapes.append(Shape(
                     entity: entity, vertices: ready.vertices, indices: ready.indices, indexCount: ready.count
                 ))

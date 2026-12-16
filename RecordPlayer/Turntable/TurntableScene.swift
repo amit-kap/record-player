@@ -118,8 +118,8 @@ final class TurntableScene {
 
     /// `progress` hears how far the build has come, 0...1, after each of its steps; the loader shows it.
     init(
-        spec: TurntableSpec, theme: TurntableTheme, lighting: TurntableLighting = .studio, trackStarts: [Float],
-        progress: @MainActor (Double) -> Void = { _ in }
+        spec: TurntableSpec, theme: TurntableTheme, lighting: TurntableLighting = .studio,
+        place stand: DeckPlace = .shown, trackStarts: [Float], progress: @MainActor (Double) -> Void = { _ in }
     ) async throws {
         self.spec = spec
         self.theme = theme
@@ -137,7 +137,7 @@ final class TurntableScene {
         let labelMesh = try TurntableMeshes.disc(radius: spec.labelRadius)
         self.label = LabelDisc(mesh: labelMesh, finish: theme.label)
         self.incomingLabel = LabelDisc(mesh: labelMesh, finish: theme.label)
-        self.environment = StudioEnvironment(spec: spec, theme: theme, lighting: lighting)
+        self.environment = try await stand.environment(spec: spec, theme: theme, lighting: lighting)
 
         progress(0.05)
         root.addChild(environment.root)
