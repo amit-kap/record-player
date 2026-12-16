@@ -105,6 +105,7 @@ enum TurntableSnapshot {
             print("MEASURE failed: no scene")
             exit(1)
         }
+        if CommandLine.arguments.contains("--reduce-motion") { scene.placeMayMove = false }
         renderer.entities.append(scene.root)
         renderer.activeCamera = scene.camera
         renderer.cameraSettings.antialiasing = .multisample4X
