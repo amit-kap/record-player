@@ -135,6 +135,14 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
             }
             if let wantedTheme { scene.show(wantedTheme, lighting: wantedLighting ?? lighting, animated: false) }
             blur?.collect(from: scene.root)
+            #if DEBUG
+            // `--grass <dir>` (debug): the grass test. Added after the blur has read the scene's shapes. A still
+            // (`--snapshot`) builds its own lawn, so the window behind it gets none.
+            if !CommandLine.arguments.contains("--snapshot") {
+                await scene.useGrassFromLaunchFlags(live: true)
+                await scene.useGrassLightFromLaunchFlags()
+            }
+            #endif
             self.scene = scene
             self.renderer = renderer
             builtAt = CACurrentMediaTime()
@@ -193,6 +201,9 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
 
     /// Starts drawing again. With the window out of sight the scene only moves on, a few times a second.
     private func wake() {
+        #if DEBUG
+        scene?.grass?.cancelWake()
+        #endif
         restFrames = 0
         calmFrames = 0
         view?.preferredFramesPerSecond = Self.frameRate
@@ -227,6 +238,10 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
         view?.isPaused = true
         unseenTimer?.invalidate()
         unseenTimer = nil
+        #if DEBUG
+        // The grass test: one wake-up at the next gust. A covered window gets none; uncovering it wakes the view.
+        if isSeen { scene?.grass?.scheduleWake { [weak self] in self?.wake() } }
+        #endif
         guard let model else { return }
         withObservationTracking {
             _ = model.targetSwing
@@ -292,12 +307,21 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
         }
 
         calmFrames = scene.isOnlySpinning(for: model) ? calmFrames + 1 : 0
-        let rate = calmFrames >= Self.calmBeforeSlowing ? min(Self.spinningFrameRate, Self.frameRate) : Self.frameRate
+        let deckRate = calmFrames >= Self.calmBeforeSlowing ? min(Self.spinningFrameRate, Self.frameRate) : Self.frameRate
+        #if DEBUG
+        // The grass test: a gust on the lawn keeps a resting deck drawing at the spinning rate; anything faster wins.
+        scene.grass?.noteFrameDrawn()
+        let grassWantsFrames = scene.grass?.wantsFrames ?? false
+        let rate = grassWantsFrames && scene.isAtRest(for: model) ? min(Self.spinningFrameRate, Self.frameRate) : deckRate
+        #else
+        let grassWantsFrames = false
+        let rate = deckRate
+        #endif
         if view.preferredFramesPerSecond != rate { view.preferredFramesPerSecond = rate }
 
         if scene.isAtRest(for: model) {
             restFrames += 1
-            if restFrames >= Self.settleFrames { rest() }
+            if restFrames >= Self.settleFrames, !grassWantsFrames { rest() }
         } else {
             restFrames = 0
         }

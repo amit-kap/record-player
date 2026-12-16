@@ -477,6 +477,9 @@ final class TurntableScene {
         labelRecordID = model.record?.id
         prewarmLabels(for: model)
         advanceLabelFade(by: dt)
+        #if DEBUG
+        grass?.advance(by: Double(deltaTime))
+        #endif
     }
 
     /// Nothing is moving and nothing is waiting to: the next frame would be the same picture.
@@ -1055,11 +1058,181 @@ final class TurntableScene {
     // MARK: Parts
 
     #if DEBUG
+    /// The soft dark patch under the deck on a scanned floor, if there is one.
+    private var contactShade: ModelEntity?
+
+    /// Debug only: the grass test's lawn (GrassTest.swift), given with `--grass`.
+    private(set) var grass: GrassLawn?
+
+    /// Debug only: stands the deck in `lawn`. The metal table and the deck's mirrored copy leave the scene.
+    func useGrass(_ lawn: GrassLawn) {
+        ground.removeFromParent()
+        mirrorCopy?.parent?.removeFromParent()
+        root.addChild(lawn.root)
+        grass = lawn
+    }
+
     /// Debug only, for marketing stills: swaps the metal table for a matte stone slab `size` metres across,
     /// printed with `texture`. `mirror` is how faintly the deck still shows in it, 0...1.
     /// Takes the floor away, so a still shows the deck alone on a transparent background.
     func removeFloor() {
         ground.removeFromParent()
+    }
+
+    /// Debug only, for design test stills: stands the deck on a scanned surface `size` metres across. The maps repeat
+    /// every `tile` metres. `mirror` (0...1) is how strongly the upside-down copy of the deck shows in it. The roughness
+    /// map is scaled by `roughnessScale`; without a map `roughnessScale` is the roughness itself. The studio light stays
+    /// on the floor only when `keepsStudioLight` is set, otherwise the lamps alone light it. `contact` (0...1) lays a soft
+    /// dark patch under and around the plinth, the way the floor darkens in its shade; 0 leaves it out.
+    func useScannedFloor(
+        color: CGImage, normal: CGImage?, roughness: CGImage?, tile: Float, size: Float, mirror: Float,
+        roughnessScale: Float, tint: NSColor, keepsStudioLight: Bool, contact: Float = 0, turn: Float = 0
+    ) async throws {
+        var surface = PhysicallyBasedMaterial()
+        let colorMap = try await TextureResource(image: color, options: .init(semantic: .color))
+        surface.baseColor = .init(tint: tint, texture: .init(colorMap))
+        if let normal {
+            let normalMap = try await TextureResource(image: normal, options: .init(semantic: .normal))
+            surface.normal = .init(texture: .init(normalMap))
+        }
+        if let roughness {
+            let roughnessMap = try await TextureResource(image: roughness, options: .init(semantic: .scalar))
+            surface.roughness = .init(scale: roughnessScale, texture: .init(roughnessMap))
+        } else {
+            surface.roughness = .init(floatLiteral: roughnessScale)
+        }
+        surface.metallic = .init(floatLiteral: 0)
+        let repeats = size / tile
+        // `turn` (degrees) turns the maps on the floor, so a grain can run the other way.
+        surface.textureCoordinateTransform = .init(scale: [repeats, repeats], rotation: turn * .pi / 180)
+        if mirror > 0 {
+            surface.blending = .transparent(opacity: .init(floatLiteral: 1 - mirror))
+        }
+        ground.model = ModelComponent(mesh: .generatePlane(width: size, depth: size), materials: [surface])
+        if !keepsStudioLight {
+            ground.components.remove(ImageBasedLightReceiverComponent.self)
+        }
+        contactShade?.removeFromParent()
+        contactShade = nil
+        guard contact > 0 else { return }
+        let fade: Float = 0.06
+        let half = spec.plinthHalfSize
+        let width = half.x * 2 + fade * 2 * 2, depth = half.y * 2 + fade * 2 * 2
+        let alpha = try await TextureResource(
+            image: Self.contactMap(width: width, depth: depth, half: half, fade: fade, strength: contact),
+            options: .init(semantic: .color)
+        )
+        var shade = UnlitMaterial(color: .white)
+        shade.color = .init(tint: .white, texture: .init(alpha))
+        shade.blending = .transparent(opacity: .init(floatLiteral: 1))
+        let plane = ModelEntity(mesh: .generatePlane(width: width, depth: depth), materials: [shade])
+        plane.position.y = spec.groundHeight + 0.0004
+        plane.components.set(ShadowOpt.none)
+        // The shade always draws after the floor, whether the floor is opaque or see-through.
+        let group = ModelSortGroup(depthPass: nil)
+        ground.components.set(ModelSortGroupComponent(group: group, order: 0))
+        plane.components.set(ModelSortGroupComponent(group: group, order: 1))
+        root.addChild(plane)
+        contactShade = plane
+    }
+
+    /// The darkening under the plinth as a black picture whose alpha is the darkness: `strength` under the plinth's footprint, easing to 0
+    /// over `fade` metres outside its rounded edge.
+    private static func contactMap(width: Float, depth: Float, half: SIMD2<Float>, fade: Float, strength: Float) -> CGImage {
+        let w = 512, h = max(1, Int((512 * depth / width).rounded()))
+        var pixels = [UInt8](repeating: 0, count: w * h * 4)
+        let radius: Float = 0.025
+        let inner = SIMD2<Float>(half.x - radius, half.y - radius)
+        for y in 0..<h {
+            for x in 0..<w {
+                let p = SIMD2<Float>((Float(x) + 0.5) / Float(w) - 0.5, (Float(y) + 0.5) / Float(h) - 0.5)
+                    * SIMD2<Float>(width, depth)
+                let q = SIMD2<Float>(abs(p.x) - inner.x, abs(p.y) - inner.y)
+                let outside = SIMD2<Float>(max(q.x, 0), max(q.y, 0))
+                let distance = (outside.x * outside.x + outside.y * outside.y).squareRoot() + min(max(q.x, q.y), 0) - radius
+                // Already easing off at the edge, so the plinth's rim leaves no hard step.
+                let t = min(max((distance + 0.03) / (fade + 0.03), 0), 1)
+                let falloff = 1 - t * t * (3 - 2 * t)
+                pixels[(y * w + x) * 4 + 3] = UInt8(min(max(strength * falloff, 0), 1) * 255)
+            }
+        }
+        let data = Data(pixels) as CFData
+        return CGImage(
+            width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+            provider: CGDataProvider(data: data)!, decode: nil, shouldInterpolate: true, intent: .defaultIntent
+        )!
+    }
+
+    /// Debug only: a plain matte floor of one colour, `size` metres across. It takes the same light as the stone and
+    /// scanned floors, and `contact` (0...1) lays the soft dark patch under the plinth, 0 leaves it out.
+    func useFlatFloor(color: NSColor, size: Float, contact: Float, keepsStudioLight: Bool) async throws {
+        let space = CGColorSpace(name: CGColorSpace.sRGB)!
+        guard let canvas = CGContext(
+            data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+        ) else { throw CocoaError(.featureUnsupported) }
+        canvas.setFillColor(color.usingColorSpace(.sRGB)?.cgColor ?? color.cgColor)
+        canvas.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
+        guard let image = canvas.makeImage() else { throw CocoaError(.featureUnsupported) }
+        try await useScannedFloor(
+            color: image, normal: nil, roughness: nil, tile: size, size: size, mirror: 0, roughnessScale: 1,
+            tint: .white, keepsStudioLight: keepsStudioLight, contact: contact
+        )
+    }
+
+    /// Debug only: hides the deck, the record, the arm, the reflected copy and the contact shade, leaving the floor.
+    func hideDeck() {
+        deck.isEnabled = false
+        // The update loop switches the record on and off by itself, so it leaves the scene instead.
+        record.removeFromParent()
+        strobeRings.forEach { $0.isEnabled = false }
+        mirrorCopy?.parent?.isEnabled = false
+        contactShade?.isEnabled = false
+    }
+
+    /// Debug only: puts the camera on `pose` for the view it shows, through the same fitting as the app, and keeps it
+    /// there while frames run.
+    func usePose(_ pose: CameraPose) {
+        adjustedPoses[cameraView] = pose
+    }
+
+    /// Debug only: the camera's position, axes (right, up, forward) and target in the world, as it is placed now.
+    var cameraAxes: (position: SIMD3<Float>, right: SIMD3<Float>, up: SIMD3<Float>, forward: SIMD3<Float>) {
+        let m = camera.transformMatrix(relativeTo: nil)
+        func axis(_ column: SIMD4<Float>) -> SIMD3<Float> { simd_normalize(SIMD3(column.x, column.y, column.z)) }
+        return (camera.position(relativeTo: nil), axis(m.columns.0), axis(m.columns.1), -axis(m.columns.2))
+    }
+
+    /// The ground's height in the world.
+    var groundHeight: Float { spec.groundHeight }
+
+    /// Debug only: switches off the key lamps and the rim and lights the scene with one sun instead. `toSun` points
+    /// from the deck toward the sun, in world axes. The sun casts a shadow that reaches `reach` metres.
+    func useSun(toSun: SIMD3<Float>, intensity: Float, color: NSColor, reach: Float = 12, bias: Float = 0.5) {
+        keyLamps.forEach { $0.entity.removeFromParent() }
+        rimLamp.removeFromParent()
+        let sun = Entity()
+        sun.components.set(DirectionalLightComponent(color: color, intensity: intensity, isRealWorldProxy: false))
+        sun.components.set(DirectionalLightComponent.Shadow(maximumDistance: reach, depthBias: bias))
+        // A directional light shines along its own -z, so it looks from the sun at the deck.
+        sun.look(at: [0, 0, 0], from: simd_normalize(toSun) * 4, relativeTo: nil)
+        root.addChild(sun)
+    }
+
+    /// Debug only: replaces the studio on the deck and on the floor with an equirectangular image at `strength`. A
+    /// positive `turn` (degrees) turns the image about the vertical axis clockwise seen from above: what was at the
+    /// right (+x) moves toward the front camera (+z). Measured on renders, not derived.
+    func useEnvironment(_ image: CGImage, strength: Float, turn: Float) async throws {
+        let width = min(max(image.width, 512), 2048) / 2 * 2
+        let environment = try await EnvironmentResource(
+            equirectangular: TurntableTextures.turned(image, turn: turn, tilt: 0, lampLevel: 1e-6, width: width)
+        )
+        for entity in [studio, groundStudio] {
+            entity.components.set(ImageBasedLightComponent(
+                source: .single(environment), intensityExponent: log2(max(strength, 0.001))
+            ))
+        }
     }
 
     func useStoneFloor(texture: CGImage, size: Float = 4, mirror: Float = 0.08) async throws {
