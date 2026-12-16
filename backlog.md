@@ -19,12 +19,6 @@
 ### M9 3D environments
 Goal: a user can put the deck in one of two or three real 3D places, each with its own light and movement, at low CPU.
 
-- **T51** `chore` **Measure the meadow on an older Mac**
-
-  The meadow was measured only on an M5 Pro. It is measured on the slowest Mac the app supports, and gets a lighter version if it needs one.
-
-  Done when: the meadow holds 30 frames a second on that Mac, or the app switches to the lighter version there by itself.
-
 - **T52** `feat` **Add a second 3D place**
 
   A second real place beside the meadow, picked by the rules the set tests gave us. Amit agrees the place from references before anything is built.
@@ -74,6 +68,16 @@ Goal: a user can put the deck in one of two or three real 3D places, each with i
   Done when: the loop runs with no visible seam, the meadow stands still with Reduce Motion, and the app draws nothing between gusts while no record plays.
 
   Question: the breeze runs on branch `item/T49` (pushed; it sits on top of T47 and T48, so it lands when they do). Checked: frames one loop apart are the same picture, the still tool's Reduce Motion flag holds the meadow exactly still, and with nothing playing the app is at 0.0% CPU between gusts and about 14% during one (M5 Pro; a gust keeps the meadow moving 7.2 s, so 14.4 s of every 24 s). Is the movement right? The clip is `docs/renders/meadow-app/06-breeze-side-draft.mp4` in the `meadow` worktree. Two things I could not settle: rule 5 in `AGENTS.md` says the app draws nothing at rest, and with the breeze it draws during a gust while nothing plays, so the rule needs your new wording; and turning Reduce Motion on or off while the app runs was not tried.
+
+  Milestone: M9
+
+- **T51** `chore` **Measure the meadow on an older Mac**
+
+  The meadow was measured only on an M5 Pro. It is measured on the slowest Mac the app supports, and gets a lighter version if it needs one.
+
+  Done when: the meadow holds 30 frames a second on that Mac, or the app switches to the lighter version there by itself.
+
+  Question: no older Mac is within my reach, so the meadow is still measured only on the M5 Pro. Which Mac should it be measured on? The release also runs on Intel, so the slowest supported Mac is an Intel one on macOS 15. Branch `item/T51` (pushed, on top of T47 to T49) adds one command, `RecordPlayer --measure`, that prints the milliseconds a frame in every view and says whether the Mac holds 30 frames a second. On the M5 Pro the meadow takes 3.0 to 4.6 ms a frame at 1920×1080 and 8.2 to 25.1 ms at 5120×2880, about the same as the studio table (2.6 to 3.6 and 9.7 to 22.5), so a frame has room to spare here. No lighter meadow is built; whether one is needed waits for that Mac's numbers.
 
   Milestone: M9
 
