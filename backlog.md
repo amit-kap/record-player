@@ -10,6 +10,57 @@
 
 ## Open items
 
+### M9 3D environments
+Goal: a user can put the deck in one of two or three real 3D places, each with its own light and movement, at low CPU.
+
+- **T47** `feat` **Bring the First Light meadow into the app**
+
+  The meadow of `docs/renders/grass-morning` (First Light) as a 3D environment: its grasses, clover, daisies and seed heads as real 3D, with the dawn light baked into their colours. It starts from the debug grass test on branch `item/T47`.
+
+  Done when: the app's Top and Side views stand beside the First Light stills and Amit accepts them.
+
+- **T48** `ux` **Light the deck with the meadow's sun**
+
+  In the meadow the deck is lit by the same low dawn sun as the grass, in every theme, and throws its shadow on the grass.
+
+  Done when: in all four views the deck reads as lit by the meadow's sun, and Amit accepts it.
+
+- **T49** `feat` **Move the meadow with a breeze**
+
+  Two gusts in a 24 s loop move the grasses, flowers and clover, whether or not a record plays (Amit, 2026-12-15: "it should move always"). With Reduce Motion the meadow stands still. The app draws only while something moves.
+
+  Done when: the loop runs with no visible seam, the meadow stands still with Reduce Motion, and the app draws nothing between gusts while no record plays.
+
+- **T50** `ux` **Remove Lighting from the panel and menu**
+
+  Amit, 2026-12-16: "id remove the lighting section and just keep for now the theme and camera sections". Each environment brings its own light, so the Lighting cards, the menu entries and their keys go, and a saved lighting is ignored.
+
+  Done when: the Look & Feel panel shows Theme and Camera only, the View menu has no lightings, and `docs/prd.md` says so.
+
+- **T51** `chore` **Measure the meadow on an older Mac**
+
+  The meadow was measured only on an M5 Pro. It is measured on the slowest Mac the app supports, and gets a lighter version if it needs one.
+
+  Done when: the meadow holds 30 frames a second on that Mac, or the app switches to the lighter version there by itself.
+
+- **T52** `feat` **Add a second 3D place**
+
+  A second real place beside the meadow, picked by the rules the set tests gave us. Amit agrees the place from references before anything is built.
+
+  Done when: Amit has accepted the place's stills and it runs in the app like the meadow.
+
+- **T53** `feat` **Choose the environment in the panel**
+
+  With more than one place, the Look & Feel panel gets a way to pick one. The design is shown to Amit first.
+
+  Done when: picking a place in the panel moves the deck there without a jump, and the choice is saved.
+
+- **T54** `feat` **Add a third 3D place**
+
+  If Amit wants one, agreed from references like the second.
+
+  Done when: Amit has accepted its stills and it runs in the app like the meadow.
+
 ---
 
 ## Needs input

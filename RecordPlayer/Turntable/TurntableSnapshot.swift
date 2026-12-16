@@ -1,5 +1,4 @@
 #if DEBUG
-import AppKit
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -12,24 +11,10 @@ import UniformTypeIdentifiers
 ///
 ///     RecordPlayer --snapshot out.png [--size 1280x800] [--view top|side|tonearm] [--play] [--track 2] [--swing 0.4]
 ///         [--frames 300] [--change lifting|dropping --progress 0.5] [--empty]
-///         [--floor stone|none] [--floor-set dir [--floor-tile 1.0] [--floor-size 8] [--floor-mirror 0.05]
-///         [--floor-rough 1.0] [--floor-tint ffffff] [--floor-studio] [--floor-contact 0.5] [--floor-turn 0]]
-///         [--floor-flat cccccc [--floor-size 8] [--floor-contact 0.5]] [--no-deck]
-///         [--pose yaw,elevation,halfW,halfH[,offX,offY,offZ]] [--print-camera]
-///         [--sun x,y,z [--sun-intensity 5000] [--sun-color fff0dc]
-///         [--sun-reach m] [--sun-bias 0.5]]
-///         [--ibl equirect.png|jpg|hdr [--ibl-strength 1] [--ibl-turn 0]]
 ///
 /// `--play` and `--track` play the test record muted, so the label carries the track's cover; without them the
 /// record is silent and shows the placeholder label. `--change` swaps the record and stops in the middle of the
 /// lift or the drop; `--empty` takes the record off.
-///
-/// For compositing over a picture: `--pose` replaces the view's camera pose (degrees, metres) and goes through the
-/// scene's own fitting. `--print-camera` prints one `CAMERA {json}` line with the final camera. `--sun` points from
-/// the deck toward the sun in world axes (x right, y up, z toward the front camera), switches the lamps off and lights
-/// the deck with one shadowed sun. `--ibl` replaces the studio on the deck and the floor; a positive `--ibl-turn`
-/// turns the image clockwise seen from above (+x toward +z). `--floor-flat` is a plain matte floor and `--no-deck`
-/// leaves only the floor.
 extension Record {
     /// A silent record for stills without music: five tracks, so the needle has bands to drop on.
     static let placeholder = Record(
@@ -380,86 +365,12 @@ enum TurntableSnapshot {
         let model = TurntableModel(playback: playback, record: playback == nil ? .placeholder : first)
         let scene = try await TurntableScene(spec: model.spec, theme: snapshotTheme, lighting: snapshotLighting, trackStarts: model.trackStarts)
         scene.show(view, in: CGSize(width: width, height: height), animated: false)
-        await scene.useGrassFromLaunchFlags()
-        let args = CommandLine.arguments
-        if let pose = value(after: "--pose", in: args) {
-            let n = pose.split(separator: ",").compactMap { Float($0) }
-            if n.count == 4 || n.count == 7 {
-                scene.usePose(CameraPose(
-                    yaw: n[0], elevation: n[1], halfExtent: [n[2], n[3]],
-                    offset: n.count == 7 ? [n[4], n[5], n[6]] : .zero
-                ))
-            } else {
-                print("--pose: expected yaw,elevation,halfW,halfH[,offX,offY,offZ]")
-            }
-        }
         // Marketing stills: `--floor stone` puts the deck on a stone slab, `--zoom 2.5` pulls the camera back.
         if value(after: "--floor", in: CommandLine.arguments) == "stone" {
-            try await scene.useStoneFloor(texture: stoneTexture(pixels: 4096))
+            try await scene.studio?.useStoneFloor(texture: stoneTexture(pixels: 4096))
         }
-        // Design test stills: `--floor-set dir` stands the deck on a scanned surface (color, optional normal and roughness).
-        if let set = value(after: "--floor-set", in: CommandLine.arguments) {
-            let args = CommandLine.arguments
-            let folder = URL(fileURLWithPath: set, isDirectory: true)
-            func map(_ name: String) -> CGImage? {
-                for ext in ["jpg", "png"] {
-                    let file = folder.appendingPathComponent("\(name).\(ext)")
-                    if let source = CGImageSourceCreateWithURL(file as CFURL, nil),
-                       let image = CGImageSourceCreateImageAtIndex(source, 0, nil) { return image }
-                }
-                return nil
-            }
-            if let color = map("color") {
-                let hex = value(after: "--floor-tint", in: args).flatMap { Int($0, radix: 16) } ?? 0xFFFFFF
-                let tint = NSColor(
-                    red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
-                    blue: CGFloat(hex & 0xFF) / 255, alpha: 1
-                )
-                try await scene.useScannedFloor(
-                    color: color, normal: map("normal"), roughness: map("roughness"),
-                    tile: value(after: "--floor-tile", in: args).flatMap(Float.init) ?? 1,
-                    size: value(after: "--floor-size", in: args).flatMap(Float.init) ?? 8,
-                    mirror: value(after: "--floor-mirror", in: args).flatMap(Float.init) ?? 0.05,
-                    roughnessScale: value(after: "--floor-rough", in: args).flatMap(Float.init) ?? 1,
-                    tint: tint, keepsStudioLight: args.contains("--floor-studio"),
-                    contact: value(after: "--floor-contact", in: args).flatMap(Float.init) ?? 0.5,
-                    turn: value(after: "--floor-turn", in: args).flatMap(Float.init) ?? 0
-                )
-            } else {
-                print("--floor-set: no color.jpg or color.png in \(set)")
-            }
-        }
-        let ibl = value(after: "--ibl", in: CommandLine.arguments)
-        if let flat = value(after: "--floor-flat", in: CommandLine.arguments) {
-            let args = CommandLine.arguments
-            let hex = Int(flat, radix: 16) ?? 0xCCCCCC
-            try await scene.useFlatFloor(
-                color: NSColor(
-                    srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
-                    blue: CGFloat(hex & 0xFF) / 255, alpha: 1
-                ),
-                size: value(after: "--floor-size", in: args).flatMap(Float.init) ?? 8,
-                contact: value(after: "--floor-contact", in: args).flatMap(Float.init) ?? 0.5,
-                keepsStudioLight: args.contains("--floor-studio") || ibl != nil
-            )
-        }
-        if let ibl {
-            let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: ibl) as CFURL, nil)
-            // Read as floats when the file has them, so lamps brighter than white keep their strength.
-            if let image = source.flatMap({
-                CGImageSourceCreateImageAtIndex($0, 0, [kCGImageSourceShouldAllowFloat: true] as CFDictionary)
-            }) {
-                try await scene.useEnvironment(
-                    image, strength: value(after: "--ibl-strength", in: CommandLine.arguments).flatMap(Float.init) ?? 1,
-                    turn: value(after: "--ibl-turn", in: CommandLine.arguments).flatMap(Float.init) ?? 0
-                )
-            } else {
-                print("--ibl: cannot read \(ibl)")
-            }
-        }
-        if CommandLine.arguments.contains("--no-deck") { scene.hideDeck() }
         let transparent = value(after: "--floor", in: CommandLine.arguments) == "none"
-        if transparent { scene.removeFloor() }
+        if transparent { scene.studio?.removeFloor() }
 
         if let swing {
             // Carry the arm to the requested swing and let go.
@@ -501,36 +412,6 @@ enum TurntableSnapshot {
             let position = placed.target + (placed.position - placed.target) * zoom
             scene.camera.look(at: placed.target, from: position, upVector: placed.up, relativeTo: nil)
         }
-        // The sun's shadow is drawn out to a distance from the camera, so it is set once the camera is final.
-        if let sun = value(after: "--sun", in: CommandLine.arguments) {
-            let args = CommandLine.arguments
-            let n = sun.split(separator: ",").compactMap { Float($0) }
-            if n.count == 3, simd_length(SIMD3<Float>(n[0], n[1], n[2])) > 0 {
-                let hex = value(after: "--sun-color", in: args).flatMap { Int($0, radix: 16) } ?? 0xFFF0DC
-                scene.useSun(
-                    toSun: [n[0], n[1], n[2]],
-                    intensity: value(after: "--sun-intensity", in: args).flatMap(Float.init) ?? 5000,
-                    color: NSColor(
-                        srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
-                        blue: CGFloat(hex & 0xFF) / 255, alpha: 1
-                    ),
-                    reach: value(after: "--sun-reach", in: args).flatMap(Float.init)
-                        ?? simd_length(scene.cameraAxes.position) + 3,
-                    bias: value(after: "--sun-bias", in: args).flatMap(Float.init) ?? 0.5
-                )
-            } else {
-                print("--sun: expected x,y,z")
-            }
-        }
-        if CommandLine.arguments.contains("--print-camera") {
-            let c = scene.cameraAxes
-            func list(_ v: SIMD3<Float>) -> String { "[\(v.x),\(v.y),\(v.z)]" }
-            print("CAMERA {\"position\":\(list(c.position)),\"right\":\(list(c.right)),\"up\":\(list(c.up)),"
-                + "\"forward\":\(list(c.forward)),\"target\":\(list(scene.sceneCamera.target)),"
-                + "\"vfovDegrees\":\(TurntableScene.verticalFOV * 180 / .pi),\"groundHeight\":\(scene.groundHeight),"
-                + "\"width\":\(width),\"height\":\(height)}")
-        }
-        GrassStills.prepare(scene)
         let renderer = try RealityRenderer()
         renderer.entities.append(scene.root)
         renderer.activeCamera = scene.camera
@@ -552,9 +433,6 @@ enum TurntableSnapshot {
         }
 
         let output = try RealityRenderer.CameraOutput(.singleProjection(colorTexture: texture))
-        if try await GrassStills.renderFrames(
-            scene: scene, model: model, renderer: renderer, texture: texture, output: output, to: url
-        ) { return }
         // A few frames, so shadows and lighting have settled.
         for _ in 0..<3 {
             await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in

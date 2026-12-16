@@ -1,6 +1,5 @@
 import OSLog
 import AppKit
-import ImageIO
 import os
 import RealityKit
 import TurntableCore
@@ -10,7 +9,8 @@ enum TurntableSceneError: Error {
     case partMissing(String)
 }
 
-/// The 3D turntable: the body is loaded from `Turntable.usdz`; the record, lights, ground and camera are built in code.
+/// The 3D turntable: the body is loaded from `Turntable.usdz`; the record and camera are built in code. The place it
+/// stands in, with its ground and light, is a `DeckEnvironment`.
 /// Heights are metres above the top of the plinth.
 @MainActor
 final class TurntableScene {
@@ -44,13 +44,6 @@ final class TurntableScene {
         var roughness: TextureResource
         var color: TextureResource?
     }
-    /// The upside-down copy of the deck that the table mirrors.
-    private var mirrorCopy: Entity?
-    /// The spots that make up the key lamp, each with its offset on the lamp's face, and the rim.
-    private var keyLamps: [(entity: Entity, offset: SIMD3<Float>)] = []
-    private var rimLamp = Entity()
-    /// The spread the key's spots were placed at; each lighting's own `keySize` scales it.
-    private let keyLampSize: Float = 0.07
     /// Where the gaps between tracks are drawn on the record now, 0...1 between the first and last groove.
     private var drawnStarts: [Float]
     /// The grooved surface of the record, whose material is rebuilt when the record changes.
@@ -62,11 +55,8 @@ final class TurntableScene {
     private var recordOpacity: Float = 1
     /// The record the label was last set for, to tell a new record from a new song.
     private var labelRecordID: String?
-    private var ground = ModelEntity()
-    /// The studio the deck mirrors.
-    private let studio = Entity()
-    /// The dimmer studio that only the table mirrors.
-    private let groundStudio = Entity()
+    /// The place the deck stands in: its ground, its light and what moves there.
+    private let environment: any DeckEnvironment
     /// The deck's body as loaded.
     private var deck = Entity()
     private var spinning = Entity()
@@ -147,18 +137,17 @@ final class TurntableScene {
         let labelMesh = try TurntableMeshes.disc(radius: spec.labelRadius)
         self.label = LabelDisc(mesh: labelMesh, finish: theme.label)
         self.incomingLabel = LabelDisc(mesh: labelMesh, finish: theme.label)
+        self.environment = StudioEnvironment(spec: spec, theme: theme, lighting: lighting)
 
         progress(0.05)
-        buildGround()
+        root.addChild(environment.root)
         try await loadModel()
         progress(0.45)
         try await buildRecord()
         progress(0.6)
         try buildStrobe()
-        buildReflection()
-        buildLights()
         progress(0.65)
-        try await applyEnvironment()
+        try await environment.stand(deck)
         try await loadSurfaces()
         progress(0.8)
         collectThemedParts()
@@ -170,14 +159,16 @@ final class TurntableScene {
         root.addChild(camera)
         place(sceneCamera)
         applyLightReceiver(to: root)
-        ground.components.set(ImageBasedLightReceiverComponent(imageBasedLight: groundStudio))
         setStrobe(on: false)
         poseArm()
     }
 
-    /// Loaded entities do not reliably inherit the image-based light, so every one gets it.
+    /// Loaded entities do not reliably inherit the image-based light, so every one gets the surroundings' light,
+    /// but for the parts the place has given a light of their own.
     private func applyLightReceiver(to entity: Entity) {
-        entity.components.set(ImageBasedLightReceiverComponent(imageBasedLight: studio))
+        if !entity.components.has(ImageBasedLightReceiverComponent.self) {
+            entity.components.set(ImageBasedLightReceiverComponent(imageBasedLight: environment.surroundings))
+        }
         for child in entity.children { applyLightReceiver(to: child) }
     }
 
@@ -259,9 +250,9 @@ final class TurntableScene {
 
     // MARK: Theme
 
-    /// Changes the theme or the lighting: a fade of the deck's finishes, the lamps and the studio's strength. The
-    /// studio image, the record and the strobe dots stay as the scene was built, so they stay the same. The fade is
-    /// the same with Reduce Motion: it is a crossfade of colour and light, not a movement.
+    /// Changes the theme or the lighting: a fade of the deck's finishes and of the light of the place it stands in.
+    /// The record and the strobe dots stay as the scene was built, so they stay the same. The fade is the same with
+    /// Reduce Motion: it is a crossfade of colour and light, not a movement.
     func show(_ newTheme: TurntableTheme, lighting newLighting: TurntableLighting, animated: Bool = true) {
         if animated, themeChange != nil {
             // Cutting the running fade would jump back to where it started, so the new look waits its turn.
@@ -307,7 +298,7 @@ final class TurntableScene {
     private func collectThemedParts() {
         let names = Set(TurntableTheme.all.flatMap { Array($0.parts.keys) + Array($0.textures.keys) })
         for name in names {
-            for copy in [deck, mirrorCopy].compactMap({ $0 }) {
+            for copy in [deck] + environment.deckCopies {
                 guard let part = copy.findEntity(named: name) else { continue }
                 func collect(_ entity: Entity) {
                     if let model = entity as? ModelEntity, let materials = model.model?.materials {
@@ -346,23 +337,8 @@ final class TurntableScene {
                 }
             }
         }
-        let gainFrom = from?.lightGain ?? to.lightGain
-        let gain = gainFrom + (to.lightGain - gainFrom) * t
-        let key = fromLighting.map { Self.mix($0.key, toLighting.key, t) } ?? toLighting.key
-        let size = fromLighting.map { $0.keySize + (toLighting.keySize - $0.keySize) * t } ?? toLighting.keySize
-        for (entity, offset) in keyLamps {
-            var lamp = key
-            lamp.position += offset * (size / keyLampSize)
-            lamp.intensity *= gain / Float(keyLamps.count)
-            aim(entity, as: lamp, at: Self.keyTarget)
-        }
-        var rim = fromLighting.map { Self.mix($0.rim, toLighting.rim, t) } ?? toLighting.rim
-        rim.intensity *= gain
-        aim(rimLamp, as: rim, at: rimTarget)
-        let environment = (fromLighting.map { $0.environment + (toLighting.environment - $0.environment) * t } ?? toLighting.environment) * gain
-        let tableStudio = from.map { $0.surface.studio + (to.surface.studio - $0.surface.studio) * t } ?? to.surface.studio
-        setStrength(of: studio, environment)
-        setStrength(of: groundStudio, environment * tableStudio)
+        let before = from.flatMap { theme in fromLighting.map { (theme: theme, lighting: $0) } }
+        environment.show(to, lighting: toLighting, from: before, progress: t)
     }
 
     private static let overlayName = "overlay"
@@ -401,37 +377,9 @@ final class TurntableScene {
         }
     }
 
-    private func setStrength(of entity: Entity, _ strength: Float) {
-        guard var light = entity.components[ImageBasedLightComponent.self] else { return }
-        light.intensityExponent = log2(max(strength, 0.001))
-        entity.components.set(light)
-    }
-
     private static func look(_ finish: TurntableTheme.PartFinish) -> (NSColor, Float, Float) {
         let c = finish.color
         return (NSColor(srgbRed: CGFloat(c.x), green: CGFloat(c.y), blue: CGFloat(c.z), alpha: 1), finish.roughness, finish.metallic)
-    }
-
-    private static func mix(_ a: TurntableLighting.Lamp, _ b: TurntableLighting.Lamp, _ t: Float) -> TurntableLighting.Lamp {
-        TurntableLighting.Lamp(
-            position: around(a.position, b.position, t),
-            intensity: a.intensity + (b.intensity - a.intensity) * t,
-            color: a.color + (b.color - a.color) * t,
-            innerAngle: a.innerAngle + (b.innerAngle - a.innerAngle) * t,
-            outerAngle: a.outerAngle + (b.outerAngle - a.outerAngle) * t
-        )
-    }
-
-    /// A lamp moving to another place goes around the deck, keeping its distance and height, the shorter way. A
-    /// straight line would pass over the record, which then mirrors the lamp and flashes white.
-    private static func around(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ t: Float) -> SIMD3<Float> {
-        let flatA = simd_length(SIMD2(a.x, a.z)), flatB = simd_length(SIMD2(b.x, b.z))
-        let turnA = atan2(a.x, a.z), turnB = atan2(b.x, b.z)
-        var turn = turnB - turnA
-        if turn > .pi { turn -= 2 * .pi } else if turn < -.pi { turn += 2 * .pi }
-        let angle = turnA + turn * t
-        let flat = flatA + (flatB - flatA) * t
-        return [sin(angle) * flat, a.y + (b.y - a.y) * t, cos(angle) * flat]
     }
 
     // MARK: Frame updates
@@ -477,10 +425,13 @@ final class TurntableScene {
         labelRecordID = model.record?.id
         prewarmLabels(for: model)
         advanceLabelFade(by: dt)
-        #if DEBUG
-        grass?.advance(by: Double(deltaTime))
-        #endif
+        environment.advance(by: dt)
     }
+
+    /// Whether the place the deck stands in moves right now. It is then drawn even while the deck rests.
+    var placeIsMoving: Bool { environment.isMoving }
+    /// Seconds until the place next moves by itself; nil when it stays still.
+    var untilPlaceMoves: TimeInterval? { environment.untilNextMove }
 
     /// Nothing is moving and nothing is waiting to: the next frame would be the same picture.
     func isAtRest(for model: TurntableModel) -> Bool {
@@ -761,7 +712,7 @@ final class TurntableScene {
 
     private func buildStrobe() throws {
         // The model's own dots are one part and cannot creep row by row, so the rows are drawn here instead.
-        root.findEntity(named: spec.strobeDotsPart)?.isEnabled = false
+        deck.findEntity(named: spec.strobeDotsPart)?.isEnabled = false
         let band = spec.strobeBand
         let slope = (band.inner.y - band.outer.y) / (band.outer.x - band.inner.x)
         for row in spec.strobeRows {
@@ -769,71 +720,13 @@ final class TurntableScene {
                 mesh: try TurntableMeshes.dotRing(
                     radius: row.radius, count: row.count, dotRadius: row.dotRadius, slope: slope
                 ),
-                materials: [material(theme.strobeDots)]
+                materials: [PhysicallyBasedMaterial(theme.strobeDots)]
             )
             ring.position = [geometry.spindle.x, row.height + 0.00015, geometry.spindle.y]
             ring.components.set(ShadowOpt.none)
             root.addChild(ring)
             strobeRings.append(ring)
         }
-    }
-
-    /// The table mirrors the deck. The renderer cannot reflect objects, so a copy of the body stands upside down
-    /// under the table. Only the plinth's sides and feet are ever seen in it, so the copy does not move.
-    private func buildReflection() {
-        #if DEBUG
-        // `--no-mirror` (debug) leaves the reflected copy out, for measuring its cost.
-        if CommandLine.arguments.contains("--no-mirror") { return }
-        #endif
-        let copy = deck.clone(recursive: true)
-        trimToBody(copy)
-        let mirror = Entity()
-        mirror.scale = [1, -1, 1]
-        mirror.position.y = 2 * spec.groundHeight
-        mirror.addChild(copy)
-        func prepare(_ entity: Entity) {
-            entity.components.set(ShadowOpt.none)
-            // Turning the copy upside down turns its faces inside out, so the other side of each is drawn.
-            if let model = entity as? ModelEntity, let materials = model.model?.materials {
-                model.model?.materials = materials.map { material in
-                    guard var flipped = material as? PhysicallyBasedMaterial else { return material }
-                    flipped.faceCulling = .front
-                    return flipped
-                }
-            }
-            entity.children.forEach(prepare)
-        }
-        prepare(mirror)
-        root.addChild(mirror)
-        mirrorCopy = copy
-    }
-
-    /// Takes out of the copy every part that sits wholly on top of the plinth and inside its outline: the platter,
-    /// the arm, the buttons. Seen from above the table, the reflected plinth always hides them, so only the plinth's
-    /// sides and feet are left to draw.
-    private func trimToBody(_ copy: Entity) {
-        let half = spec.plinthHalfSize
-        let logger = Logger(subsystem: "com.amitka.recordplayer", category: "mirror")
-        var removed = 0
-        func sitsOnTop(_ entity: Entity) -> Bool {
-            let bounds = entity.visualBounds(recursive: true, relativeTo: root)
-            guard !bounds.isEmpty else { return false }
-            return bounds.min.y >= -0.0005
-                && bounds.min.x >= -half.x && bounds.max.x <= half.x
-                && bounds.min.z >= -half.y && bounds.max.z <= half.y
-        }
-        func trim(_ entity: Entity) {
-            for child in Array(entity.children) {
-                if sitsOnTop(child) {
-                    child.removeFromParent()
-                    removed += 1
-                } else {
-                    trim(child)
-                }
-            }
-        }
-        trim(copy)
-        logger.notice("mirror: left out \(removed, privacy: .public) parts that sit on the plinth")
     }
 
     private func poseArm() {
@@ -843,18 +736,6 @@ final class TurntableScene {
     }
 
     // MARK: Building
-
-    private func buildGround() {
-        var metal = material(theme.surface.finish)
-        metal.anisotropyLevel = .init(floatLiteral: theme.surface.brushed)
-        // The table is partly see-through, so the upside-down copy of the deck under it shows as a reflection.
-        // A see-through metal keeps its full shine, so the lamps and the studio still mirror in it.
-        metal.blending = .transparent(opacity: .init(floatLiteral: 1 - theme.surface.mirror))
-        ground = ModelEntity(mesh: .generatePlane(width: 8, depth: 8), materials: [metal])
-        ground.position.y = spec.groundHeight
-        ground.components.set(ShadowOpt.none)
-        root.addChild(ground)
-    }
 
     private func loadModel() async throws {
         guard let url = Bundle.main.url(forResource: spec.modelFile, withExtension: "usdz") else {
@@ -916,7 +797,7 @@ final class TurntableScene {
         let radius = geometry.recordRadius
         let labelRadius = spec.labelRadius
 
-        var edge = material(theme.vinyl)
+        var edge = PhysicallyBasedMaterial(theme.vinyl)
         edge.roughness = .init(floatLiteral: theme.vinylSmooth)
         let body = ModelEntity(
             mesh: .generateCylinder(height: spec.recordTop - spec.platterTop, radius: radius), materials: [edge]
@@ -969,292 +850,10 @@ final class TurntableScene {
         return vinyl
     }
 
-    private func buildLights() {
-        let target = Self.keyTarget
-        // A real lamp has a size, which is what makes shadow edges soft. A spot here is a point, so the key is
-        // several spots spread over the lamp's face, each with its own shadow.
-        let toDeck = simd_normalize(target - lighting.key.position)
-        let across = simd_normalize(simd_cross(toDeck, [0, 1, 0]))
-        let up = simd_cross(across, toDeck)
-        var count = max(1, theme.keySamples)
-        #if DEBUG
-        // `--key-samples N` (debug) changes how many shadowed spots make the key, for measuring their cost.
-        if let flag = CommandLine.arguments.firstIndex(of: "--key-samples"), CommandLine.arguments.count > flag + 1,
-           let value = Int(CommandLine.arguments[flag + 1]) { count = max(1, value) }
-        #endif
-        for i in 0..<count {
-            var offset = SIMD3<Float>.zero
-            if i > 0 {
-                let angle = Float(i - 1) / Float(count - 1) * 2 * .pi
-                offset = (across * cos(angle) + up * sin(angle)) * keyLampSize
-            }
-            var lamp = lighting.key
-            lamp.position += offset
-            lamp.intensity /= Float(count)
-            let entity = spot(lamp, at: target, shadow: true)
-            root.addChild(entity)
-            keyLamps.append((entity, offset))
-        }
-        rimLamp = spot(lighting.rim, at: rimTarget, shadow: false)
-        root.addChild(rimLamp)
-    }
-
-    private static let keyTarget = SIMD3<Float>(0, 0, 0.02)
-    private var rimTarget: SIMD3<Float> { [geometry.spindle.x, 0, geometry.spindle.y] }
-
-    /// Points a spot built by `spot` at `lamp`'s position, colour and strength.
-    private func aim(_ entity: Entity, as lamp: TurntableLighting.Lamp, at target: SIMD3<Float>) {
-        guard var light = entity.components[SpotLightComponent.self] else { return }
-        light.color = NSColor(
-            red: CGFloat(lamp.color.x), green: CGFloat(lamp.color.y), blue: CGFloat(lamp.color.z), alpha: 1
-        )
-        light.intensity = lamp.intensity
-        light.innerAngleInDegrees = lamp.innerAngle
-        light.outerAngleInDegrees = lamp.outerAngle
-        entity.components.set(light)
-        entity.look(at: target, from: lamp.position, relativeTo: nil)
-    }
-
-    private func spot(_ lamp: TurntableLighting.Lamp, at target: SIMD3<Float>, shadow: Bool) -> Entity {
-        let entity = Entity()
-        entity.components.set(SpotLightComponent(
-            color: NSColor(
-                red: CGFloat(lamp.color.x), green: CGFloat(lamp.color.y), blue: CGFloat(lamp.color.z), alpha: 1
-            ),
-            intensity: lamp.intensity,
-            innerAngleInDegrees: lamp.innerAngle,
-            outerAngleInDegrees: lamp.outerAngle,
-            attenuationRadius: 8
-        ))
-        if shadow { entity.components.set(SpotLightComponent.Shadow()) }
-        entity.look(at: target, from: lamp.position, relativeTo: nil)
-        return entity
-    }
-
-    private func applyEnvironment() async throws {
-        // Read as floats, so lamps brighter than white keep their strength.
-        guard let url = Bundle.main.url(forResource: theme.studio, withExtension: "hdr"),
-              let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let image = CGImageSourceCreateImageAtIndex(
-                  source, 0, [kCGImageSourceShouldAllowFloat: true] as CFDictionary
-              ) else {
-            throw TurntableSceneError.partMissing(theme.studio)
-        }
-        let environment = try await EnvironmentResource(
-            equirectangular: TurntableTextures.turned(
-                image, turn: theme.studioTurn, tilt: theme.studioTilt, lampLevel: theme.studioLampLevel
-            )
-        )
-        func light(_ entity: Entity, strength: Float) {
-            entity.components.set(ImageBasedLightComponent(
-                source: .single(environment), intensityExponent: log2(max(strength, 0.001))
-            ))
-            root.addChild(entity)
-        }
-        light(studio, strength: lighting.environment)
-        light(groundStudio, strength: lighting.environment * theme.surface.studio)
-    }
-
-    // MARK: Parts
-
     #if DEBUG
-    /// The soft dark patch under the deck on a scanned floor, if there is one.
-    private var contactShade: ModelEntity?
-
-    /// Debug only: the grass test's lawn (GrassTest.swift), given with `--grass`.
-    private(set) var grass: GrassLawn?
-
-    /// Debug only: stands the deck in `lawn`. The metal table and the deck's mirrored copy leave the scene.
-    func useGrass(_ lawn: GrassLawn) {
-        ground.removeFromParent()
-        mirrorCopy?.parent?.removeFromParent()
-        root.addChild(lawn.root)
-        grass = lawn
-    }
-
-    /// Debug only, for marketing stills: swaps the metal table for a matte stone slab `size` metres across,
-    /// printed with `texture`. `mirror` is how faintly the deck still shows in it, 0...1.
-    /// Takes the floor away, so a still shows the deck alone on a transparent background.
-    func removeFloor() {
-        ground.removeFromParent()
-    }
-
-    /// Debug only, for design test stills: stands the deck on a scanned surface `size` metres across. The maps repeat
-    /// every `tile` metres. `mirror` (0...1) is how strongly the upside-down copy of the deck shows in it. The roughness
-    /// map is scaled by `roughnessScale`; without a map `roughnessScale` is the roughness itself. The studio light stays
-    /// on the floor only when `keepsStudioLight` is set, otherwise the lamps alone light it. `contact` (0...1) lays a soft
-    /// dark patch under and around the plinth, the way the floor darkens in its shade; 0 leaves it out.
-    func useScannedFloor(
-        color: CGImage, normal: CGImage?, roughness: CGImage?, tile: Float, size: Float, mirror: Float,
-        roughnessScale: Float, tint: NSColor, keepsStudioLight: Bool, contact: Float = 0, turn: Float = 0
-    ) async throws {
-        var surface = PhysicallyBasedMaterial()
-        let colorMap = try await TextureResource(image: color, options: .init(semantic: .color))
-        surface.baseColor = .init(tint: tint, texture: .init(colorMap))
-        if let normal {
-            let normalMap = try await TextureResource(image: normal, options: .init(semantic: .normal))
-            surface.normal = .init(texture: .init(normalMap))
-        }
-        if let roughness {
-            let roughnessMap = try await TextureResource(image: roughness, options: .init(semantic: .scalar))
-            surface.roughness = .init(scale: roughnessScale, texture: .init(roughnessMap))
-        } else {
-            surface.roughness = .init(floatLiteral: roughnessScale)
-        }
-        surface.metallic = .init(floatLiteral: 0)
-        let repeats = size / tile
-        // `turn` (degrees) turns the maps on the floor, so a grain can run the other way.
-        surface.textureCoordinateTransform = .init(scale: [repeats, repeats], rotation: turn * .pi / 180)
-        if mirror > 0 {
-            surface.blending = .transparent(opacity: .init(floatLiteral: 1 - mirror))
-        }
-        ground.model = ModelComponent(mesh: .generatePlane(width: size, depth: size), materials: [surface])
-        if !keepsStudioLight {
-            ground.components.remove(ImageBasedLightReceiverComponent.self)
-        }
-        contactShade?.removeFromParent()
-        contactShade = nil
-        guard contact > 0 else { return }
-        let fade: Float = 0.06
-        let half = spec.plinthHalfSize
-        let width = half.x * 2 + fade * 2 * 2, depth = half.y * 2 + fade * 2 * 2
-        let alpha = try await TextureResource(
-            image: Self.contactMap(width: width, depth: depth, half: half, fade: fade, strength: contact),
-            options: .init(semantic: .color)
-        )
-        var shade = UnlitMaterial(color: .white)
-        shade.color = .init(tint: .white, texture: .init(alpha))
-        shade.blending = .transparent(opacity: .init(floatLiteral: 1))
-        let plane = ModelEntity(mesh: .generatePlane(width: width, depth: depth), materials: [shade])
-        plane.position.y = spec.groundHeight + 0.0004
-        plane.components.set(ShadowOpt.none)
-        // The shade always draws after the floor, whether the floor is opaque or see-through.
-        let group = ModelSortGroup(depthPass: nil)
-        ground.components.set(ModelSortGroupComponent(group: group, order: 0))
-        plane.components.set(ModelSortGroupComponent(group: group, order: 1))
-        root.addChild(plane)
-        contactShade = plane
-    }
-
-    /// The darkening under the plinth as a black picture whose alpha is the darkness: `strength` under the plinth's footprint, easing to 0
-    /// over `fade` metres outside its rounded edge.
-    private static func contactMap(width: Float, depth: Float, half: SIMD2<Float>, fade: Float, strength: Float) -> CGImage {
-        let w = 512, h = max(1, Int((512 * depth / width).rounded()))
-        var pixels = [UInt8](repeating: 0, count: w * h * 4)
-        let radius: Float = 0.025
-        let inner = SIMD2<Float>(half.x - radius, half.y - radius)
-        for y in 0..<h {
-            for x in 0..<w {
-                let p = SIMD2<Float>((Float(x) + 0.5) / Float(w) - 0.5, (Float(y) + 0.5) / Float(h) - 0.5)
-                    * SIMD2<Float>(width, depth)
-                let q = SIMD2<Float>(abs(p.x) - inner.x, abs(p.y) - inner.y)
-                let outside = SIMD2<Float>(max(q.x, 0), max(q.y, 0))
-                let distance = (outside.x * outside.x + outside.y * outside.y).squareRoot() + min(max(q.x, q.y), 0) - radius
-                // Already easing off at the edge, so the plinth's rim leaves no hard step.
-                let t = min(max((distance + 0.03) / (fade + 0.03), 0), 1)
-                let falloff = 1 - t * t * (3 - 2 * t)
-                pixels[(y * w + x) * 4 + 3] = UInt8(min(max(strength * falloff, 0), 1) * 255)
-            }
-        }
-        let data = Data(pixels) as CFData
-        return CGImage(
-            width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4,
-            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
-            provider: CGDataProvider(data: data)!, decode: nil, shouldInterpolate: true, intent: .defaultIntent
-        )!
-    }
-
-    /// Debug only: a plain matte floor of one colour, `size` metres across. It takes the same light as the stone and
-    /// scanned floors, and `contact` (0...1) lays the soft dark patch under the plinth, 0 leaves it out.
-    func useFlatFloor(color: NSColor, size: Float, contact: Float, keepsStudioLight: Bool) async throws {
-        let space = CGColorSpace(name: CGColorSpace.sRGB)!
-        guard let canvas = CGContext(
-            data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 0, space: space,
-            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
-        ) else { throw CocoaError(.featureUnsupported) }
-        canvas.setFillColor(color.usingColorSpace(.sRGB)?.cgColor ?? color.cgColor)
-        canvas.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
-        guard let image = canvas.makeImage() else { throw CocoaError(.featureUnsupported) }
-        try await useScannedFloor(
-            color: image, normal: nil, roughness: nil, tile: size, size: size, mirror: 0, roughnessScale: 1,
-            tint: .white, keepsStudioLight: keepsStudioLight, contact: contact
-        )
-    }
-
-    /// Debug only: hides the deck, the record, the arm, the reflected copy and the contact shade, leaving the floor.
-    func hideDeck() {
-        deck.isEnabled = false
-        // The update loop switches the record on and off by itself, so it leaves the scene instead.
-        record.removeFromParent()
-        strobeRings.forEach { $0.isEnabled = false }
-        mirrorCopy?.parent?.isEnabled = false
-        contactShade?.isEnabled = false
-    }
-
-    /// Debug only: puts the camera on `pose` for the view it shows, through the same fitting as the app, and keeps it
-    /// there while frames run.
-    func usePose(_ pose: CameraPose) {
-        adjustedPoses[cameraView] = pose
-    }
-
-    /// Debug only: the camera's position, axes (right, up, forward) and target in the world, as it is placed now.
-    var cameraAxes: (position: SIMD3<Float>, right: SIMD3<Float>, up: SIMD3<Float>, forward: SIMD3<Float>) {
-        let m = camera.transformMatrix(relativeTo: nil)
-        func axis(_ column: SIMD4<Float>) -> SIMD3<Float> { simd_normalize(SIMD3(column.x, column.y, column.z)) }
-        return (camera.position(relativeTo: nil), axis(m.columns.0), axis(m.columns.1), -axis(m.columns.2))
-    }
-
-    /// The ground's height in the world.
-    var groundHeight: Float { spec.groundHeight }
-
-    /// Debug only: switches off the key lamps and the rim and lights the scene with one sun instead. `toSun` points
-    /// from the deck toward the sun, in world axes. The sun casts a shadow that reaches `reach` metres.
-    func useSun(toSun: SIMD3<Float>, intensity: Float, color: NSColor, reach: Float = 12, bias: Float = 0.5) {
-        keyLamps.forEach { $0.entity.removeFromParent() }
-        rimLamp.removeFromParent()
-        let sun = Entity()
-        sun.components.set(DirectionalLightComponent(color: color, intensity: intensity, isRealWorldProxy: false))
-        sun.components.set(DirectionalLightComponent.Shadow(maximumDistance: reach, depthBias: bias))
-        // A directional light shines along its own -z, so it looks from the sun at the deck.
-        sun.look(at: [0, 0, 0], from: simd_normalize(toSun) * 4, relativeTo: nil)
-        root.addChild(sun)
-    }
-
-    /// Debug only: replaces the studio on the deck and on the floor with an equirectangular image at `strength`. A
-    /// positive `turn` (degrees) turns the image about the vertical axis clockwise seen from above: what was at the
-    /// right (+x) moves toward the front camera (+z). Measured on renders, not derived.
-    func useEnvironment(_ image: CGImage, strength: Float, turn: Float) async throws {
-        let width = min(max(image.width, 512), 2048) / 2 * 2
-        let environment = try await EnvironmentResource(
-            equirectangular: TurntableTextures.turned(image, turn: turn, tilt: 0, lampLevel: 1e-6, width: width)
-        )
-        for entity in [studio, groundStudio] {
-            entity.components.set(ImageBasedLightComponent(
-                source: .single(environment), intensityExponent: log2(max(strength, 0.001))
-            ))
-        }
-    }
-
-    func useStoneFloor(texture: CGImage, size: Float = 4, mirror: Float = 0.08) async throws {
-        var stone = PhysicallyBasedMaterial()
-        let resource = try await TextureResource(image: texture, options: .init(semantic: .color))
-        stone.baseColor = .init(tint: NSColor(white: 1, alpha: 1), texture: .init(resource))
-        stone.roughness = .init(floatLiteral: 0.62)
-        stone.metallic = .init(floatLiteral: 0)
-        stone.blending = .transparent(opacity: .init(floatLiteral: 1 - mirror))
-        ground.model = ModelComponent(mesh: .generatePlane(width: size, depth: size), materials: [stone])
-        // Lit by the lamps alone, so the light pools under the key and falls off into darkness.
-        ground.components.remove(ImageBasedLightReceiverComponent.self)
-    }
+    /// Debug only: the studio, for stills that change its floor.
+    var studio: StudioEnvironment? { environment as? StudioEnvironment }
     #endif
-
-    private func material(_ finish: TurntableTheme.Finish) -> PhysicallyBasedMaterial {
-        var material = PhysicallyBasedMaterial()
-        material.baseColor = .init(tint: NSColor(white: finish.white, alpha: 1))
-        material.roughness = .init(floatLiteral: finish.roughness)
-        material.metallic = .init(floatLiteral: finish.metallic)
-        return material
-    }
 }
 
 /// A record label: printed paper, lit and shadowed by the scene like everything else on the deck.
@@ -1277,9 +876,4 @@ private final class LabelDisc {
         print.specular = .init(floatLiteral: 0)
         entity.model?.materials = [print]
     }
-}
-
-private enum ShadowOpt {
-    /// Overlays that must not cast a shadow.
-    static var none: DynamicLightShadowComponent { DynamicLightShadowComponent(castsShadow: false) }
 }

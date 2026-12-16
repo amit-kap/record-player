@@ -81,6 +81,8 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
     private var restFrames = 0
     private var calmFrames = 0
     private var unseenTimer: Timer?
+    /// Wakes the resting view when the place the deck stands in next moves by itself.
+    private var placeTimer: Timer?
     /// The view, poses and size asked for last. They can arrive while the scene is still being built.
     private var wanted: (view: TurntableCameraView, poses: [TurntableCameraView: CameraPose], size: CGSize)?
     /// The theme asked for last. It can arrive while the scene is still being built.
@@ -135,14 +137,6 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
             }
             if let wantedTheme { scene.show(wantedTheme, lighting: wantedLighting ?? lighting, animated: false) }
             blur?.collect(from: scene.root)
-            #if DEBUG
-            // `--grass <dir>` (debug): the grass test. Added after the blur has read the scene's shapes. A still
-            // (`--snapshot`) builds its own lawn, so the window behind it gets none.
-            if !CommandLine.arguments.contains("--snapshot") {
-                await scene.useGrassFromLaunchFlags(live: true)
-                await scene.useGrassLightFromLaunchFlags()
-            }
-            #endif
             self.scene = scene
             self.renderer = renderer
             builtAt = CACurrentMediaTime()
@@ -175,6 +169,8 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
     func stop() {
         unseenTimer?.invalidate()
         unseenTimer = nil
+        placeTimer?.invalidate()
+        placeTimer = nil
         if let occlusion { NotificationCenter.default.removeObserver(occlusion) }
         occlusion = nil
         view?.isPaused = true
@@ -201,9 +197,8 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
 
     /// Starts drawing again. With the window out of sight the scene only moves on, a few times a second.
     private func wake() {
-        #if DEBUG
-        scene?.grass?.cancelWake()
-        #endif
+        placeTimer?.invalidate()
+        placeTimer = nil
         restFrames = 0
         calmFrames = 0
         view?.preferredFramesPerSecond = Self.frameRate
@@ -238,10 +233,15 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
         view?.isPaused = true
         unseenTimer?.invalidate()
         unseenTimer = nil
-        #if DEBUG
-        // The grass test: one wake-up at the next gust. A covered window gets none; uncovering it wakes the view.
-        if isSeen { scene?.grass?.scheduleWake { [weak self] in self?.wake() } }
-        #endif
+        // A place that moves by itself gets one wake-up, when it next does. A covered window gets none; uncovering
+        // it wakes the view.
+        placeTimer?.invalidate()
+        placeTimer = nil
+        if isSeen, let wait = scene?.untilPlaceMoves {
+            placeTimer = Timer.scheduledTimer(withTimeInterval: wait, repeats: false) { [weak self] _ in
+                MainActor.assumeIsolated { self?.wake() }
+            }
+        }
         guard let model else { return }
         withObservationTracking {
             _ = model.targetSwing
@@ -308,20 +308,14 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
 
         calmFrames = scene.isOnlySpinning(for: model) ? calmFrames + 1 : 0
         let deckRate = calmFrames >= Self.calmBeforeSlowing ? min(Self.spinningFrameRate, Self.frameRate) : Self.frameRate
-        #if DEBUG
-        // The grass test: a gust on the lawn keeps a resting deck drawing at the spinning rate; anything faster wins.
-        scene.grass?.noteFrameDrawn()
-        let grassWantsFrames = scene.grass?.wantsFrames ?? false
-        let rate = grassWantsFrames && scene.isAtRest(for: model) ? min(Self.spinningFrameRate, Self.frameRate) : deckRate
-        #else
-        let grassWantsFrames = false
-        let rate = deckRate
-        #endif
+        // A place that moves keeps a resting deck drawing, at the slower rate; anything faster on the deck wins.
+        let placeMoves = scene.placeIsMoving
+        let rate = placeMoves && scene.isAtRest(for: model) ? min(Self.spinningFrameRate, Self.frameRate) : deckRate
         if view.preferredFramesPerSecond != rate { view.preferredFramesPerSecond = rate }
 
         if scene.isAtRest(for: model) {
             restFrames += 1
-            if restFrames >= Self.settleFrames, !grassWantsFrames { rest() }
+            if restFrames >= Self.settleFrames, !placeMoves { rest() }
         } else {
             restFrames = 0
         }
