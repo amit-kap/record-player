@@ -12,7 +12,7 @@ import UniformTypeIdentifiers
 ///
 ///     RecordPlayer --snapshot out.png [--size 1280x800] [--view top|side|tonearm] [--play] [--track 2] [--swing 0.4]
 ///         [--frames 300] [--change lifting|dropping --progress 0.5] [--empty] [--reduce-motion]
-///     RecordPlayer --measure [--size 1920x1080]
+///     RecordPlayer --measure [--size 1920x1080] [--view side] [--reduce-motion]
 ///
 /// `--play` and `--track` play the test record muted, so the label carries the track's cover; without them the
 /// record is silent and shows the placeholder label. `--change` swaps the record and stops in the middle of the
@@ -142,7 +142,9 @@ enum TurntableSnapshot {
             return (CACurrentMediaTime() - start) * 1000
         }
         var slow: [String] = []
-        for view in TurntableCameraView.allCases {
+        // `--view side` measures that view alone.
+        let only = value(after: "--view", in: CommandLine.arguments).flatMap(TurntableCameraView.init(rawValue:))
+        for view in TurntableCameraView.allCases where only == nil || only == view {
             scene.show(view, in: CGSize(width: width, height: height), animated: false)
             for _ in 0..<20 { _ = await draw() }
             // One loop of the place, or five seconds where the place never moves.
