@@ -6,6 +6,12 @@
 
   Done when: the Spotlight card reads at a glance as a single spot from above: a bright pool on the ground with the ball lit from the top and a crisp shadow under it.
 
+- **T55** `ux` **Remove lightings from the website's text**
+
+  The website says "four lightings to set the mood" and "four lightings with smooth changes between them" (`landing/v3/index.html`, the Look section and the third answer). The app on the `environments` line has one light setup since T50, so the text is wrong once that line ships.
+
+  Done when: the website no longer mentions lightings, and Amit has agreed the new wording.
+
 ---
 
 ## Open items
