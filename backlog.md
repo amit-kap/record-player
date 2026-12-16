@@ -13,12 +13,6 @@
 ### M9 3D environments
 Goal: a user can put the deck in one of two or three real 3D places, each with its own light and movement, at low CPU.
 
-- **T48** `ux` **Light the deck with the meadow's sun**
-
-  In the meadow the deck is lit by the same low dawn sun as the grass, in every theme, and throws its shadow on the grass.
-
-  Done when: in all four views the deck reads as lit by the meadow's sun, and Amit accepts it.
-
 - **T49** `feat` **Move the meadow with a breeze**
 
   Two gusts in a 24 s loop move the grasses, flowers and clover, whether or not a record plays (Amit, 2026-12-15: "it should move always"). With Reduce Motion the meadow stands still. The app draws only while something moves.
@@ -66,6 +60,16 @@ Goal: a user can put the deck in one of two or three real 3D places, each with i
   Done when: the app's Top and Side views stand beside the First Light stills and Amit accepts them.
 
   Question: the meadow is in the app on branch `item/T47` (pushed), drawn in real time from one 18 MB file. Do you accept the app's Top and Side views beside the First Light stills? The sheet is `docs/renders/meadow-app/02-meadow-vs-stills.jpg` in the `meadow` worktree; the grass is within 3 of 255 of the still's brightness in the Side view. Two things differ on purpose: dew is left out, since its sparkle depends on the eye, and the deck's own light is T48.
+
+  Milestone: M9
+
+- **T48** `ux` **Light the deck with the meadow's sun**
+
+  In the meadow the deck is lit by the same low dawn sun as the grass, in every theme, and throws its shadow on the grass.
+
+  Done when: in all four views the deck reads as lit by the meadow's sun, and Amit accepts it.
+
+  Question: the deck is lit by the meadow's sun on branch `item/T48` (pushed; it sits on top of T47's work): warm light from the left through the same alder leaves that dapple the grass, long shadows from the arm, cool sky in the shade. Do you accept it in all four views and themes? The sheets are `docs/renders/meadow-app/03-deck-lit-vs-stills.jpg` and `04-themes-all-views.jpg` in the `meadow` worktree. One limit: the deck's shadow on the grass is baked, so the arm's moving shadow shows on the deck only.
 
   Milestone: M9
 
