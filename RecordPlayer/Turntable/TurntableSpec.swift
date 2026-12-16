@@ -152,25 +152,27 @@ extension TurntableSpec {
         modelFile: "Turntable",
         geometry: .standard,
         controls: [
-            .startStop: Control(centre: [-0.199, 0.147], halfSize: [0.016, 0.016], partName: "BtnStart"),
-            .previous: Control(centre: [-0.1585, 0.160], halfSize: [0.012, 0.006], partName: "BtnPrev"),
-            .next: Control(centre: [-0.1335, 0.160], halfSize: [0.012, 0.006], partName: "BtnNext"),
+            .startStop: Control(centre: [-0.2000, 0.1507], halfSize: [0.0155, 0.0155], partName: "BtnStart"),
+            .previous: Control(centre: [-0.15775, 0.1630], halfSize: [0.0115, 0.0055], partName: "BtnPrev"),
+            .next: Control(centre: [-0.13375, 0.1630], halfSize: [0.0115, 0.0055], partName: "BtnNext"),
         ],
         spinPart: "Spin",
         armPart: "Arm",
         strobeLampPart: "StrobeLamp",
         strobeDotsPart: "StrobeDots",
-        strobeLightPosition: [-0.186, 0.012, 0.105],
-        // 180 dots pass the lamp 100 times a second at exactly 33⅓ rpm; the other rows are for other speeds
-        // and mains frequencies, so at 33⅓ they creep.
+        // Just outside the lamp's window in the side of the power knob, on the platter's side.
+        strobeLightPosition: [-0.1863, 0.014, 0.1006],
+        // The dots lie on the platter's sloped edge, from the outside in. 180 dots pass the lamp 100 times a
+        // second at exactly 33⅓ rpm, so the row of large dots stands still; the others read -3.3, +3.3 and +7.2
+        // percent, so at 33⅓ they creep.
         strobeRows: [
-            StrobeRow(radius: 0.1640, height: 0.01910, count: 180, dotRadius: 0.00135),
-            StrobeRow(radius: 0.1603, height: 0.01947, count: 176, dotRadius: 0.00125),
-            StrobeRow(radius: 0.1568, height: 0.01982, count: 172, dotRadius: 0.00115),
-            StrobeRow(radius: 0.1535, height: 0.02015, count: 168, dotRadius: 0.00105),
+            StrobeRow(radius: 0.1653, height: 0.009044, count: 186, dotRadius: 0.00115),
+            StrobeRow(radius: 0.1623, height: 0.011274, count: 180, dotRadius: 0.00175),
+            StrobeRow(radius: 0.1595, height: 0.013356, count: 174, dotRadius: 0.00110),
+            StrobeRow(radius: 0.1569, height: 0.015290, count: 168, dotRadius: 0.00105),
         ],
         strobeFlashRate: 100,
-        strobeBand: (inner: [0.1522, 0.01998], outer: [0.1653, 0.01852]),
+        strobeBand: (inner: [0.1546, 0.0170], outer: [0.1663, 0.0083]),
         groundHeight: -0.090,
         plinthHalfSize: [0.226, 0.176],
         platterTop: 0.022,

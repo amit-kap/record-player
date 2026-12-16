@@ -30,15 +30,15 @@ public struct TurntableGeometry: Sendable, Equatable {
         self.restSwing = restSwing
     }
 
-    /// The layout of the modelled turntable (`Turntable.usdz`): spindle and tonearm pivot on the plinth top, a 12-inch record (0.15 m radius), arm resting at 52 degrees.
+    /// The layout of the modelled turntable (`Turntable.usdz`): spindle and tonearm pivot on the plinth top, a 12-inch record (0.15 m radius), arm resting at 59 degrees. The pivot stands 214.5 mm from the spindle, as on the real deck: the arm's 230.5 mm less its 16 mm overhang.
     public static let standard = TurntableGeometry(
         spindle: SIMD2<Float>(-0.048, 0.0),
-        pivot: SIMD2<Float>(0.164, -0.088),
+        pivot: SIMD2<Float>(0.1506, -0.0810),
         armLength: 0.2305,
         recordRadius: 0.15,
         leadInRadius: 0.146,
         leadOutRadius: 0.06,
-        restSwing: 52 * Float.pi / 180
+        restSwing: 59 * Float.pi / 180
     )
 
     private static func rotate(_ v: SIMD2<Float>, by a: Float) -> SIMD2<Float> {

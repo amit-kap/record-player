@@ -74,16 +74,26 @@ enum TurntableMeshes {
         radius: Float, count: Int, dotRadius: Float, slope: Float, segments: Int = 12
     ) throws -> MeshResource {
         var positions: [SIMD3<Float>] = []
+        var normals: [SIMD3<Float>] = []
         var indices: [UInt32] = []
+        // The dots are round on the slope itself, so seen from above they are narrower across it.
+        let cosSlope = 1 / (1 + slope * slope).squareRoot()
+        let sinSlope = slope * cosSlope
         for dot in 0..<count {
             let angle = Float(dot) / Float(count) * 2 * .pi
-            let centre = SIMD2<Float>(cos(angle), sin(angle)) * radius
+            let out = SIMD2<Float>(cos(angle), sin(angle))
+            let along = SIMD2<Float>(-sin(angle), cos(angle))
+            let centre = out * radius
+            let normal = SIMD3<Float>(out.x * sinSlope, cosSlope, out.y * sinSlope)
             let first = UInt32(positions.count)
             positions.append([centre.x, 0, centre.y])
+            normals.append(normal)
             for i in 0..<segments {
                 let around = Float(i) / Float(segments) * 2 * .pi
-                let point = centre + SIMD2<Float>(cos(around), sin(around)) * dotRadius
-                positions.append([point.x, (radius - simd_length(point)) * slope, point.y])
+                let outward = cos(around) * dotRadius * cosSlope
+                let point = centre + out * outward + along * (sin(around) * dotRadius)
+                positions.append([point.x, -outward * slope, point.y])
+                normals.append(normal)
             }
             for i in 0..<segments {
                 indices += [first, first + 1 + UInt32((i + 1) % segments), first + 1 + UInt32(i)]
@@ -92,7 +102,7 @@ enum TurntableMeshes {
 
         var descriptor = MeshDescriptor(name: "dotRing")
         descriptor.positions = MeshBuffers.Positions(positions)
-        descriptor.normals = MeshBuffers.Normals(Array(repeating: [0, 1, 0], count: positions.count))
+        descriptor.normals = MeshBuffers.Normals(normals)
         descriptor.primitives = .triangles(indices)
         return try MeshResource.generate(from: [descriptor])
     }
