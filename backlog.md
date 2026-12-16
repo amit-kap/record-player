@@ -12,6 +12,12 @@
 
   Done when: the website no longer mentions lightings, and Amit has agreed the new wording.
 
+- **T56** `chore` **Speed up blurred views at 5K**
+
+  Noticed while measuring for T51: at 5120×2880 on the M5 Pro the Tonearm and Close-up views take 21 to 25 ms a frame, in the meadow and on the studio table of 1.1 alike, so they reach 40 to 46 frames a second where the app asks for 60 while something moves fast. The Top and Side views take 8 to 10 ms. The blur is the cost.
+
+  Done when: Tonearm and Close-up hold 60 frames a second at 5120×2880 on the M5 Pro, measured with `RecordPlayer --measure --size 5120x2880`.
+
 ---
 
 ## Open items
