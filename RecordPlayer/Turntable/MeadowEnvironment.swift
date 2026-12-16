@@ -96,7 +96,7 @@ final class MeadowEnvironment: DeckEnvironment {
         self.plants = try await Self.plants(plants, in: arrays, device: device, queue: queue)
         self.plants.entity.components.set(DepthShapeComponent())
         root.addChild(self.plants.entity)
-        write(blowing: false)
+        write(moving: false)
         let roof = header.groups.first { $0.role == "roof" }.map { Self.shape(of: $0, in: arrays) }
         for group in header.groups where group.role == "ground" {
             let ground = try await Self.ground(group, in: arrays)
@@ -535,9 +535,12 @@ final class MeadowEnvironment: DeckEnvironment {
 
     // MARK: Breeze
 
-    /// The breeze Amit settled on with the grass test (2026-12-15): two gusts in a 24 s loop, from one side, and
-    /// stillness between them. A gust's front crosses the meadow at `speed`; each plant leans as it arrives, holds,
-    /// swings back past upright once and settles. Every term repeats exactly after `loop`, so the loop has no seam.
+    /// The wind (Amit, 2026-12-16: "the grass should contantly move slightly very subtle movemnt - every so and so a
+    /// wind gust arrives"). Light air never stops: a slow swell drifts across the meadow and every plant sways a
+    /// little in it at its own pace. Twice in the loop a gust crosses from one side at `speed`: each plant is pushed
+    /// over as the front reaches it, shakes while it is held, and then comes back as the wind dies away, with a
+    /// slight wobble of its own, into the light air. No plant ever stops, and no two come back alike. Every term
+    /// repeats exactly after `loop`, so the loop has no seam.
     private enum Wind {
         static let loop: Float = 24
         /// When each gust sets off, in seconds into the loop, and how strong it is.
@@ -546,26 +549,28 @@ final class MeadowEnvironment: DeckEnvironment {
         static let direction = SIMD2<Float>(0.9659258, -0.2588190)
         static let across = SIMD2<Float>(-0.2588190, -0.9659258)
         static let speed: Float = 1.2
-        static let rise: Float = 0.5, hold: Float = 1.0, fall: Float = 1.8, tail: Float = 0.7
-        static let gust: Float = 0.10, flutter: Float = 0.02, wobble: Float = 0.2, profile: Float = 1.8
+        /// Seconds a gust takes to push a plant over, and about how long it holds it there.
+        static let rise: Float = 0.5, hold: Float = 1.0
+        /// How far a gust leans a plant, how much the plant shakes while held, and its quick flutter, all as a
+        /// share of the plant's own give (`stiffness`).
+        static let gust: Float = 0.10, turbulence: Float = 0.10, flutter: Float = 0.02
         static let flutterCycles: Float = 3
-        /// The latest a front can reach a plant after the first: the kernel's ripple in the front and each
-        /// plant's own delay.
-        static let lateness: Float = 0.43 + 0.43 + 0.35
-        /// The stiffest and the loosest a plant can be for its height (the kernel draws each plant's own between).
+        /// The light air: the swell every plant shares with its neighbours, and each plant's own sway.
+        static let air: Float = 0.015, ownAir: Float = 0.006
+        /// How a plant comes back: the seconds the wind takes to die away on it, the rate it wobbles at (Hz) and
+        /// how quickly the wobble is damped. The kernel draws each plant's own from these ranges.
+        static let dying: ClosedRange<Float> = 0.55...1.0
+        static let spring: ClosedRange<Float> = 0.60...0.90
+        static let damping: ClosedRange<Float> = 0.25...0.40
+        /// How much a plant gives for its height, from the stiffest to the loosest.
         static let stiffness: ClosedRange<Float> = 0.08...0.14
+        static let profile: Float = 1.8
 
         /// How far, at most, the top of a plant this tall is carried.
         static func furthest(forHeight height: Float) -> Float {
-            stiffness.upperBound * height / 0.05 * (gust * (1 + wobble) + flutter) * gusts.map { abs($0.strength) }.reduce(0, +)
+            let gusts = (gust * (1 + turbulence) * 1.2 + flutter) * gusts.map { abs($0.strength) }.reduce(0, +)
+            return stiffness.upperBound * height / 0.05 * (gusts + air * 1.5 + ownAir)
         }
-    }
-
-    /// The loop times, start and end (the end may run past the loop), in which any plant moves.
-    private var windows: [(start: Double, end: Double)] {
-        let crossing = Double((plants.along.upperBound - plants.along.lowerBound) / Wind.speed + Wind.lateness)
-        let settling = Double(Wind.rise + Wind.hold + Wind.fall + Wind.tail)
-        return Wind.gusts.map { (Double($0.start), Double($0.start) + crossing + settling) }
     }
 
     private static func wrapped(_ t: Double) -> Double {
@@ -579,11 +584,6 @@ final class MeadowEnvironment: DeckEnvironment {
         return Self.wrapped(time)
     }
 
-    private func blows(at t: Double) -> Bool {
-        let loop = Double(Wind.loop)
-        return mayMove && windows.contains { t >= $0.start && t < $0.end || t + loop >= $0.start && t + loop < $0.end }
-    }
-
     func followWallClock() {
         liveStart = CACurrentMediaTime()
     }
@@ -592,40 +592,34 @@ final class MeadowEnvironment: DeckEnvironment {
 
     func advance(by dt: Float) {
         time += Double(dt)
-        let blowing = blows(at: now)
-        if blowing || !isUpright { write(blowing: blowing) }
+        if mayMove || !isUpright { write(moving: mayMove) }
     }
 
-    /// The meadow needs frames while a gust is in it, and for one more to stand its plants back upright.
-    var isMoving: Bool { blows(at: now) || !isUpright }
+    /// The meadow always moves, so it always needs frames; with Reduce Motion it needs one, to stand upright.
+    var isMoving: Bool { mayMove || !isUpright }
 
-    var untilNextMove: TimeInterval? {
-        guard mayMove else { return nil }
-        let t = now
-        if blows(at: t) { return 0 }
-        return windows.map { Self.wrapped($0.start - t) }.min()
-    }
+    var untilNextMove: TimeInterval? { mayMove ? 0 : nil }
 
-    /// Writes every point of every plant into the mesh: leaning in the breeze, or exactly upright.
-    private func write(blowing: Bool) {
+    /// Writes every point of every plant into the mesh: leaning in the wind, or exactly upright.
+    private func write(moving: Bool) {
         let plants = self.plants
         guard let commands = plants.queue.makeCommandBuffer(), let encoder = commands.makeComputeCommandEncoder() else { return }
         let width = { (pipeline: any MTLComputePipelineState) in
             MTLSize(width: min(pipeline.maxTotalThreadsPerThreadgroup, 256), height: 1, depth: 1)
         }
-        if blowing {
-            var p = [Float](repeating: 0, count: 28)
+        if moving {
+            var p = [Float](repeating: 0, count: 34)
             p[0] = Float(now)
             p[1] = Wind.loop
             p[2] = Wind.speed
             p[3] = plants.along.lowerBound
             p[4] = Wind.rise
             p[5] = Wind.hold
-            p[6] = Wind.fall
-            p[7] = Wind.tail
+            p[6] = Wind.turbulence
+            p[7] = Wind.air
             p[8] = Wind.gust
             p[9] = Wind.flutter
-            p[10] = Wind.wobble
+            p[10] = Wind.ownAir
             p[11] = Wind.stiffness.lowerBound
             p[12] = Wind.flutterCycles
             p[13] = Wind.stiffness.upperBound - Wind.stiffness.lowerBound
@@ -638,6 +632,12 @@ final class MeadowEnvironment: DeckEnvironment {
                 p[20 + j] = gust.start
                 p[24 + j] = gust.strength
             }
+            p[28] = Wind.spring.lowerBound
+            p[29] = Wind.spring.upperBound - Wind.spring.lowerBound
+            p[30] = Wind.damping.lowerBound
+            p[31] = Wind.damping.upperBound - Wind.damping.lowerBound
+            p[32] = Wind.dying.lowerBound
+            p[33] = Wind.dying.upperBound - Wind.dying.lowerBound
             var count = UInt32(plants.itemCount)
             encoder.setComputePipelineState(plants.lean)
             encoder.setBuffer(plants.items, offset: 0, index: 0)
@@ -655,7 +655,7 @@ final class MeadowEnvironment: DeckEnvironment {
         encoder.setBuffer(target, offset: 0, index: 2)
         encoder.setBuffer(plants.leans, offset: 0, index: 4)
         for var group in plants.groups {
-            if !blowing { group.loose = 0 }
+            if !moving { group.loose = 0 }
             encoder.setBytes(&group, length: MemoryLayout<KernelGroup>.stride, index: 3)
             encoder.dispatchThreads(
                 MTLSize(width: Int(group.count), height: 1, depth: 1), threadsPerThreadgroup: width(plants.place)
@@ -663,15 +663,18 @@ final class MeadowEnvironment: DeckEnvironment {
         }
         encoder.endEncoding()
         commands.commit()
-        isUpright = !blowing
+        isUpright = !moving
     }
 
-    /// `lean`, one thread per grid: how far the breeze carries the top of its plant right now. Every grid of one
-    /// plant stands on the same root, and everything a plant has of its own (how stiff it is, when it flutters)
-    /// is drawn from where that root is, so a daisy's stem, petals and disc lean as one.
+    /// `lean`, one thread per grid: how far the wind carries the top of its plant right now. Every grid of one plant
+    /// stands on the same root, and everything a plant has of its own (how much it gives, how it sways and how it
+    /// comes back from a gust) is drawn from where that root is, so a daisy's stem, petals and disc lean as one.
+    /// A gust lets a plant go the way a damped spring follows a force that dies away: with the force as
+    /// exp(-y / dying), the plant is at C exp(-y / dying) plus a wobble that fades, never a fixed ease.
     /// Parameters `p`: 0 loop time, 1 loop, 2 front speed, 3 the least any plant stands along the wind, 4 rise,
-    /// 5 hold, 6 fall, 7 tail, 8 gust, 9 flutter, 10 wobble, 11 least stiffness, 12 flutter cycles, 13 stiffness
-    /// range, 14-15 wind direction, 16-17 across it, 18 gust count, 20-23 gust starts, 24-27 gust strengths.
+    /// 5 hold, 6 turbulence, 7 air, 8 gust, 9 flutter, 10 own air, 11 least stiffness, 12 flutter cycles,
+    /// 13 stiffness range, 14-15 wind direction, 16-17 across it, 18 gust count, 20-23 gust starts, 24-27 gust
+    /// strengths, 28-29 spring rate and range, 30-31 damping and range, 32-33 dying and range.
     ///
     /// `place`, one thread per point: where its plant stands, plus its own place from there, carried by the plant's
     /// lean in proportion to how high up the plant it is, and dipped so the plant keeps its length.
@@ -699,6 +702,11 @@ final class MeadowEnvironment: DeckEnvironment {
         return fract(sin(dot(at, by)) * 43758.5453f);
     }
 
+    // sin(2 pi m u + phase) with a whole m: the same after every loop, and a small argument for sin.
+    static inline float wave(float m, float u, float phase) {
+        return sin(6.28318530718f * fract(m * u) + phase);
+    }
+
     kernel void lean(device const float *items [[buffer(0)]],
                      device float *leans [[buffer(1)]],
                      constant float *p [[buffer(2)]],
@@ -708,35 +716,60 @@ final class MeadowEnvironment: DeckEnvironment {
         device const float *b = items + i * 4;
         const float rx = b[0], rz = b[2], h = b[3];
         const float t = p[0], loop = p[1], speed = p[2], aMin = p[3];
-        const float rise = p[4], hold = p[5], fall = p[6], tail = p[7];
-        const float gust = p[8], flutter = p[9], wobble = p[10], fcs = p[12];
+        const float rise = p[4], turbulence = p[6], air = p[7], gust = p[8], flutter = p[9], ownAir = p[10];
         const float2 dir = float2(p[14], p[15]), perp = float2(p[16], p[17]);
         const uint gusts = uint(p[18]);
         const float twoPi = 6.28318530718f;
+        const float u = t / loop;
         const float2 root = float2(rx, rz) * 100.0f;
-        const float pa = twoPi * chance(root, float2(12.9898f, 78.233f));
-        const float pb = twoPi * chance(root, float2(39.3468f, 11.135f));
-        const float ma = 5.0f + floor(3.0f * chance(root, float2(73.156f, 52.235f)));
-        const float mb = 4.0f + floor(3.0f * chance(root, float2(27.619f, 91.417f)));
-        const float k = (p[11] + p[13] * chance(root, float2(63.727f, 17.823f))) * h / 0.05f;
-        const float a = rx * dir.x + rz * dir.y;
+        const float r1 = chance(root, float2(12.9898f, 78.233f));
+        const float r2 = chance(root, float2(39.3468f, 11.135f));
+        const float r3 = chance(root, float2(73.156f, 52.235f));
+        const float r4 = chance(root, float2(27.619f, 91.417f));
+        const float r5 = chance(root, float2(63.727f, 17.823f));
+        const float pa = twoPi * r1, pb = twoPi * r2;
+        const float k = (p[11] + p[13] * r5) * h / 0.05f;
+        const float a = rx * dir.x + rz * dir.y, c = rx * perp.x + rz * perp.y;
+
+        // Light air, always: a swell that comes and goes, two ripples drifting with the wind that neighbours
+        // share, and the plant's own small sway.
+        const float swell = 0.65f + 0.35f * wave(2.0f, u, -2.1f * a + 1.3f * c);
+        const float s1 = wave(6.0f, u, -7.0f * a + 2.0f * c + 0.9f * sin(3.0f * c) + (r1 - 0.5f) * 1.6f);
+        const float s2 = wave(9.0f, u, -11.0f * a - 4.0f * c + (r2 - 0.5f) * 2.2f);
+        const float s3 = wave(7.0f, u, -5.0f * a + 6.0f * c + (r3 - 0.5f) * 1.6f);
+        float along = air * swell * (s1 + 0.5f * s2) + ownAir * wave(10.0f + floor(5.0f * r3), u, pa);
+        float across = air * 0.5f * swell * s3 + ownAir * 0.8f * wave(11.0f + floor(5.0f * r4), u, pb);
+
+        // Gusts. The front is not a straight line, and each plant meets it a little early or late.
         const float front = 0.25f * sin(3.1f * rx + 1.7f * rz) + 0.18f * sin(-2.3f * rx + 4.1f * rz + 1.3f);
-        const float jitter = 0.35f * fract(pa * 7.13f);
-        const float arrive = (a - aMin) / speed + 0.43f + front + jitter;
-        const float fw = 0.9f + 0.5f * fract(pb * 3.7f);
-        // sin(2 pi x) == sin(2 pi fract(x)): the same value, with a small argument.
-        const float fa = sin(twoPi * fract(fcs * ma * t / loop) + pa);
-        const float fb = sin(twoPi * fract(fcs * mb * t / loop) + pb);
-        float along = 0, across = 0;
+        const float arrive = (a - aMin) / speed + 0.43f + front + 0.35f * fract(pa * 7.13f);
+        const float hold = p[5] * (0.75f + 0.5f * r3);
+        const float w0 = twoPi * (p[28] + p[29] * r4), zeta = p[30] + p[31] * r2;
+        const float sigma = zeta * w0, wd = w0 * sqrt(1.0f - zeta * zeta);
+        const float lambda = 1.0f / (p[32] + p[33] * r1);
+        const float C = w0 * w0 / (lambda * lambda - 2.0f * sigma * lambda + w0 * w0);
+        const float B = (lambda * C + sigma * (1.0f - C)) / wd;
+        const float fa = wave(p[12] * (5.0f + floor(3.0f * r3)), u, pa);
+        const float fb = wave(p[12] * (4.0f + floor(3.0f * r4)), u, pb);
         for (uint j = 0; j < gusts; j++) {
             const float x = t - p[20 + j] - arrive;
             const float tau = x - loop * floor(x / loop);
-            const float Aj = ss(0.0f, rise, tau) * (1.0f - ss(rise + hold, rise + hold + fall, tau));
-            const float Sj = sin(twoPi * fw * (tau - rise - hold)) * ss(rise + hold, rise + hold + 0.4f, tau)
-                * (1.0f - ss(rise + hold + 0.4f, rise + hold + fall + tail, tau));
+            const float push = ss(0.0f, rise, tau);
+            float g, e;
+            if (tau <= rise + hold) {
+                // Pushed over and held, shaking a little.
+                e = push;
+                g = push * (1.0f + turbulence * sin(twoPi * 0.8f * tau + pa) * push
+                    * (1.0f - ss(rise + hold - 0.35f, rise + hold, tau)));
+            } else {
+                // Let go: the wind dies away and the plant follows it back, wobbling.
+                const float y = tau - rise - hold;
+                e = exp(-lambda * y);
+                g = C * e + exp(-sigma * y) * ((1.0f - C) * cos(wd * y) + B * sin(wd * y));
+            }
             const float strength = p[24 + j];
-            along += strength * (gust * Aj + wobble * gust * Sj + flutter * Aj * fa);
-            across += strength * flutter * 0.7f * Aj * fb;
+            along += strength * (gust * g + flutter * e * fa);
+            across += strength * flutter * 0.7f * e * fb;
         }
         const float2 D = k * (along * dir + across * perp);
         leans[i * 2] = D.x;

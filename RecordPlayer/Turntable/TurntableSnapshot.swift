@@ -154,8 +154,8 @@ enum TurntableSnapshot {
             }
             func mean(_ times: [Double]) -> Double { times.isEmpty ? 0 : times.reduce(0, +) / Double(times.count) }
             let worst = mean(Array((moving + still).sorted().suffix(max(1, (moving.count + still.count) / 20))))
-            let line = moving.isEmpty
-                ? String(format: "%.1f ms a frame", mean(still))
+            let line = moving.isEmpty || still.isEmpty
+                ? String(format: "%.1f ms a frame", mean(moving + still))
                 : String(format: "%.1f ms a frame while the place moves, %.1f ms while it is still", mean(moving), mean(still))
             print("MEASURE \(view.rawValue): \(line); slowest twentieth \(String(format: "%.1f", worst)) ms")
             if max(mean(moving), mean(still)) > limit { slow.append(view.rawValue) }
