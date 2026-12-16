@@ -25,6 +25,36 @@
 ### M9 3D environments
 Goal: a user can put the deck in one of two or three real 3D places, each with its own light and movement, at low CPU.
 
+- **T47** `feat` **Bring the First Light meadow into the app**
+
+  The meadow of `docs/renders/grass-morning` (First Light) as a 3D environment: its grasses, clover, daisies and seed heads as real 3D, with the dawn light baked into their colours. It starts from the debug grass test on branch `item/T47`.
+
+  Done when: the app's Top and Side views stand beside the First Light stills and Amit accepts them.
+
+  Question: the meadow is in the app on branch `item/T47` (pushed), drawn in real time from one 18 MB file. Do you accept the app's Top and Side views beside the First Light stills? The sheet is `docs/renders/meadow-app/02-meadow-vs-stills.jpg` in the `meadow` worktree; the grass is within 3 of 255 of the still's brightness in the Side view. Two things differ on purpose: dew is left out, since its sparkle depends on the eye, and the deck's own light is T48.
+
+  Answer: approved by Amit on 2026-12-16 after running the build: "ok - so this env is approved".
+
+- **T48** `ux` **Light the deck with the meadow's sun**
+
+  In the meadow the deck is lit by the same low dawn sun as the grass, in every theme, and throws its shadow on the grass.
+
+  Done when: in all four views the deck reads as lit by the meadow's sun, and Amit accepts it.
+
+  Question: the deck is lit by the meadow's sun on branch `item/T48` (pushed; it sits on top of T47's work): warm light from the left through the same alder leaves that dapple the grass, long shadows from the arm, cool sky in the shade. Do you accept it in all four views and themes? The sheets are `docs/renders/meadow-app/03-deck-lit-vs-stills.jpg` and `04-themes-all-views.jpg` in the `meadow` worktree. One limit: the deck's shadow on the grass is baked, so the arm's moving shadow shows on the deck only.
+
+  Answer: approved by Amit on 2026-12-16 after running the build: "ok - so this env is approved".
+
+- **T49** `feat` **Move the meadow with a breeze**
+
+  Light air moves the grasses, flowers and clover all the time, very subtly, and twice in a 24 s loop a gust crosses, whether or not a record plays (Amit, 2026-12-15: "it should move always"; 2026-12-16: "the grass should contantly move slightly very subtle movemnt - every so and so a wind gust arrives"). After a gust the plants come back naturally, not with an ease to a stop (Amit, 2026-12-16: "it looks mechanic"). With Reduce Motion the meadow stands still.
+
+  Done when: the loop runs with no visible seam, the meadow never comes to a stop, it stands still with Reduce Motion, and Amit accepts the movement.
+
+  Question: reworked on your word, on branch `item/T49` (pushed; it sits on top of T47 and T48, so it lands when they do). The meadow now sways all the time, about 1 mm at the top of a blade, and after a gust each plant comes back as the wind dies away, with a slight wobble of its own, so none stops and no two come back alike. Is the movement right now? Run `open build/opt/RecordPlayer.app` in the `meadow` worktree. Checked: pictures 24 s apart are the same, the picture changes in every tenth of a second of the loop, and the still tool's Reduce Motion flag holds it still. The cost is yours to accept: the meadow never rests, so with its window in view and nothing playing the app draws 30 frames a second all the time, about 16% of one core on the M5 Pro, where the first version was at 0% between gusts. Covered, it still draws nothing. Rule 5 in `AGENTS.md` says the app draws nothing at rest, so it needs your new wording. Turning Reduce Motion on or off while the app runs was not tried.
+
+  Answer: approved by Amit on 2026-12-16 after running the build: "ok - so this env is approved".
+
 - **T52** `feat` **Add a second 3D place**
 
   A second real place beside the meadow, picked by the rules the set tests gave us. Amit agrees the place from references before anything is built.
@@ -46,36 +76,6 @@ Goal: a user can put the deck in one of two or three real 3D places, each with i
 ---
 
 ## Needs input
-
-- **T47** `feat` **Bring the First Light meadow into the app**
-
-  The meadow of `docs/renders/grass-morning` (First Light) as a 3D environment: its grasses, clover, daisies and seed heads as real 3D, with the dawn light baked into their colours. It starts from the debug grass test on branch `item/T47`.
-
-  Done when: the app's Top and Side views stand beside the First Light stills and Amit accepts them.
-
-  Question: the meadow is in the app on branch `item/T47` (pushed), drawn in real time from one 18 MB file. Do you accept the app's Top and Side views beside the First Light stills? The sheet is `docs/renders/meadow-app/02-meadow-vs-stills.jpg` in the `meadow` worktree; the grass is within 3 of 255 of the still's brightness in the Side view. Two things differ on purpose: dew is left out, since its sparkle depends on the eye, and the deck's own light is T48.
-
-  Milestone: M9
-
-- **T48** `ux` **Light the deck with the meadow's sun**
-
-  In the meadow the deck is lit by the same low dawn sun as the grass, in every theme, and throws its shadow on the grass.
-
-  Done when: in all four views the deck reads as lit by the meadow's sun, and Amit accepts it.
-
-  Question: the deck is lit by the meadow's sun on branch `item/T48` (pushed; it sits on top of T47's work): warm light from the left through the same alder leaves that dapple the grass, long shadows from the arm, cool sky in the shade. Do you accept it in all four views and themes? The sheets are `docs/renders/meadow-app/03-deck-lit-vs-stills.jpg` and `04-themes-all-views.jpg` in the `meadow` worktree. One limit: the deck's shadow on the grass is baked, so the arm's moving shadow shows on the deck only.
-
-  Milestone: M9
-
-- **T49** `feat` **Move the meadow with a breeze**
-
-  Light air moves the grasses, flowers and clover all the time, very subtly, and twice in a 24 s loop a gust crosses, whether or not a record plays (Amit, 2026-12-15: "it should move always"; 2026-12-16: "the grass should contantly move slightly very subtle movemnt - every so and so a wind gust arrives"). After a gust the plants come back naturally, not with an ease to a stop (Amit, 2026-12-16: "it looks mechanic"). With Reduce Motion the meadow stands still.
-
-  Done when: the loop runs with no visible seam, the meadow never comes to a stop, it stands still with Reduce Motion, and Amit accepts the movement.
-
-  Question: reworked on your word, on branch `item/T49` (pushed; it sits on top of T47 and T48, so it lands when they do). The meadow now sways all the time, about 1 mm at the top of a blade, and after a gust each plant comes back as the wind dies away, with a slight wobble of its own, so none stops and no two come back alike. Is the movement right now? Run `open build/opt/RecordPlayer.app` in the `meadow` worktree. Checked: pictures 24 s apart are the same, the picture changes in every tenth of a second of the loop, and the still tool's Reduce Motion flag holds it still. The cost is yours to accept: the meadow never rests, so with its window in view and nothing playing the app draws 30 frames a second all the time, about 16% of one core on the M5 Pro, where the first version was at 0% between gusts. Covered, it still draws nothing. Rule 5 in `AGENTS.md` says the app draws nothing at rest, so it needs your new wording. Turning Reduce Motion on or off while the app runs was not tried.
-
-  Milestone: M9
 
 - **T51** `chore` **Measure the meadow on an older Mac**
 
