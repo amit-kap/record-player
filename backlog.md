@@ -13,12 +13,6 @@
 ### M9 3D environments
 Goal: a user can put the deck in one of two or three real 3D places, each with its own light and movement, at low CPU.
 
-- **T47** `feat` **Bring the First Light meadow into the app**
-
-  The meadow of `docs/renders/grass-morning` (First Light) as a 3D environment: its grasses, clover, daisies and seed heads as real 3D, with the dawn light baked into their colours. It starts from the debug grass test on branch `item/T47`.
-
-  Done when: the app's Top and Side views stand beside the First Light stills and Amit accepts them.
-
 - **T48** `ux` **Light the deck with the meadow's sun**
 
   In the meadow the deck is lit by the same low dawn sun as the grass, in every theme, and throws its shadow on the grass.
@@ -64,6 +58,16 @@ Goal: a user can put the deck in one of two or three real 3D places, each with i
 ---
 
 ## Needs input
+
+- **T47** `feat` **Bring the First Light meadow into the app**
+
+  The meadow of `docs/renders/grass-morning` (First Light) as a 3D environment: its grasses, clover, daisies and seed heads as real 3D, with the dawn light baked into their colours. It starts from the debug grass test on branch `item/T47`.
+
+  Done when: the app's Top and Side views stand beside the First Light stills and Amit accepts them.
+
+  Question: the meadow is in the app on branch `item/T47` (pushed), drawn in real time from one 18 MB file. Do you accept the app's Top and Side views beside the First Light stills? The sheet is `docs/renders/meadow-app/02-meadow-vs-stills.jpg` in the `meadow` worktree; the grass is within 3 of 255 of the still's brightness in the Side view. Two things differ on purpose: dew is left out, since its sparkle depends on the eye, and the deck's own light is T48.
+
+  Milestone: M9
 
 ---
 
