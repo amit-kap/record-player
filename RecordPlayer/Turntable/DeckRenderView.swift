@@ -81,6 +81,8 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
     private var restFrames = 0
     private var calmFrames = 0
     private var unseenTimer: Timer?
+    /// Wakes the resting view when the place the deck stands in next moves by itself.
+    private var placeTimer: Timer?
     /// The view, poses and size asked for last. They can arrive while the scene is still being built.
     private var wanted: (view: TurntableCameraView, poses: [TurntableCameraView: CameraPose], size: CGSize)?
     /// The theme asked for last. It can arrive while the scene is still being built.
@@ -167,6 +169,8 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
     func stop() {
         unseenTimer?.invalidate()
         unseenTimer = nil
+        placeTimer?.invalidate()
+        placeTimer = nil
         if let occlusion { NotificationCenter.default.removeObserver(occlusion) }
         occlusion = nil
         view?.isPaused = true
@@ -193,6 +197,8 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
 
     /// Starts drawing again. With the window out of sight the scene only moves on, a few times a second.
     private func wake() {
+        placeTimer?.invalidate()
+        placeTimer = nil
         restFrames = 0
         calmFrames = 0
         view?.preferredFramesPerSecond = Self.frameRate
@@ -227,6 +233,15 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
         view?.isPaused = true
         unseenTimer?.invalidate()
         unseenTimer = nil
+        // A place that moves by itself gets one wake-up, when it next does. A covered window gets none; uncovering
+        // it wakes the view.
+        placeTimer?.invalidate()
+        placeTimer = nil
+        if isSeen, let wait = scene?.untilPlaceMoves {
+            placeTimer = Timer.scheduledTimer(withTimeInterval: wait, repeats: false) { [weak self] _ in
+                MainActor.assumeIsolated { self?.wake() }
+            }
+        }
         guard let model else { return }
         withObservationTracking {
             _ = model.targetSwing
@@ -292,12 +307,15 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
         }
 
         calmFrames = scene.isOnlySpinning(for: model) ? calmFrames + 1 : 0
-        let rate = calmFrames >= Self.calmBeforeSlowing ? min(Self.spinningFrameRate, Self.frameRate) : Self.frameRate
+        let deckRate = calmFrames >= Self.calmBeforeSlowing ? min(Self.spinningFrameRate, Self.frameRate) : Self.frameRate
+        // A place that moves keeps a resting deck drawing, at the slower rate; anything faster on the deck wins.
+        let placeMoves = scene.placeIsMoving
+        let rate = placeMoves && scene.isAtRest(for: model) ? min(Self.spinningFrameRate, Self.frameRate) : deckRate
         if view.preferredFramesPerSecond != rate { view.preferredFramesPerSecond = rate }
 
         if scene.isAtRest(for: model) {
             restFrames += 1
-            if restFrames >= Self.settleFrames { rest() }
+            if restFrames >= Self.settleFrames, !placeMoves { rest() }
         } else {
             restFrames = 0
         }

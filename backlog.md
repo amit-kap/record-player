@@ -13,12 +13,6 @@
 ### M9 3D environments
 Goal: a user can put the deck in one of two or three real 3D places, each with its own light and movement, at low CPU.
 
-- **T46** `chore` **Give the scene a slot for environments**
-
-  The scene builds the dark table, its mirror and the lamps in one piece. An environment becomes one unit that owns its ground, its light and its movement, and the dark studio table is the first one (Amit, 2026-12-16: "its for all 3d env").
-
-  Done when: the studio looks the same as before the change in every view, theme and lighting, compared picture by picture, and `Verify:` passes.
-
 - **T47** `feat` **Bring the First Light meadow into the app**
 
   The meadow of `docs/renders/grass-morning` (First Light) as a 3D environment: its grasses, clover, daisies and seed heads as real 3D, with the dawn light baked into their colours. It starts from the debug grass test on branch `item/T47`.

@@ -367,10 +367,10 @@ enum TurntableSnapshot {
         scene.show(view, in: CGSize(width: width, height: height), animated: false)
         // Marketing stills: `--floor stone` puts the deck on a stone slab, `--zoom 2.5` pulls the camera back.
         if value(after: "--floor", in: CommandLine.arguments) == "stone" {
-            try await scene.useStoneFloor(texture: stoneTexture(pixels: 4096))
+            try await scene.studio?.useStoneFloor(texture: stoneTexture(pixels: 4096))
         }
         let transparent = value(after: "--floor", in: CommandLine.arguments) == "none"
-        if transparent { scene.removeFloor() }
+        if transparent { scene.studio?.removeFloor() }
 
         if let swing {
             // Carry the arm to the requested swing and let go.
