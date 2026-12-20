@@ -4,6 +4,12 @@
 
 ## Open items
 
+- **T46** `ux` **Match the deck model to the real deck**
+
+  Rebuild the model against `ref/AT-LP140XP`, tonearm first, so it reads as the real deck from every view. The model keeps no branding, its part names and its heights.
+
+  Done when: Amit approves side-by-side stills for every reference, and `scripts/test.sh` passes.
+
 ---
 
 ## Needs input
