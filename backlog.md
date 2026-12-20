@@ -20,14 +20,6 @@
 
   Parked by Claude on 2026-12-13 with Amit's go-ahead ("do what it takes"): it needs an Apple ID without a subscription.
 
-- **T23** `feat` **Add a control to switch decks**
-
-  Left for Later in `docs/prd.md`; model switching waits for Amit's list of models.
-
-  Done when: the user can switch between decks in the running app.
-
-  Parked by Amit on 2026-12-13: until he has the list of deck models.
-
 - **T22** `feat` **Add crash and error reporting**
 
   For the friends' build. Amit said "later" on 2026-12-01 (proposed: Sentry free plan; needs his account and DSN).
@@ -43,5 +35,16 @@
   Done when: a tag push builds, signs, notarizes and publishes the DMG.
 
   Parked by Amit on 2026-12-13: releases stay local for v1 (`scripts/release.sh`).
+
+### M10 Deck models
+Goal: a user can switch between deck models in the running app.
+
+- **T23** `feat` **Add a control to switch decks**
+
+  Left for Later in `docs/prd.md`; model switching waits for Amit's list of models.
+
+  Done when: the user can switch between decks in the running app.
+
+  Parked by Amit on 2026-12-13: until he has the list of deck models.
 
 ---
