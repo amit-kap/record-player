@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- **T42** dropped: Amit removed it on 2026-12-20; the lighting cards are deleted in the environments work (T50).
+- **T18** dropped: Amit removed it on 2026-12-20; the close-up view's CPU cost was not measured again.
+- **T2** dropped: Amit removed it on 2026-12-20 until further notice; playback over an iPhone hotspot stays a known limit in `docs/prd.md`.
+- **T30** dropped: Amit dropped it on 2026-12-20; the controls were not checked with VoiceOver.
 - **T45** `ux` Re-render the website's photos and hero loop: the hero loop and the tonearm, label and low-front photos are rendered again in Blender from the current model, with the new needle and labels, in the same framing and lighting.
 - **T44** `ux` Update the website for 1.1: the view and theme pictures are rendered from 1.1, the page names version 1.1 instead of early access, and it mentions the four lightings. Checked locally at desktop size and live after deploying.
 

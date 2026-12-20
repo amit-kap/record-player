@@ -48,7 +48,7 @@ A Mac app where you pick an album or playlist from Apple Music, it drops onto a 
 
 ## Known limits
 What v1 ships with on purpose. A limit with a fix in mind also has a parked item in the backlog.
-- **Playback over an iPhone hotspot:** songs may pause or skip. macOS reports a hotspot as a limited connection, and Apple's player then picks a stream it fails to decode (decision 53); MusicKit offers no way to pick another. The app shows a notice that songs may pause or skip there. The fix, playing through the Music app, is parked as T2 (accepted by Amit on 2026-12-13).
+- **Playback over an iPhone hotspot:** songs may pause or skip. macOS reports a hotspot as a limited connection, and Apple's player then picks a stream it fails to decode (decision 53); MusicKit offers no way to pick another. The app shows a notice that songs may pause or skip there. The only fix known is playing through the Music app; no item is kept for it (accepted by Amit on 2026-12-13, removed from the backlog on 2026-12-20 until further notice).
 
 ## Later
 - Switching between 3 to 4 turntable models. Amit provides the list later.
