@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- **T42** dropped: Amit removed it on 2026-12-20; the lighting cards are deleted in the environments work (T50).
+- **T18** dropped: Amit removed it on 2026-12-20; the close-up view's CPU cost was not measured again.
+- **T2** dropped: Amit removed it on 2026-12-20 until further notice; playback over an iPhone hotspot stays a known limit in `docs/prd.md`.
+- **T30** dropped: Amit dropped it on 2026-12-20; the controls were not checked with VoiceOver.
 - **T49** `feat` Move the meadow with a breeze: light air moves the plants all the time, very subtly, and twice in a 24 s loop a gust crosses and dies away naturally, whether or not a record plays. With Reduce Motion the meadow stands still. While its window is in view the app now draws 30 frames a second all the time, about 16% of one core on an M5 Pro; covered, it draws nothing. Approved by Amit. Switching Reduce Motion while the app runs was not tried (T57).
 - **T48** `ux` Light the deck with the meadow's sun: in the meadow the deck is lit by the same low dawn sun as the grass, through the same leaves that dapple it, in every theme and view. The deck's shadow on the grass is baked, so the arm's moving shadow shows on the deck only. Approved by Amit.
 - **T47** `feat` Bring the First Light meadow into the app: the deck stands in a dawn meadow of grasses, clover, daisies and seed heads, drawn as real 3D in real time from one 18 MB file, with the dawn light baked into the plants' colours. Dew is left out. Checked beside the First Light stills in the Top and Side views and approved by Amit.

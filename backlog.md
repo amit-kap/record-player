@@ -1,11 +1,5 @@
 ## Inbox
 
-- **T42** `ux` **Make the Spotlight card a spot from above**
-
-  On the drawn Spotlight lighting card the pool of light sits right behind the ball, so it reads as a ring around it rather than one hard spot shining down from above (Amit, 2026-12-13).
-
-  Done when: the Spotlight card reads at a glance as a single spot from above: a bright pool on the ground with the ball lit from the top and a crisp shadow under it.
-
 - **T55** `ux` **Remove lightings from the website's text**
 
   The website says "four lightings to set the mood" and "four lightings with smooth changes between them" (`landing/v3/index.html`, the Look section and the third answer). The app on the `environments` line has one light setup since T50, so the text is wrong once that line ships.
@@ -85,22 +79,6 @@ Goal: a user can put the deck in one of two or three real 3D places, each with i
 
   Parked by Claude on 2026-12-13 with Amit's go-ahead ("do what it takes"): it needs an Apple ID without a subscription.
 
-- **T30** `chore` **Check controls with VoiceOver**
-
-  Split from T13: VoiceOver reads out each control.
-
-  Done when: with VoiceOver on, every control is read out and works.
-
-  Parked by Amit on 2026-12-13: "VoiceOver - park this for now".
-
-- **T23** `feat` **Add a control to switch decks**
-
-  Left for Later in `docs/prd.md`; model switching waits for Amit's list of models.
-
-  Done when: the user can switch between decks in the running app.
-
-  Parked by Amit on 2026-12-13: until he has the list of deck models.
-
 - **T22** `feat` **Add crash and error reporting**
 
   For the friends' build. Amit said "later" on 2026-12-01 (proposed: Sentry free plan; needs his account and DSN).
@@ -117,20 +95,15 @@ Goal: a user can put the deck in one of two or three real 3D places, each with i
 
   Parked by Amit on 2026-12-13: releases stay local for v1 (`scripts/release.sh`).
 
-- **T18** `ux` **Check close-up view CPU cost**
+### M10 Deck models
+Goal: a user can switch between deck models in the running app.
 
-  The close-up view costs about 31% CPU while playing in the signed build (top view 19%). It is worth a look against the rule to keep the CPU low (2026-12-08 checks).
+- **T23** `feat` **Add a control to switch decks**
 
-  Done when: the close-up view's CPU while playing is measured again and either lowered or accepted by Amit.
+  Left for Later in `docs/prd.md`; model switching waits for Amit's list of models.
 
-  Parked by Amit on 2026-12-13: until he has finished editing the camera views (T27); then the final close-up is measured.
+  Done when: the user can switch between decks in the running app.
 
-- **T2** `bug` **Fix playback over iPhone hotspot**
-
-  (was P1) Playback pauses and skips over an iPhone hotspot: macOS reports it as "expensive, constrained" and Apple's player service picks the `pach` stream that fails to decode (decisions 53 and 54). It is an edge case, tested last (Amit); making the Music app play is the last resort.
-
-  Done when: an album plays through on an iPhone hotspot with no pause or skip.
-
-  Parked by Amit on 2026-12-13: accepted as a limit until further notice. The cause is Apple's (decision 53); the only fix is playing through the Music app.
+  Parked by Amit on 2026-12-13: until he has the list of deck models.
 
 ---
