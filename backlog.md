@@ -29,7 +29,7 @@
 ## Open items
 
 ### M9 3D environments
-Goal: a user can put the deck in one of four places (Black Studio, Meadow, Shallow Creek, Lava Veins), each with its own light, at low CPU.
+Goal: a user can put the deck in one of four places (Studio, Meadow, Shallow Creek, Lava Veins), each with its own light, at low CPU.
 
 - **T52** `feat` **Add the Shallow Creek theme**
 
