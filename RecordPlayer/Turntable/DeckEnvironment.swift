@@ -10,23 +10,17 @@ protocol DeckEnvironment: AnyObject {
     /// The surroundings as a light. Every part of the deck takes it, and so does each part of the place that has
     /// not picked a light of its own.
     var surroundings: Entity { get }
-    /// Copies of the deck's body that the place draws, such as a reflection. Skins refinish them with the deck.
-    var deckCopies: [Entity] { get }
 
-    /// Builds what needs the deck: called once, before the place is shown. `body` is the deck as modelled, where it
-    /// stands; the place may copy it but does not change it.
-    func stand(_ body: Entity) async throws
+    /// Builds the place: called once, before it is shown.
+    func stand() async throws
 
     /// The light a part of the deck takes from the place, given how high the part reaches: `surroundings`, unless
     /// the place knows better.
     func light(forPartReaching top: Float) -> Entity
 
-    /// Lights the place for `skin` and `lighting`, `progress` of the way from `from`: 0 is `from` alone, and 1 or
-    /// no `from` is the new look alone.
-    func show(
-        _ skin: TurntableSkin, lighting: TurntableLighting,
-        from: (skin: TurntableSkin, lighting: TurntableLighting)?, progress: Float
-    )
+    /// Lights the place for `skin`, `progress` of the way from `from`: 0 is `from` alone, and 1 or no `from` is the
+    /// new skin alone.
+    func show(_ skin: TurntableSkin, from: TurntableSkin?, progress: Float)
 
     /// Moves the place on by `dt` seconds.
     func advance(by dt: Float)
@@ -49,7 +43,7 @@ enum DeckPlace: String, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .studio: "Black Studio"
+        case .studio: "Studio"
         case .meadow: "Meadow"
         }
     }
@@ -68,17 +62,16 @@ enum DeckPlace: String, CaseIterable, Sendable {
     }
 
     @MainActor
-    func environment(spec: TurntableSpec, skin: TurntableSkin, lighting: TurntableLighting) async throws -> any DeckEnvironment {
+    func environment(spec: TurntableSpec, skin: TurntableSkin) async throws -> any DeckEnvironment {
         switch self {
         case .meadow: try await MeadowEnvironment(spec: spec, skin: skin)
-        case .studio: StudioEnvironment(spec: spec, skin: skin, lighting: lighting)
+        case .studio: StudioEnvironment(spec: spec, skin: skin)
         }
     }
 }
 
-/// A place where nothing moves, nothing copies the deck and one light does for all of it needs none of these.
+/// A place where nothing moves and one light does for all of the deck needs none of these.
 extension DeckEnvironment {
-    var deckCopies: [Entity] { [] }
     func light(forPartReaching top: Float) -> Entity { surroundings }
     func advance(by dt: Float) {}
     var isMoving: Bool { false }

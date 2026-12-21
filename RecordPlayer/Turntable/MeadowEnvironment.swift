@@ -187,6 +187,8 @@ final class MeadowEnvironment: DeckEnvironment {
     private static let sunDistance: Float = 6
     /// Half the sun's width in the sky as First Light draws it (1.65 degrees across), which sets how soft shadows get.
     private static let sunHalfAngle: Float = 0.825 * .pi / 180
+    /// How many spots make the sun.
+    private static let sunSpots = 5
     /// How strong the sun and the sky are before a skin's own gain.
     private static let sunStrength: Float = 3_200_000
     private static let skyStrength: Float = 3
@@ -205,10 +207,10 @@ final class MeadowEnvironment: DeckEnvironment {
     /// Whether the mesh holds every plant exactly upright, so nothing needs writing while the meadow is still.
     private var isUpright = false
 
-    func stand(_ body: Entity) async throws {
+    func stand() async throws {
         // The meadow's own light is baked into its colours; these lamps light only the deck. A real sun has a
         // size, which is what softens a shadow as it falls further from what casts it, so the sun is five spots
-        // spread over its face, each with its own shadow (as the studio's key lamp is).
+        // spread over its face, each with its own shadow.
         let toward = simd_normalize(SIMD3<Float>(header.sunToward[0], header.sunToward[1], header.sunToward[2]))
         let across = simd_normalize(simd_cross(toward, [0, 1, 0])), up = simd_cross(across, toward)
         let radius = Self.sunDistance * tan(Self.sunHalfAngle)
@@ -216,7 +218,7 @@ final class MeadowEnvironment: DeckEnvironment {
             srgbRed: CGFloat(Self.encoded(header.sunColour[0])), green: CGFloat(Self.encoded(header.sunColour[1])),
             blue: CGFloat(Self.encoded(header.sunColour[2])), alpha: 1
         )
-        let count = max(1, skin.keySamples)
+        let count = Self.sunSpots
         for i in 0..<count {
             var offset = SIMD3<Float>.zero
             if i > 0 {
@@ -245,7 +247,7 @@ final class MeadowEnvironment: DeckEnvironment {
         root.addChild(surroundings)
         understorey.components.set(ImageBasedLightComponent(source: .single(sky)))
         root.addChild(understorey)
-        show(skin, lighting: .studio, from: nil, progress: 1)
+        show(skin, from: nil, progress: 1)
     }
 
     /// The sky's light has no shadows of its own. What stands wholly in the lower half of the way down to the ground,
@@ -255,11 +257,8 @@ final class MeadowEnvironment: DeckEnvironment {
     }
 
     /// The meadow has one light, its own; a skin only scales it, so a white deck keeps its shape.
-    func show(
-        _ skin: TurntableSkin, lighting: TurntableLighting,
-        from: (skin: TurntableSkin, lighting: TurntableLighting)?, progress: Float
-    ) {
-        let before = from?.skin.lightGain ?? skin.lightGain
+    func show(_ skin: TurntableSkin, from: TurntableSkin?, progress: Float) {
+        let before = from?.lightGain ?? skin.lightGain
         let gain = before + (skin.lightGain - before) * progress
         for lamp in sunLamps {
             guard var light = lamp.components[SpotLightComponent.self] else { continue }

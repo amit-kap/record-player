@@ -20,7 +20,7 @@ struct TurntableView: View {
     var body: some View {
         GeometryReader { proxy in
             DeckRenderView(
-                model: model, place: place, skin: skin, lighting: .studio, cameraView: cameraView, adjustedPoses: adjustedPoses,
+                model: model, place: place, skin: skin, cameraView: cameraView, adjustedPoses: adjustedPoses,
                 size: proxy.size,
                 onReady: { scene = $0 }, onShown: onShown, onProgress: onProgress
             )

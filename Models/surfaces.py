@@ -84,12 +84,11 @@ def powder():
 
 
 def lacquer():
-    """Midnight: deep gloss lacquer. A faint orange-peel ripple shows in the reflections, and fine polishing swirls
-    catch the light. One repeat covers 132 mm."""
+    """Midnight: deep gloss lacquer, polished flat and even: under the studio's large light a ripple reads as leather
+    and a cloudy sheen as smudges. Fine polishing swirls catch the light. One repeat covers 132 mm."""
     n = 1024
-    height = field(n, 21, 0.045, 0.015)
-    write_png("lacquer-normal", normal_map(height, 0.07))
-    rough = 1 + 0.05 * field(n, 22, 0, 0.006)
+    write_png("lacquer-normal", normal_map(np.zeros((n, n)), 1))
+    rough = np.ones((n, n))
     rng = np.random.default_rng(23)
     swirl = np.zeros((n, n))
     for _ in range(420):
@@ -102,7 +101,7 @@ def lacquer():
         ys = np.mod(np.round(cy + radius * np.sin(angles)).astype(int), n)
         fade = np.sin(np.linspace(0, np.pi, len(angles)))
         np.maximum.at(swirl, (ys, xs), rng.uniform(0.3, 1) * fade)
-    rough += 0.8 * swirl
+    rough += 0.3 * swirl
     write_png("lacquer-roughness", roughness_map(rough))
 
 

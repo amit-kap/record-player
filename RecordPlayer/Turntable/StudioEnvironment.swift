@@ -1,276 +1,194 @@
 import AppKit
 import ImageIO
-import OSLog
 import RealityKit
 import TurntableCore
 
-/// The studio: a polished dark table that mirrors the deck, a key lamp and a rim lamp, and the studio's own light.
+/// The studio: the deck on a matte dark sweep that fades to black behind it, under one large soft light. Nothing in
+/// it mirrors and nothing moves.
+///
+/// The sweep and the deck's shadow on it are one picture (`scripts/build-studio.sh`). The deck is lit by a sky drawn
+/// here, which holds the light and a card that opens the deck's front, and by a few spots that stand where the light
+/// does, for the shadows the arm and the controls throw on the deck.
 @MainActor
 final class StudioEnvironment: DeckEnvironment {
     let root = Entity()
-    /// The studio the deck mirrors.
     let surroundings = Entity()
-    var deckCopies: [Entity] { mirrorCopy.map { [$0] } ?? [] }
-
+    /// The sky as it reaches the feet, under the plinth.
+    private let understorey = Entity()
     private let spec: TurntableSpec
-    private var geometry: TurntableGeometry { spec.geometry }
-    /// The skin and lighting the studio was built for. A later one only fades the lamps and the studio's strength.
     private let skin: TurntableSkin
-    private let lighting: TurntableLighting
-    private var ground = ModelEntity()
-    /// The dimmer studio that only the table mirrors.
-    private let groundStudio = Entity()
-    /// The upside-down copy of the deck that the table mirrors.
-    private var mirrorCopy: Entity?
-    /// The spots that make up the key lamp, each with its offset on the lamp's face, and the rim.
-    private var keyLamps: [(entity: Entity, offset: SIMD3<Float>)] = []
-    private var rimLamp = Entity()
-    /// The spread the key's spots were placed at; each lighting's own `keySize` scales it.
-    private let keyLampSize: Float = 0.07
+    private var floor = ModelEntity()
+    private var lamps: [Entity] = []
 
-    init(spec: TurntableSpec, skin: TurntableSkin, lighting: TurntableLighting) {
+    /// Metres the floor's picture covers (`FLOOR` in Models/studio_floor.py). Past it, the picture's edge runs on.
+    private static let floorSize: Float = 4
+    private static let floorReach: Float = 16
+
+    /// A soft-edged round light in the sky: where it stands, seen from the deck, its half width and the width of its
+    /// edge, in degrees, and how bright it is.
+    private struct Panel: Sendable {
+        var azimuth: Float
+        var elevation: Float
+        var half: Float
+        var edge: Float
+        var level: Float
+        var color = SIMD3<Float>(1, 1, 1)
+    }
+
+    private nonisolated static let lightColor = SIMD3<Float>(1.0, 0.985, 0.96)
+    /// The large light, behind the deck's left shoulder and low enough that the record does not mirror it upward.
+    private nonisolated static let light = Panel(azimuth: -104, elevation: 46, half: 16, edge: 16, level: 11, color: lightColor)
+    /// A white card on the floor in front of the deck, out of the picture. Without it the deck's front is black.
+    private nonisolated static let card = Panel(azimuth: 0, elevation: -26, half: 18, edge: 36, level: 1.1)
+    /// The room's own light, from above and from below.
+    private nonisolated static let roomAbove: Float = 0.12
+    private nonisolated static let roomBelow: Float = 0.05
+    /// How much of the sky reaches the feet.
+    private static let understoreyShare: Float = 0.4
+
+    /// The spots that stand where the light does: together `lampStrength`, spread over a face `lampSize` metres in
+    /// radius, so the shadows they throw have soft edges.
+    private static let lampCount = 7
+    private static let lampStrength: Float = 6500
+    private static let lampSize: Float = 0.30
+    private static let lampDistance: Float = 1.5
+    private static let lampElevation: Float = 54
+
+    init(spec: TurntableSpec, skin: TurntableSkin) {
         self.spec = spec
         self.skin = skin
-        self.lighting = lighting
-        buildGround()
     }
 
-    func stand(_ body: Entity) async throws {
-        buildReflection(of: body)
-        buildLights()
-        try await loadStudio()
-    }
-
-    func show(
-        _ to: TurntableSkin, lighting toLighting: TurntableLighting,
-        from: (skin: TurntableSkin, lighting: TurntableLighting)?, progress t: Float
-    ) {
-        let from = t >= 1 ? nil : from
-        let gainFrom = from?.skin.lightGain ?? to.lightGain
-        let gain = gainFrom + (to.lightGain - gainFrom) * t
-        let key = from.map { Self.mix($0.lighting.key, toLighting.key, t) } ?? toLighting.key
-        let size = from.map { $0.lighting.keySize + (toLighting.keySize - $0.lighting.keySize) * t } ?? toLighting.keySize
-        for (entity, offset) in keyLamps {
-            var lamp = key
-            lamp.position += offset * (size / keyLampSize)
-            lamp.intensity *= gain / Float(keyLamps.count)
-            aim(entity, as: lamp, at: Self.keyTarget)
-        }
-        var rim = from.map { Self.mix($0.lighting.rim, toLighting.rim, t) } ?? toLighting.rim
-        rim.intensity *= gain
-        aim(rimLamp, as: rim, at: rimTarget)
-        let environment = (from.map { $0.lighting.environment + (toLighting.environment - $0.lighting.environment) * t }
-            ?? toLighting.environment) * gain
-        let tableStudio = from.map { $0.skin.surface.studio + (to.surface.studio - $0.skin.surface.studio) * t }
-            ?? to.surface.studio
-        setStrength(of: surroundings, environment)
-        setStrength(of: groundStudio, environment * tableStudio)
-    }
-
-    // MARK: Table
-
-    private func buildGround() {
-        var metal = PhysicallyBasedMaterial(skin.surface.finish)
-        metal.anisotropyLevel = .init(floatLiteral: skin.surface.brushed)
-        // The table is partly see-through, so the upside-down copy of the deck under it shows as a reflection.
-        // A see-through metal keeps its full shine, so the lamps and the studio still mirror in it.
-        metal.blending = .transparent(opacity: .init(floatLiteral: 1 - skin.surface.mirror))
-        ground = ModelEntity(mesh: .generatePlane(width: 8, depth: 8), materials: [metal])
-        ground.position.y = spec.groundHeight
-        ground.components.set(ShadowOpt.none)
-        // The table mirrors a dimmer studio than the deck does.
-        ground.components.set(ImageBasedLightReceiverComponent(imageBasedLight: groundStudio))
-        root.addChild(ground)
-    }
-
-    /// The table mirrors the deck. The renderer cannot reflect objects, so a copy of the body stands upside down
-    /// under the table. Only the plinth's sides and feet are ever seen in it, so the copy does not move.
-    private func buildReflection(of deck: Entity) {
-        #if DEBUG
-        // `--no-mirror` (debug) leaves the reflected copy out, for measuring its cost.
-        if CommandLine.arguments.contains("--no-mirror") { return }
-        #endif
-        let copy = deck.clone(recursive: true)
-        trimToBody(copy)
-        let mirror = Entity()
-        mirror.scale = [1, -1, 1]
-        mirror.position.y = 2 * spec.groundHeight
-        mirror.addChild(copy)
-        func prepare(_ entity: Entity) {
-            entity.components.set(ShadowOpt.none)
-            // Turning the copy upside down turns its faces inside out, so the other side of each is drawn.
-            if let model = entity as? ModelEntity, let materials = model.model?.materials {
-                model.model?.materials = materials.map { material in
-                    guard var flipped = material as? PhysicallyBasedMaterial else { return material }
-                    flipped.faceCulling = .front
-                    return flipped
-                }
-            }
-            entity.children.forEach(prepare)
-        }
-        prepare(mirror)
-        root.addChild(mirror)
-        mirrorCopy = copy
-    }
-
-    /// Takes out of the copy every part that sits on top of the plinth, or is sunk a few millimetres into it, and
-    /// lies inside its outline: the platter, the arm, the buttons, the fader's tray. Seen from above the table, the
-    /// reflected plinth always hides them, so only the plinth's sides and feet are left to draw.
-    private func trimToBody(_ copy: Entity) {
-        let half = spec.plinthHalfSize
-        let logger = Logger(subsystem: "com.amitka.recordplayer", category: "mirror")
-        var removed = 0
-        func sitsOnTop(_ entity: Entity) -> Bool {
-            let bounds = entity.visualBounds(recursive: true, relativeTo: root)
-            guard !bounds.isEmpty else { return false }
-            return bounds.min.y >= -0.006
-                && bounds.min.x >= -half.x && bounds.max.x <= half.x
-                && bounds.min.z >= -half.y && bounds.max.z <= half.y
-        }
-        func trim(_ entity: Entity) {
-            for child in Array(entity.children) {
-                if sitsOnTop(child) {
-                    child.removeFromParent()
-                    removed += 1
-                } else {
-                    trim(child)
-                }
-            }
-        }
-        trim(copy)
-        var kept: [String] = []
-        func list(_ entity: Entity) {
-            if entity is ModelEntity { kept.append(entity.name) }
-            entity.children.forEach(list)
-        }
-        list(copy)
-        logger.notice("mirror: left out \(removed, privacy: .public) parts that sit on the plinth, kept \(kept.joined(separator: " "), privacy: .public)")
-    }
-
-    // MARK: Lamps
-
-    private func buildLights() {
-        let target = Self.keyTarget
-        // A real lamp has a size, which is what makes shadow edges soft. A spot here is a point, so the key is
-        // several spots spread over the lamp's face, each with its own shadow.
-        let toDeck = simd_normalize(target - lighting.key.position)
-        let across = simd_normalize(simd_cross(toDeck, [0, 1, 0]))
-        let up = simd_cross(across, toDeck)
-        var count = max(1, skin.keySamples)
-        #if DEBUG
-        // `--key-samples N` (debug) changes how many shadowed spots make the key, for measuring their cost.
-        if let flag = CommandLine.arguments.firstIndex(of: "--key-samples"), CommandLine.arguments.count > flag + 1,
-           let value = Int(CommandLine.arguments[flag + 1]) { count = max(1, value) }
-        #endif
-        for i in 0..<count {
-            var offset = SIMD3<Float>.zero
-            if i > 0 {
-                let angle = Float(i - 1) / Float(count - 1) * 2 * .pi
-                offset = (across * cos(angle) + up * sin(angle)) * keyLampSize
-            }
-            var lamp = lighting.key
-            lamp.position += offset
-            lamp.intensity /= Float(count)
-            let entity = spot(lamp, at: target, shadow: true)
+    func stand() async throws {
+        try await buildFloor()
+        buildLamps()
+        let picture = await Task.detached(priority: .userInitiated) { Self.sky() }.value
+        let sky = try await EnvironmentResource(equirectangular: picture)
+        for entity in [surroundings, understorey] {
+            entity.components.set(ImageBasedLightComponent(source: .single(sky)))
             root.addChild(entity)
-            keyLamps.append((entity, offset))
         }
-        rimLamp = spot(lighting.rim, at: rimTarget, shadow: false)
-        root.addChild(rimLamp)
+        show(skin, from: nil, progress: 1)
     }
 
-    private static let keyTarget = SIMD3<Float>(0, 0, 0.02)
-    private var rimTarget: SIMD3<Float> { [geometry.spindle.x, 0, geometry.spindle.y] }
-
-    /// Points a spot built by `spot` at `lamp`'s position, colour and strength.
-    private func aim(_ entity: Entity, as lamp: TurntableLighting.Lamp, at target: SIMD3<Float>) {
-        guard var light = entity.components[SpotLightComponent.self] else { return }
-        light.color = NSColor(
-            red: CGFloat(lamp.color.x), green: CGFloat(lamp.color.y), blue: CGFloat(lamp.color.z), alpha: 1
-        )
-        light.intensity = lamp.intensity
-        light.innerAngleInDegrees = lamp.innerAngle
-        light.outerAngleInDegrees = lamp.outerAngle
-        entity.components.set(light)
-        entity.look(at: target, from: lamp.position, relativeTo: nil)
+    /// The feet stand in the shadow under the plinth, so they take only a part of the sky.
+    func light(forPartReaching top: Float) -> Entity {
+        top < spec.groundHeight / 2 ? understorey : surroundings
     }
 
-    private func spot(_ lamp: TurntableLighting.Lamp, at target: SIMD3<Float>, shadow: Bool) -> Entity {
-        let entity = Entity()
-        entity.components.set(SpotLightComponent(
-            color: NSColor(
-                red: CGFloat(lamp.color.x), green: CGFloat(lamp.color.y), blue: CGFloat(lamp.color.z), alpha: 1
-            ),
-            intensity: lamp.intensity,
-            innerAngleInDegrees: lamp.innerAngle,
-            outerAngleInDegrees: lamp.outerAngle,
-            attenuationRadius: 8
-        ))
-        if shadow { entity.components.set(SpotLightComponent.Shadow()) }
-        entity.look(at: target, from: lamp.position, relativeTo: nil)
-        return entity
+    /// The studio has one light; a skin only scales it, so a white deck keeps its shape. The floor stays as it is.
+    func show(_ skin: TurntableSkin, from: TurntableSkin?, progress: Float) {
+        let before = from?.lightGain ?? skin.lightGain
+        let gain = before + (skin.lightGain - before) * progress
+        for lamp in lamps {
+            guard var light = lamp.components[SpotLightComponent.self] else { continue }
+            light.intensity = Self.lampStrength * gain / Float(lamps.count)
+            lamp.components.set(light)
+        }
+        for (entity, share) in [(surroundings, 1), (understorey, Self.understoreyShare)] {
+            guard var light = entity.components[ImageBasedLightComponent.self] else { continue }
+            light.intensityExponent = log2(share * gain)
+            entity.components.set(light)
+        }
     }
 
-    private static func mix(_ a: TurntableLighting.Lamp, _ b: TurntableLighting.Lamp, _ t: Float) -> TurntableLighting.Lamp {
-        TurntableLighting.Lamp(
-            position: around(a.position, b.position, t),
-            intensity: a.intensity + (b.intensity - a.intensity) * t,
-            color: a.color + (b.color - a.color) * t,
-            innerAngle: a.innerAngle + (b.innerAngle - a.innerAngle) * t,
-            outerAngle: a.outerAngle + (b.outerAngle - a.outerAngle) * t
-        )
-    }
+    // MARK: Floor
 
-    /// A lamp moving to another place goes around the deck, keeping its distance and height, the shorter way. A
-    /// straight line would pass over the record, which then mirrors the lamp and flashes white.
-    private static func around(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ t: Float) -> SIMD3<Float> {
-        let flatA = simd_length(SIMD2(a.x, a.z)), flatB = simd_length(SIMD2(b.x, b.z))
-        let turnA = atan2(a.x, a.z), turnB = atan2(b.x, b.z)
-        var turn = turnB - turnA
-        if turn > .pi { turn -= 2 * .pi } else if turn < -.pi { turn += 2 * .pi }
-        let angle = turnA + turn * t
-        let flat = flatA + (flatB - flatA) * t
-        return [sin(angle) * flat, a.y + (b.y - a.y) * t, cos(angle) * flat]
-    }
-
-    // MARK: Studio light
-
-    /// The studio's picture for `skin`, as a light.
-    static func studioImage(for skin: TurntableSkin) async throws -> EnvironmentResource {
-        guard let url = Bundle.main.url(forResource: skin.studio, withExtension: "hdr") else {
-            throw TurntableSceneError.partMissing(skin.studio)
+    private func buildFloor() async throws {
+        guard let url = Bundle.main.url(forResource: "studio-floor", withExtension: "png") else {
+            throw TurntableSceneError.partMissing("studio-floor")
         }
         // Away from the main actor: the deck may be playing in another place meanwhile.
         let picture: CGImage? = await Task.detached(priority: .userInitiated) {
-            // Read as floats, so lamps brighter than white keep their strength.
             guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
                   let image = CGImageSourceCreateImageAtIndex(
-                      source, 0, [kCGImageSourceShouldAllowFloat: true] as CFDictionary
+                      source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary
                   ) else { return nil }
-            return TurntableTextures.turned(
-                image, turn: skin.studioTurn, tilt: skin.studioTilt, lampLevel: skin.studioLampLevel
-            )
+            // Tagged as P3 so its bytes reach the picture as they are (measured for the meadow's pictures).
+            return image.copy(colorSpace: CGColorSpace(name: CGColorSpace.displayP3)!)
         }.value
-        guard let picture else { throw TurntableSceneError.partMissing(skin.studio) }
-        return try await EnvironmentResource(equirectangular: picture)
+        guard let picture else { throw TurntableSceneError.partMissing("studio-floor") }
+        let texture = try await TextureResource(
+            image: picture, options: .init(semantic: .color, compression: .none, mipmapsMode: .none)
+        )
+        let sampler = MTLSamplerDescriptor()
+        sampler.minFilter = .linear
+        sampler.magFilter = .linear
+        sampler.sAddressMode = .clampToEdge
+        sampler.tAddressMode = .clampToEdge
+        var sweep = UnlitMaterial(applyPostProcessToneMap: false)
+        sweep.color = .init(tint: .white, texture: .init(texture, sampler: .init(sampler)))
+        // The floor runs on past its picture, so its end is out of sight in a window of any shape.
+        let repeats = Self.floorReach / Self.floorSize
+        sweep.textureCoordinateTransform = .init(offset: SIMD2(repeating: (1 - repeats) / 2), scale: [repeats, repeats])
+        floor = ModelEntity(mesh: .generatePlane(width: Self.floorReach, depth: Self.floorReach), materials: [sweep])
+        floor.position.y = spec.groundHeight
+        floor.components.set(ShadowOpt.none)
+        root.addChild(floor)
     }
 
-    private func loadStudio() async throws {
-        let environment = try await Self.studioImage(for: skin)
-        func light(_ entity: Entity, strength: Float) {
-            entity.components.set(ImageBasedLightComponent(
-                source: .single(environment), intensityExponent: log2(max(strength, 0.001))
+    // MARK: Light
+
+    private func buildLamps() {
+        let position = Self.direction(Self.light.azimuth, Self.lampElevation) * Self.lampDistance
+        let toDeck = simd_normalize(-position)
+        let across = simd_normalize(simd_cross(toDeck, [0, 1, 0])), up = simd_cross(across, toDeck)
+        let color = NSColor(
+            red: CGFloat(Self.lightColor.x), green: CGFloat(Self.lightColor.y), blue: CGFloat(Self.lightColor.z), alpha: 1
+        )
+        for i in 0..<Self.lampCount {
+            var offset = SIMD3<Float>.zero
+            if i > 0 {
+                let angle = Float(i - 1) / Float(Self.lampCount - 1) * 2 * .pi
+                offset = (across * cos(angle) + up * sin(angle)) * Self.lampSize
+            }
+            let lamp = Entity()
+            lamp.components.set(SpotLightComponent(
+                color: color, intensity: 0, innerAngleInDegrees: 16, outerAngleInDegrees: 40, attenuationRadius: 8
             ))
-            root.addChild(entity)
+            lamp.components.set(SpotLightComponent.Shadow())
+            lamp.look(at: .zero, from: position + offset, relativeTo: nil)
+            root.addChild(lamp)
+            lamps.append(lamp)
         }
-        light(surroundings, strength: lighting.environment)
-        light(groundStudio, strength: lighting.environment * skin.surface.studio)
     }
 
-    private func setStrength(of entity: Entity, _ strength: Float) {
-        guard var light = entity.components[ImageBasedLightComponent.self] else { return }
-        light.intensityExponent = log2(max(strength, 0.001))
-        entity.components.set(light)
+    /// Toward a point seen from the deck, in degrees: 0 is toward the viewer and 90 to the right; up is positive.
+    private nonisolated static func direction(_ azimuth: Float, _ elevation: Float) -> SIMD3<Float> {
+        let a = azimuth * .pi / 180, e = elevation * .pi / 180
+        return [sin(a) * cos(e), sin(e), cos(a) * cos(e)]
+    }
+
+    private nonisolated static func smooth(_ t: Float) -> Float {
+        let t = min(1, max(0, t))
+        return t * t * (3 - 2 * t)
+    }
+
+    /// The studio around the deck as a 360 degree picture. The renderer puts its middle at -z (decision 104).
+    private nonisolated static func sky() -> CGImage {
+        let width = 512, height = 256
+        let info = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.floatComponents.rawValue
+            | CGBitmapInfo.byteOrder32Little.rawValue
+        let canvas = CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 32, bytesPerRow: width * 16,
+            space: CGColorSpace(name: CGColorSpace.extendedLinearSRGB)!, bitmapInfo: info
+        )!
+        let pixels = canvas.data!.bindMemory(to: SIMD4<Float>.self, capacity: width * height)
+        let panels = [light, card].map { (toward: direction($0.azimuth, $0.elevation), panel: $0) }
+        for y in 0..<height {
+            let latitude = (0.5 - (Float(y) + 0.5) / Float(height)) * .pi
+            for x in 0..<width {
+                let longitude = ((Float(x) + 0.5) / Float(width) - 0.5) * 2 * .pi
+                let looking = SIMD3<Float>(cos(latitude) * sin(longitude), sin(latitude), -cos(latitude) * cos(longitude))
+                var color = SIMD3<Float>(repeating: roomBelow + (roomAbove - roomBelow) * smooth(looking.y * 2 + 0.5))
+                for (toward, panel) in panels {
+                    let away = acos(min(1, max(-1, simd_dot(looking, toward)))) * 180 / .pi
+                    color += panel.color * panel.level * smooth((panel.half + panel.edge - away) / panel.edge)
+                }
+                pixels[y * width + x] = SIMD4(color, 1)
+            }
+        }
+        return canvas.makeImage()!
     }
 
     // MARK: Stills
@@ -278,21 +196,7 @@ final class StudioEnvironment: DeckEnvironment {
     #if DEBUG
     /// Debug only: takes the floor away, so a still shows the deck alone on a transparent background.
     func removeFloor() {
-        ground.removeFromParent()
-    }
-
-    /// Debug only, for marketing stills: swaps the metal table for a matte stone slab `size` metres across,
-    /// printed with `texture`. `mirror` is how faintly the deck still shows in it, 0...1.
-    func useStoneFloor(texture: CGImage, size: Float = 4, mirror: Float = 0.08) async throws {
-        var stone = PhysicallyBasedMaterial()
-        let resource = try await TextureResource(image: texture, options: .init(semantic: .color))
-        stone.baseColor = .init(tint: NSColor(white: 1, alpha: 1), texture: .init(resource))
-        stone.roughness = .init(floatLiteral: 0.62)
-        stone.metallic = .init(floatLiteral: 0)
-        stone.blending = .transparent(opacity: .init(floatLiteral: 1 - mirror))
-        ground.model = ModelComponent(mesh: .generatePlane(width: size, depth: size), materials: [stone])
-        // Lit by the lamps alone, so the light pools under the key and falls off into darkness.
-        ground.components.remove(ImageBasedLightReceiverComponent.self)
+        floor.removeFromParent()
     }
     #endif
 }

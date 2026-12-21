@@ -1,12 +1,8 @@
 import CoreGraphics
 import simd
 
-/// Every colour and finish of the turntable; where the lamps stand and how bright they are is `TurntableLighting`.
+/// Every colour and finish of the turntable; its light belongs to the place it stands in (`DeckEnvironment`).
 /// A new skin is a new value, not new code.
-///
-/// The deck is lit the way a dark, glossy product is photographed: a studio around it that shows up as
-/// reflections, one lamp that throws the shadows (the key), and a thin light from behind that draws the edges
-/// (the rim).
 struct TurntableSkin: Sendable, Identifiable, Equatable {
     /// Saved as the user's choice, so it never changes once shipped.
     let id: String
@@ -16,18 +12,6 @@ struct TurntableSkin: Sendable, Identifiable, Equatable {
         var white: CGFloat
         var roughness: Float
         var metallic: Float
-    }
-
-    /// The table the deck stands on: dark brushed metal that mirrors the lamps and the studio.
-    struct Surface: Sendable, Equatable {
-        var finish: Finish
-        /// How strongly the brushing stretches reflections into streaks, 0...1.
-        var brushed: Float
-        /// How clearly the deck is mirrored in the table, 0...1.
-        var mirror: Float
-        /// How much of the studio the table mirrors, 0...1. Low, so the deck's reflection reads against a dark
-        /// table.
-        var studio: Float
     }
 
     /// A coloured finish for a part of the model file, in place of the one it was modelled with.
@@ -40,6 +24,10 @@ struct TurntableSkin: Sendable, Identifiable, Equatable {
 
     /// Parts of the model file, by name, refinished for this skin. Parts not named keep the model's own finish.
     var parts: [String: PartFinish] = [:]
+    /// Finishes that hold only in one place, over `parts`, for a skin that needs help to read in that place's light.
+    var partsInPlace: [DeckPlace: [String: PartFinish]] = [:]
+
+    func finish(of part: String, in place: DeckPlace) -> PartFinish? { partsInPlace[place]?[part] ?? parts[part] }
 
     /// A surface laid on a part, so it reads as a material rather than a colour (decision 92): the maps bundled as
     /// `surface-<name>-normal.png` and `-roughness.png`, and `-color.png` when `hasColor`. Made by
@@ -58,7 +46,6 @@ struct TurntableSkin: Sendable, Identifiable, Equatable {
     /// Parts of the model file, by name, with a surface laid on them.
     var textures: [String: PartTexture] = [:]
 
-    var surface: Surface
     var strobeDots: Finish
     var vinyl: Finish
     /// Roughness of the smooth bands between tracks and of the run-out.
@@ -67,41 +54,25 @@ struct TurntableSkin: Sendable, Identifiable, Equatable {
     var vinylStreak: Float
     var label: Finish
 
-    /// The key lamp (see `TurntableLighting`) is drawn as this many lamps spread over a disc (the lighting's
-    /// `keySize`), so shadow edges are soft.
-    var keySamples: Int
-
-    /// The studio around the deck, mirrored in the metal and the vinyl: a photographed 360° image in the app's
-    /// resources, without its extension. It is turned about the deck and then tipped forward, in degrees, so its
-    /// lamps stand high behind the deck where the table and the record mirror them.
-    var studio: String
-    var studioTurn: Float
-    var studioTilt: Float
-    /// The room in the image is darkened below this brightness, so mostly its lamps are mirrored.
-    var studioLampLevel: Float
     /// Intensity of the small blue light the strobe lamp casts while the platter spins.
     var strobeLight: Float
     /// The exposure this finish is shot at: every lamp and the studio are scaled by it, so a white deck keeps its
     /// shape instead of clipping to flat white (decision 95).
     var lightGain: Float = 1
 
-    /// The deck as modelled: a silver top plate on a black plinth.
+    /// The deck as modelled, black. The studio is as dark as the deck, so there its body has a broader sheen that
+    /// lifts it to charcoal, off the floor behind it.
     static let studio = TurntableSkin(
         id: "studio",
         title: "Black",
+        partsInPlace: [.studio: body(PartFinish(color: [0.05, 0.05, 0.051], roughness: 0.5, metallic: 0))],
         // Satin paint, as on the real deck: a grain so faint that the top mirrors a soft light as one broad sheen.
-        textures: bodyTexture(PartTexture(name: "powder", tile: 0.066)),
-        surface: Surface(finish: Finish(white: 0.30, roughness: 0.3, metallic: 1), brushed: 0.0, mirror: 0.7, studio: 1.0),
+        textures: body(PartTexture(name: "powder", tile: 0.066)),
         strobeDots: Finish(white: 0.42, roughness: 0.5, metallic: 0),
         vinyl: Finish(white: 0.012, roughness: 0.38, metallic: 0),
         vinylSmooth: 0.16,
         vinylStreak: 0.85,
         label: Finish(white: 0.65, roughness: 0.6, metallic: 0),
-        keySamples: 5,
-        studio: "studio",
-        studioTurn: 90,
-        studioTilt: 75,
-        studioLampLevel: 4,
         strobeLight: 350
     )
 
@@ -109,10 +80,9 @@ struct TurntableSkin: Sendable, Identifiable, Equatable {
     static let midnight: TurntableSkin = {
         var skin = studio.retitled(id: "midnight", title: "Midnight")
         let gloss = PartFinish(color: [0.02, 0.02, 0.022], roughness: 0.18, metallic: 0)
-        skin.parts["Static_Plinth"] = gloss
-        skin.parts["Plinth"] = gloss
-        // Deep lacquer: a faint orange-peel ripple in the reflections and fine polishing swirls.
-        skin.textures = bodyTexture(PartTexture(name: "lacquer", tile: 0.132))
+        skin.parts = body(gloss)
+        // Deep lacquer, polished flat, with fine polishing swirls.
+        skin.textures = body(PartTexture(name: "lacquer", tile: 0.132))
         return skin
     }()
 
@@ -121,12 +91,11 @@ struct TurntableSkin: Sendable, Identifiable, Equatable {
         var skin = studio.retitled(id: "arctic", title: "Arctic White")
         let satin = PartFinish(color: [0.60, 0.60, 0.59], roughness: 0.40, metallic: 0)
         skin.lightGain = 0.88
-        skin.parts["Static_Plinth"] = satin
-        skin.parts["Plinth"] = satin
+        skin.parts = body(satin)
         // The body's printed text and markings turn charcoal, since white print vanishes on white.
         skin.parts["Static_Ink"] = PartFinish(color: [0.08, 0.08, 0.09], roughness: 0.5, metallic: 0)
         // Satin enamel: a soft eggshell grain and a gently clouded sheen.
-        skin.textures = bodyTexture(PartTexture(name: "satin", tile: 0.066))
+        skin.textures = body(PartTexture(name: "satin", tile: 0.066))
         return skin
     }()
 
@@ -135,10 +104,9 @@ struct TurntableSkin: Sendable, Identifiable, Equatable {
         var skin = studio.retitled(id: "walnut", title: "Walnut")
         // The colour is the wood's lightest tone; the grain map darkens it (printed by build-surfaces.sh).
         let wood = PartFinish(color: [0.37, 0.24, 0.155], roughness: 0.42, metallic: 0)
-        skin.parts["Static_Plinth"] = wood
-        skin.parts["Plinth"] = wood
+        skin.parts = body(wood)
         // Oiled walnut, the grain running left to right: rings, fibre streaks and open pores.
-        skin.textures = bodyTexture(PartTexture(name: "walnut", tile: 0.33, hasColor: true))
+        skin.textures = body(PartTexture(name: "walnut", tile: 0.33, hasColor: true))
         return skin
     }()
 
@@ -147,17 +115,14 @@ struct TurntableSkin: Sendable, Identifiable, Equatable {
 
     static func named(_ id: String?) -> TurntableSkin? { all.first { $0.id == id } }
 
-    /// The deck's body: the plinth kept apart for the reflection and the static parts joined under its material.
-    private static func bodyTexture(_ texture: PartTexture) -> [String: PartTexture] {
-        ["Static_Plinth": texture, "Plinth": texture]
-    }
+    /// The same finish or texture on the whole of the deck's body, which the model holds as two parts.
+    private static func body<Value>(_ value: Value) -> [String: Value] { ["Static_Plinth": value, "Plinth": value] }
 
     private func retitled(id: String, title: String) -> TurntableSkin {
         TurntableSkin(
-            id: id, title: title, parts: parts, textures: textures, surface: surface, strobeDots: strobeDots, vinyl: vinyl,
+            id: id, title: title, parts: parts, textures: textures, strobeDots: strobeDots, vinyl: vinyl,
             vinylSmooth: vinylSmooth, vinylStreak: vinylStreak, label: label,
-            keySamples: keySamples, studio: studio, studioTurn: studioTurn, studioTilt: studioTilt,
-            studioLampLevel: studioLampLevel, strobeLight: strobeLight
+            strobeLight: strobeLight
         )
     }
 }

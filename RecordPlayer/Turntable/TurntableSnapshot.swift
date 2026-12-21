@@ -362,10 +362,7 @@ enum TurntableSnapshot {
         // `--reduce-motion`: the place stands still, as with Reduce Motion.
         if CommandLine.arguments.contains("--reduce-motion") { scene.placeMayMove = false }
         scene.show(view, in: CGSize(width: width, height: height), animated: false)
-        // Marketing stills: `--floor stone` puts the deck on a stone slab, `--zoom 2.5` pulls the camera back.
-        if value(after: "--floor", in: CommandLine.arguments) == "stone" {
-            try await scene.studio?.useStoneFloor(texture: stoneTexture(pixels: 4096))
-        }
+        // Marketing stills: `--floor none` leaves the deck alone on nothing, `--zoom 2.5` pulls the camera back.
         let transparent = value(after: "--floor", in: CommandLine.arguments) == "none"
         if transparent { scene.studio?.removeFloor() }
 
@@ -478,56 +475,6 @@ enum TurntableSnapshot {
         guard let composed = canvas.makeImage() else { throw CocoaError(.fileWriteUnknown) }
         CGImageDestinationAddImage(destination, composed, nil)
         CGImageDestinationFinalize(destination)
-    }
-}
-#endif
-
-#if DEBUG
-/// A dark, matte stone surface: soft clouds over a fine grain, for marketing stills.
-@MainActor
-func stoneTexture(pixels: Int) -> CGImage {
-    let grey = CGColorSpace(name: CGColorSpace.genericGrayGamma2_2)!
-    let rect = CGRect(x: 0, y: 0, width: pixels, height: pixels)
-    let canvas = CGContext(
-        data: nil, width: pixels, height: pixels, bitsPerComponent: 8, bytesPerRow: 0,
-        space: grey, bitmapInfo: CGImageAlphaInfo.none.rawValue
-    )!
-    canvas.setFillColor(gray: 0.5, alpha: 1)
-    canvas.fill(rect)
-    // Seeded, so every still gets the same slab and crops from different renders line up.
-    var random = SeededRandom(seed: 7)
-    /// A layer of `cells` x `cells` random greys, stretched over the slab.
-    func layer(cells: Int, alpha: CGFloat, smooth: Bool) {
-        let bytes = (0..<cells * cells).map { _ in UInt8.random(in: 0...255, using: &random) }
-        let image = CGImage(
-            width: cells, height: cells, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: cells, space: grey,
-            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue),
-            provider: CGDataProvider(data: Data(bytes) as CFData)!, decode: nil, shouldInterpolate: smooth,
-            intent: .defaultIntent
-        )!
-        canvas.interpolationQuality = smooth ? .high : .none
-        canvas.setAlpha(alpha)
-        canvas.draw(image, in: rect)
-    }
-    layer(cells: 6, alpha: 0.5, smooth: true)
-    layer(cells: 24, alpha: 0.3, smooth: true)
-    layer(cells: 96, alpha: 0.2, smooth: true)
-    layer(cells: pixels / 2, alpha: 0.12, smooth: false)
-    // Down to a near-black charcoal.
-    canvas.setAlpha(0.9)
-    canvas.setFillColor(gray: 0, alpha: 1)
-    canvas.fill(rect)
-    return canvas.makeImage()!
-}
-/// SplitMix64: a small random generator that gives the same numbers for the same seed.
-struct SeededRandom: RandomNumberGenerator {
-    var seed: UInt64
-    mutating func next() -> UInt64 {
-        seed &+= 0x9E37_79B9_7F4A_7C15
-        var z = seed
-        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
-        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
-        return z ^ (z >> 31)
     }
 }
 #endif

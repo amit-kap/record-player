@@ -11,7 +11,6 @@ struct DeckRenderView: NSViewRepresentable {
     let model: TurntableModel
     let place: DeckPlace
     let skin: TurntableSkin
-    let lighting: TurntableLighting
     let cameraView: TurntableCameraView
     let adjustedPoses: [TurntableCameraView: CameraPose]
     let size: CGSize
@@ -29,15 +28,15 @@ struct DeckRenderView: NSViewRepresentable {
         context.coordinator.attach(to: view)
         context.coordinator.show(cameraView, adjustedPoses: adjustedPoses, in: size)
         context.coordinator.show(place)
-        context.coordinator.show(skin, lighting: lighting)
-        context.coordinator.start(model: model, skin: skin, lighting: lighting, onReady: onReady, onShown: onShown, onProgress: onProgress)
+        context.coordinator.show(skin)
+        context.coordinator.start(model: model, skin: skin, onReady: onReady, onShown: onShown, onProgress: onProgress)
         return view
     }
 
     func updateNSView(_ view: MTKView, context: Context) {
         context.coordinator.show(cameraView, adjustedPoses: adjustedPoses, in: size)
         context.coordinator.show(place)
-        context.coordinator.show(skin, lighting: lighting)
+        context.coordinator.show(skin)
     }
 
     static func dismantleNSView(_ view: MTKView, coordinator: DeckRenderer) {
@@ -92,7 +91,6 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
     private var wanted: (view: TurntableCameraView, poses: [TurntableCameraView: CameraPose], size: CGSize)?
     /// The skin asked for last. It can arrive while the scene is still being built.
     private var wantedSkin: TurntableSkin?
-    private var wantedLighting: TurntableLighting?
     /// The place asked for last. It can arrive while the scene is still being built.
     private var wantedPlace: DeckPlace?
     private var occlusion: (any NSObjectProtocol)?
@@ -136,15 +134,15 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
     }
 
     func start(
-        model: TurntableModel, skin: TurntableSkin, lighting: TurntableLighting, onReady: @escaping @MainActor (TurntableScene) -> Void,
+        model: TurntableModel, skin: TurntableSkin, onReady: @escaping @MainActor (TurntableScene) -> Void,
         onShown: @escaping @MainActor () -> Void, onProgress: @escaping @MainActor (Double) -> Void
     ) {
         self.model = model
         self.onShown = onShown
         Task {
             guard let scene = try? await TurntableScene(
-                spec: model.spec, skin: wantedSkin ?? skin, lighting: wantedLighting ?? lighting,
-                place: wantedPlace ?? .initial, trackStarts: model.trackStarts, progress: onProgress
+                spec: model.spec, skin: wantedSkin ?? skin, place: wantedPlace ?? .initial,
+                trackStarts: model.trackStarts, progress: onProgress
             ), let renderer = try? RealityRenderer() else { return }
             renderer.entities.append(scene.root)
             renderer.activeCamera = scene.camera
@@ -153,7 +151,7 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
                 scene.adjustedPoses = wanted.poses
                 scene.show(wanted.view, in: wanted.size, animated: false)
             }
-            if let wantedSkin { scene.show(wantedSkin, lighting: wantedLighting ?? lighting, animated: false) }
+            if let wantedSkin { scene.show(wantedSkin, animated: false) }
             if let wantedPlace { scene.show(wantedPlace) }
             scene.placeFollowsWallClock()
             scene.placeMayMove = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
@@ -176,13 +174,12 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
         wake()
     }
 
-    /// Fades the deck to `skin` and `lighting`.
-    func show(_ skin: TurntableSkin, lighting: TurntableLighting) {
-        guard wantedSkin != skin || wantedLighting != lighting else { return }
+    /// Fades the deck to `skin`.
+    func show(_ skin: TurntableSkin) {
+        guard wantedSkin != skin else { return }
         wantedSkin = skin
-        wantedLighting = lighting
         guard let scene else { return }
-        scene.show(skin, lighting: lighting)
+        scene.show(skin)
         wake()
     }
 
