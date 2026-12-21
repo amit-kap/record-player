@@ -1,10 +1,10 @@
 ## Inbox
 
-- **T55** `ux` **Remove lightings from the website's text**
+- **T55** `ux` **Match the website to the new panel**
 
-  The website says "four lightings to set the mood" and "four lightings with smooth changes between them" (`landing/v3/index.html`, the Look section and the third answer). The app on the `environments` line has one light setup since T50, so the text is wrong once that line ships.
+  The website names the four lightings, the four camera views and Studio as a theme. It says "four lightings to set the mood" and "four lightings with smooth changes between them" (`landing/v3/index.html`, the Look section and the third answer). The app on the `environments` line has one light setup since T50, and the new Look & Feel panel (T53) has themes, skins and two views, so the text is wrong once that line ships.
 
-  Done when: the website no longer mentions lightings, and Amit has agreed the new wording.
+  Done when: the website names the themes, skins and views the app has, and Amit has agreed the new wording.
 
 - **T56** `chore` **Speed up blurred views at 5K**
 
@@ -29,25 +29,25 @@
 ## Open items
 
 ### M9 3D environments
-Goal: a user can put the deck in one of two or three real 3D places, each with its own light and movement, at low CPU.
+Goal: a user can put the deck in one of four places (Black Studio, Meadow, Shallow Creek, Lava Veins), each with its own light, at low CPU.
 
-- **T52** `feat` **Add a second 3D place**
+- **T52** `feat` **Add the Shallow Creek theme**
 
-  A second real place beside the meadow, picked by the rules the set tests gave us. Amit agrees the place from references before anything is built.
+  Amit's list for the Look & Feel panel, 2026-12-21: "shallow creak". The deck stands in a shallow creek. The look is agreed with him from pictures before anything is built; it takes the place of the liquid chrome drafts.
 
-  Done when: Amit has accepted the place's stills and it runs in the app like the meadow.
+  Done when: Amit has accepted the place's stills and it is a theme in the panel like the meadow.
 
-- **T53** `feat` **Choose the environment in the panel**
+- **T53** `feat` **Set up the new Look & Feel panel**
 
-  With more than one place, the Look & Feel panel gets a way to pick one. The design is shown to Amit first.
+  Amit, 2026-12-21: Theme is the place the deck stands in (Black Studio as default, Meadow, Shallow Creek, Lava Veins), Skins are the deck's finishes (Black as default, which was Studio, then Midnight, Arctic White and Walnut) and Camera is Top (default) and Side. Black Studio is the dark table of 1.1. The Tonearm and Close-up views are removed fully, with their keys and menu items. A theme shows in the panel once it is built.
 
-  Done when: picking a place in the panel moves the deck there without a jump, and the choice is saved.
+  Done when: picking a theme in the panel moves the deck there without a jump while a record plays, the theme and the skin are saved, and Amit has accepted the panel.
 
-- **T54** `feat` **Add a third 3D place**
+- **T54** `feat` **Add the Lava Veins theme**
 
-  If Amit wants one, agreed from references like the second.
+  Amit's list for the Look & Feel panel, 2026-12-21: "lava veins". The look is agreed with him from pictures before anything is built.
 
-  Done when: Amit has accepted its stills and it runs in the app like the meadow.
+  Done when: Amit has accepted the place's stills and it is a theme in the panel like the meadow.
 
 ---
 
