@@ -14,8 +14,8 @@ final class StudioEnvironment: DeckEnvironment {
 
     private let spec: TurntableSpec
     private var geometry: TurntableGeometry { spec.geometry }
-    /// The theme and lighting the studio was built for. A later one only fades the lamps and the studio's strength.
-    private let theme: TurntableTheme
+    /// The skin and lighting the studio was built for. A later one only fades the lamps and the studio's strength.
+    private let skin: TurntableSkin
     private let lighting: TurntableLighting
     private var ground = ModelEntity()
     /// The dimmer studio that only the table mirrors.
@@ -28,25 +28,25 @@ final class StudioEnvironment: DeckEnvironment {
     /// The spread the key's spots were placed at; each lighting's own `keySize` scales it.
     private let keyLampSize: Float = 0.07
 
-    init(spec: TurntableSpec, theme: TurntableTheme, lighting: TurntableLighting) {
+    init(spec: TurntableSpec, skin: TurntableSkin, lighting: TurntableLighting) {
         self.spec = spec
-        self.theme = theme
+        self.skin = skin
         self.lighting = lighting
         buildGround()
     }
 
-    func stand(_ deck: Entity) async throws {
-        buildReflection(of: deck)
+    func stand(_ body: Entity) async throws {
+        buildReflection(of: body)
         buildLights()
         try await loadStudio()
     }
 
     func show(
-        _ to: TurntableTheme, lighting toLighting: TurntableLighting,
-        from: (theme: TurntableTheme, lighting: TurntableLighting)?, progress t: Float
+        _ to: TurntableSkin, lighting toLighting: TurntableLighting,
+        from: (skin: TurntableSkin, lighting: TurntableLighting)?, progress t: Float
     ) {
         let from = t >= 1 ? nil : from
-        let gainFrom = from?.theme.lightGain ?? to.lightGain
+        let gainFrom = from?.skin.lightGain ?? to.lightGain
         let gain = gainFrom + (to.lightGain - gainFrom) * t
         let key = from.map { Self.mix($0.lighting.key, toLighting.key, t) } ?? toLighting.key
         let size = from.map { $0.lighting.keySize + (toLighting.keySize - $0.lighting.keySize) * t } ?? toLighting.keySize
@@ -61,7 +61,7 @@ final class StudioEnvironment: DeckEnvironment {
         aim(rimLamp, as: rim, at: rimTarget)
         let environment = (from.map { $0.lighting.environment + (toLighting.environment - $0.lighting.environment) * t }
             ?? toLighting.environment) * gain
-        let tableStudio = from.map { $0.theme.surface.studio + (to.surface.studio - $0.theme.surface.studio) * t }
+        let tableStudio = from.map { $0.skin.surface.studio + (to.surface.studio - $0.skin.surface.studio) * t }
             ?? to.surface.studio
         setStrength(of: surroundings, environment)
         setStrength(of: groundStudio, environment * tableStudio)
@@ -70,11 +70,11 @@ final class StudioEnvironment: DeckEnvironment {
     // MARK: Table
 
     private func buildGround() {
-        var metal = PhysicallyBasedMaterial(theme.surface.finish)
-        metal.anisotropyLevel = .init(floatLiteral: theme.surface.brushed)
+        var metal = PhysicallyBasedMaterial(skin.surface.finish)
+        metal.anisotropyLevel = .init(floatLiteral: skin.surface.brushed)
         // The table is partly see-through, so the upside-down copy of the deck under it shows as a reflection.
         // A see-through metal keeps its full shine, so the lamps and the studio still mirror in it.
-        metal.blending = .transparent(opacity: .init(floatLiteral: 1 - theme.surface.mirror))
+        metal.blending = .transparent(opacity: .init(floatLiteral: 1 - skin.surface.mirror))
         ground = ModelEntity(mesh: .generatePlane(width: 8, depth: 8), materials: [metal])
         ground.position.y = spec.groundHeight
         ground.components.set(ShadowOpt.none)
@@ -156,7 +156,7 @@ final class StudioEnvironment: DeckEnvironment {
         let toDeck = simd_normalize(target - lighting.key.position)
         let across = simd_normalize(simd_cross(toDeck, [0, 1, 0]))
         let up = simd_cross(across, toDeck)
-        var count = max(1, theme.keySamples)
+        var count = max(1, skin.keySamples)
         #if DEBUG
         // `--key-samples N` (debug) changes how many shadowed spots make the key, for measuring their cost.
         if let flag = CommandLine.arguments.firstIndex(of: "--key-samples"), CommandLine.arguments.count > flag + 1,
@@ -235,25 +235,28 @@ final class StudioEnvironment: DeckEnvironment {
 
     // MARK: Studio light
 
-    /// The studio's picture for `theme`, as a light.
-    static func studioImage(for theme: TurntableTheme) async throws -> EnvironmentResource {
-        // Read as floats, so lamps brighter than white keep their strength.
-        guard let url = Bundle.main.url(forResource: theme.studio, withExtension: "hdr"),
-              let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let image = CGImageSourceCreateImageAtIndex(
-                  source, 0, [kCGImageSourceShouldAllowFloat: true] as CFDictionary
-              ) else {
-            throw TurntableSceneError.partMissing(theme.studio)
+    /// The studio's picture for `skin`, as a light.
+    static func studioImage(for skin: TurntableSkin) async throws -> EnvironmentResource {
+        guard let url = Bundle.main.url(forResource: skin.studio, withExtension: "hdr") else {
+            throw TurntableSceneError.partMissing(skin.studio)
         }
-        return try await EnvironmentResource(
-            equirectangular: TurntableTextures.turned(
-                image, turn: theme.studioTurn, tilt: theme.studioTilt, lampLevel: theme.studioLampLevel
+        // Away from the main actor: the deck may be playing in another place meanwhile.
+        let picture: CGImage? = await Task.detached(priority: .userInitiated) {
+            // Read as floats, so lamps brighter than white keep their strength.
+            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+                  let image = CGImageSourceCreateImageAtIndex(
+                      source, 0, [kCGImageSourceShouldAllowFloat: true] as CFDictionary
+                  ) else { return nil }
+            return TurntableTextures.turned(
+                image, turn: skin.studioTurn, tilt: skin.studioTilt, lampLevel: skin.studioLampLevel
             )
-        )
+        }.value
+        guard let picture else { throw TurntableSceneError.partMissing(skin.studio) }
+        return try await EnvironmentResource(equirectangular: picture)
     }
 
     private func loadStudio() async throws {
-        let environment = try await Self.studioImage(for: theme)
+        let environment = try await Self.studioImage(for: skin)
         func light(_ entity: Entity, strength: Float) {
             entity.components.set(ImageBasedLightComponent(
                 source: .single(environment), intensityExponent: log2(max(strength, 0.001))
@@ -261,7 +264,7 @@ final class StudioEnvironment: DeckEnvironment {
             root.addChild(entity)
         }
         light(surroundings, strength: lighting.environment)
-        light(groundStudio, strength: lighting.environment * theme.surface.studio)
+        light(groundStudio, strength: lighting.environment * skin.surface.studio)
     }
 
     private func setStrength(of entity: Entity, _ strength: Float) {

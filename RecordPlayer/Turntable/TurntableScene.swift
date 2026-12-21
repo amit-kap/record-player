@@ -22,21 +22,27 @@ final class TurntableScene {
 
     private let spec: TurntableSpec
     private var geometry: TurntableGeometry { spec.geometry }
-    private var theme: TurntableTheme
+    private var skin: TurntableSkin
     private var lighting: TurntableLighting
-    /// The theme and lighting being faded from, and how far the fade is, 0...1.
-    private var themeChange: (from: TurntableTheme, fromLighting: TurntableLighting, progress: Float)?
+    /// The skin and lighting being faded from, and how far the fade is, 0...1.
+    private var skinChange: (from: TurntableSkin, fromLighting: TurntableLighting, progress: Float)?
     /// A change asked for while another fades: it starts when that one ends, which then hurries, so no fade is cut.
-    private var queuedLook: (theme: TurntableTheme, lighting: TurntableLighting)?
-    /// How long one theme takes to fade into the next, in seconds.
-    private static let themeChangeTime: Float = 0.9
+    private var queuedLook: (skin: TurntableSkin, lighting: TurntableLighting)?
+    /// How long one skin takes to fade into the next, in seconds.
+    private static let skinChangeTime: Float = 0.9
     /// The most a running fade takes once another change waits behind it.
     private static let hurriedChangeTime: Float = 0.2
-    /// The parts themes refinish, in the deck and in its mirrored copy, with the materials they were loaded with.
-    /// Each has an overlay: a copy in the same place, drawn over the part while a new surface fades in, since one
-    /// surface cannot be mixed into another.
-    private var themedParts: [String: [(model: ModelEntity, original: [any Material], overlay: ModelEntity)]] = [:]
-    /// The themes' surface maps, by name, loaded with the scene so a theme change never waits for a file.
+    /// The parts of the deck that skins refinish, by name.
+    private var skinnedParts: [String: [SkinnedPart]] = [:]
+
+    /// A part a skin refinishes, with the materials it was loaded with. The overlay is a copy in the same place,
+    /// drawn over the part while a new surface fades in, since one surface cannot be mixed into another.
+    private struct SkinnedPart {
+        let model: ModelEntity
+        let original: [any Material]
+        let overlay: ModelEntity
+    }
+    /// The skins' surface maps, by name, loaded with the scene so a skin change never waits for a file.
     private var surfaceMaps: [String: SurfaceMaps] = [:]
 
     private struct SurfaceMaps {
@@ -55,10 +61,32 @@ final class TurntableScene {
     private var recordOpacity: Float = 1
     /// The record the label was last set for, to tell a new record from a new song.
     private var labelRecordID: String?
+    /// A place built and ready to be shown, with the skinned parts of the copies of the deck it draws.
+    private struct Stand {
+        let place: DeckPlace
+        let environment: any DeckEnvironment
+        var skinned: [String: [SkinnedPart]] = [:]
+    }
     /// The place the deck stands in: its ground, its light and what moves there.
-    private let environment: any DeckEnvironment
+    private var here: Stand
+    /// The place the deck is moving to, once it is built. Both are then in the scene, and each picture shows one.
+    private var next: Stand?
+    /// How far `next` has faded in, 0...1, before easing.
+    private var placeProgress: Float = 0
+    /// How many pictures of `next` have been asked for. The first ones are slow, so the fade waits for them.
+    private var placePictures = 0
+    private static let placeWarmUp = 4
+    /// The place asked for last.
+    private var wantedPlace: DeckPlace
+    /// The next place being built, away from the frames.
+    private var placeBuild: Task<Void, Never>?
+    private var followsWallClock = false
     /// The deck's body as loaded.
     private var deck = Entity()
+    /// An untouched copy of the body, for places that draw one of their own.
+    private var unskinnedDeck = Entity()
+    /// Every entity of the deck, with how high it reaches, which decides the light it takes from a place.
+    private var litParts: [(entity: Entity, top: Float)] = []
     private var spinning = Entity()
     private var arm = Entity()
     private var platter = PlatterMotion()
@@ -107,7 +135,7 @@ final class TurntableScene {
     private var labelLoads: [String: Task<TextureResource, Never>] = [:]
     /// How many label textures are kept: the tracks around the current one and a few just played.
     private static let labelCacheSize = 5
-    /// Label images are this many pixels on a side: sharp in the close-up view, with mipmaps for the spin.
+    /// Label images are this many pixels on a side: sharp in a large window, with mipmaps for the spin.
     private static let labelPixels = 2048
     /// How long one label takes to fade into the next, in seconds.
     private static let labelFadeTime: Float = 0.3
@@ -124,11 +152,11 @@ final class TurntableScene {
 
     /// `progress` hears how far the build has come, 0...1, after each of its steps; the loader shows it.
     init(
-        spec: TurntableSpec, theme: TurntableTheme, lighting: TurntableLighting = .studio,
-        place stand: DeckPlace = .shown, trackStarts: [Float], progress: @MainActor (Double) -> Void = { _ in }
+        spec: TurntableSpec, skin: TurntableSkin, lighting: TurntableLighting = .studio,
+        place: DeckPlace = .initial, trackStarts: [Float], progress: @MainActor (Double) -> Void = { _ in }
     ) async throws {
         self.spec = spec
-        self.theme = theme
+        self.skin = skin
         self.lighting = lighting
         self.drawnStarts = trackStarts
         self.currentSwing = spec.geometry.restSwing
@@ -141,41 +169,67 @@ final class TurntableScene {
         self.placeholderLabel = placeholder
         self.incomingTexture = placeholder
         let labelMesh = try TurntableMeshes.disc(radius: spec.labelRadius)
-        self.label = LabelDisc(mesh: labelMesh, finish: theme.label)
-        self.incomingLabel = LabelDisc(mesh: labelMesh, finish: theme.label)
-        self.environment = try await stand.environment(spec: spec, theme: theme, lighting: lighting)
+        self.label = LabelDisc(mesh: labelMesh, finish: skin.label)
+        self.incomingLabel = LabelDisc(mesh: labelMesh, finish: skin.label)
+        self.wantedPlace = place
+        self.here = Stand(place: place, environment: try await place.environment(spec: spec, skin: skin, lighting: lighting))
 
         progress(0.05)
-        root.addChild(environment.root)
+        root.addChild(here.environment.root)
         try await loadModel()
         progress(0.45)
         try await buildRecord()
         progress(0.6)
         try buildStrobe()
         progress(0.65)
-        try await environment.stand(deck)
+        unskinnedDeck = deck.clone(recursive: true)
+        try await here.environment.stand(unskinnedDeck)
         try await loadSurfaces()
         progress(0.8)
-        collectThemedParts()
-        applyLook(from: nil, fromLighting: nil, progress: 1)
+        skinnedParts = collectSkinnedParts(in: [deck])
+        here.skinned = collectSkinnedParts(in: here.environment.deckCopies)
+        applyLook()
 
         camera.camera.fieldOfViewInDegrees = Self.verticalFOV * 180 / .pi
         camera.camera.near = 0.05
         camera.camera.far = 20
         root.addChild(camera)
-        place(sceneCamera)
-        applyLightReceiver(to: root)
+        self.place(sceneCamera)
+        collectLitParts()
+        light(here.environment.root, by: here.environment)
+        light(from: here.environment)
         setStrobe(on: false)
         poseArm()
     }
 
-    /// Loaded entities do not reliably inherit the image-based light, so every one gets the surroundings' light,
-    /// but for the parts the place has given a light of their own.
-    private func applyLightReceiver(to entity: Entity) {
+    // Loaded entities do not reliably inherit the image-based light, so every one is given its light.
+
+    /// Lights a place's own parts with its surroundings, but for those it has given a light of their own.
+    private func light(_ entity: Entity, by environment: any DeckEnvironment) {
         if !entity.components.has(ImageBasedLightReceiverComponent.self) {
             entity.components.set(ImageBasedLightReceiverComponent(imageBasedLight: environment.surroundings))
         }
-        for child in entity.children { applyLightReceiver(to: child) }
+        for child in entity.children { light(child, by: environment) }
+    }
+
+    /// Lights the whole deck from a place.
+    private func light(from environment: any DeckEnvironment) {
+        for (entity, top) in litParts {
+            entity.components.set(ImageBasedLightReceiverComponent(imageBasedLight: environment.light(forPartReaching: top)))
+        }
+    }
+
+    /// Everything in the scene that is not the place's.
+    private func collectLitParts() {
+        func collect(_ entity: Entity) {
+            if entity === here.environment.root { return }
+            // What is hidden right now, such as a skin's overlay, has no bounds.
+            let bounds = entity.visualBounds(relativeTo: root)
+            let top = entity.components.has(ModelComponent.self) && !bounds.isEmpty ? bounds.max.y : 0
+            litParts.append((entity, top))
+            entity.children.forEach(collect)
+        }
+        root.children.forEach(collect)
     }
 
     // MARK: Camera
@@ -210,25 +264,8 @@ final class TurntableScene {
     /// Whether the record's grooves and its label are built, so the first picture shown is the whole deck.
     var isDressed: Bool { vinylBuild == nil && labelLoads.isEmpty && labelFade == nil }
 
-    /// How strongly the current view blurs what is nearer or further than its target, 0...1. It fades with a
-    /// change of view.
-    private(set) var blur: Float = 0
-    /// Distance from the camera to what it is looking at, in metres.
-    /// The tonearm view holds still but keeps the needle sharp wherever the arm is.
-    var focusDistance: Float {
-        guard pose.followsStylus else { return simd_length(sceneCamera.position - sceneCamera.target) }
-        let tip = geometry.stylusPosition(swing: currentSwing)
-        return simd_length(sceneCamera.position - [tip.x, spec.recordTop + armRise + sin(armPitch) * geometry.armLength, tip.y])
-    }
-
     private func fittedCamera() -> SceneCamera {
-        let pose = pose
-        var framing = pose.framing
-        if pose.followsStylus {
-            let middle = geometry.stylusPosition(swing: geometry.swing(forRadius: (geometry.leadInRadius + geometry.leadOutRadius) / 2))
-            framing.target += [middle.x, spec.recordTop, middle.y]
-        }
-        return SceneCamera.fitting(framing, in: viewSize, verticalFOV: Self.verticalFOV)
+        SceneCamera.fitting(pose.framing, in: viewSize, verticalFOV: Self.verticalFOV)
     }
 
     private func place(_ placed: SceneCamera) {
@@ -237,11 +274,7 @@ final class TurntableScene {
     }
 
     private func advanceViewChange(by dt: Float) {
-        let wanted = pose.blur
-        blur += (wanted - blur) * (1 - exp(-dt * 5))
-        guard var change = viewChange else {
-            return
-        }
+        guard var change = viewChange else { return }
         change.progress += dt / Self.viewChangeTime
         if change.progress >= 1 {
             viewChange = nil
@@ -254,42 +287,121 @@ final class TurntableScene {
         }
     }
 
-    // MARK: Theme
+    // MARK: Place
 
-    /// Changes the theme or the lighting: a fade of the deck's finishes and of the light of the place it stands in.
+    /// Which of two places a picture shows while the deck moves from one to the other.
+    enum PlaceSide { case leaving, arriving }
+
+    /// How far the arriving place has faded in, 0...1; nil while there is one place to draw.
+    var placeFade: Float? {
+        next == nil ? nil : placeProgress * placeProgress * (3 - 2 * placeProgress)
+    }
+
+    /// Moves the deck to another place. The place is built away from the frames, so the deck keeps playing in the old
+    /// one, and then the picture crossfades. A pick made meanwhile waits its turn, so no fade is cut.
+    func show(_ place: DeckPlace) {
+        wantedPlace = place
+        startPlaceChange()
+    }
+
+    private func startPlaceChange() {
+        guard placeBuild == nil, next == nil, wantedPlace != here.place else { return }
+        let place = wantedPlace
+        placeBuild = Task {
+            let started = ContinuousClock.now
+            do {
+                let environment = try await place.environment(spec: spec, skin: skin, lighting: lighting)
+                try await environment.stand(unskinnedDeck)
+                placeBuild = nil
+                // Picked again while it was being built.
+                guard place == wantedPlace else { return startPlaceChange() }
+                environment.mayMove = here.environment.mayMove
+                if followsWallClock { environment.followWallClock() }
+                light(environment.root, by: environment)
+                environment.root.isEnabled = false
+                root.addChild(environment.root)
+                next = Stand(place: place, environment: environment, skinned: collectSkinnedParts(in: environment.deckCopies))
+                placeProgress = 0
+                placePictures = 0
+                applyLook()
+                Self.log.notice("place \(place.rawValue, privacy: .public): built in \(ContinuousClock.now - started, privacy: .public)")
+            } catch {
+                // The deck stays where it is.
+                placeBuild = nil
+                wantedPlace = here.place
+                Self.log.error("place \(place.rawValue, privacy: .public): \(error, privacy: .public)")
+            }
+        }
+    }
+
+    /// Sets the scene for a picture of one of the two places. Only needed while `placeFade` is not nil.
+    func setScene(for side: PlaceSide) {
+        guard let next else { return }
+        let shown = side == .leaving ? here : next, hidden = side == .leaving ? next : here
+        hidden.environment.root.isEnabled = false
+        shown.environment.root.isEnabled = true
+        light(from: shown.environment)
+        if side == .arriving { placePictures += 1 }
+    }
+
+    private func advancePlaceChange(by dt: Float) {
+        // Without a window nothing draws the new place, so nothing is waited for.
+        guard let next, placePictures >= Self.placeWarmUp || !isDrawn else { return }
+        placeProgress = min(1, placeProgress + dt / Self.skinChangeTime)
+        guard placeProgress >= 1 else { return }
+        here.environment.root.removeFromParent()
+        here = next
+        self.next = nil
+        here.environment.root.isEnabled = true
+        light(from: here.environment)
+        startPlaceChange()
+    }
+
+    /// Whether the scene's pictures reach a window. The view sets it false while the window cannot be seen.
+    var isDrawn = true
+
+    // MARK: Skin
+
+    /// Changes the skin or the lighting: a fade of the deck's finishes and of the light of the place it stands in.
     /// The record and the strobe dots stay as the scene was built, so they stay the same. The fade is the same with
     /// Reduce Motion: it is a crossfade of colour and light, not a movement.
-    func show(_ newTheme: TurntableTheme, lighting newLighting: TurntableLighting, animated: Bool = true) {
-        if animated, themeChange != nil {
+    func show(_ newSkin: TurntableSkin, lighting newLighting: TurntableLighting, animated: Bool = true) {
+        if animated, skinChange != nil {
             // Cutting the running fade would jump back to where it started, so the new look waits its turn.
-            queuedLook = (newTheme, newLighting)
+            queuedLook = (newSkin, newLighting)
             return
         }
         queuedLook = nil
-        guard newTheme != theme || newLighting != lighting else { return }
-        let old = (theme, lighting)
-        themeChange = animated ? (old.0, old.1, 0) : nil
-        theme = newTheme
+        guard newSkin != skin || newLighting != lighting else { return }
+        let old = (skin, lighting)
+        skinChange = animated ? (old.0, old.1, 0) : nil
+        skin = newSkin
         lighting = newLighting
-        if !animated { applyLook(from: nil, fromLighting: nil, progress: 1) }
+        if !animated { applyLook() }
     }
 
-    private func advanceThemeChange(by dt: Float) {
-        guard var change = themeChange else { return }
-        let time = queuedLook == nil ? Self.themeChangeTime : Self.hurriedChangeTime
+    /// Shows the look as it is right now, part way through a fade or whole.
+    private func applyLook() {
+        let t = skinChange?.progress ?? 1
+        applyLook(from: skinChange?.from, fromLighting: skinChange?.fromLighting, progress: t * t * (3 - 2 * t))
+    }
+
+    private func advanceSkinChange(by dt: Float) {
+        guard var change = skinChange else { return }
+        let time = queuedLook == nil ? Self.skinChangeTime : Self.hurriedChangeTime
         change.progress = min(1, change.progress + dt / time)
-        let t = change.progress
-        applyLook(from: change.from, fromLighting: change.fromLighting, progress: t * t * (3 - 2 * t))
-        themeChange = change.progress < 1 ? change : nil
-        if themeChange == nil, let next = queuedLook {
+        skinChange = change
+        applyLook()
+        if change.progress >= 1 { skinChange = nil }
+        if skinChange == nil, let next = queuedLook {
             queuedLook = nil
-            show(next.theme, lighting: next.lighting)
+            show(next.skin, lighting: next.lighting)
         }
     }
 
     private func loadSurfaces() async throws {
         var seen = Set<String>()
-        for texture in TurntableTheme.all.flatMap(\.textures.values) where seen.insert(texture.name).inserted {
+        for texture in TurntableSkin.all.flatMap(\.textures.values) where seen.insert(texture.name).inserted {
             func load(_ map: String, _ semantic: TextureResource.Semantic) async throws -> TextureResource {
                 try await TextureResource(named: "surface-\(texture.name)-\(map)", in: .main, options: .init(semantic: semantic))
             }
@@ -301,10 +413,12 @@ final class TurntableScene {
         }
     }
 
-    private func collectThemedParts() {
-        let names = Set(TurntableTheme.all.flatMap { Array($0.parts.keys) + Array($0.textures.keys) })
+    /// The parts that skins refinish in `copies` of the deck, each given its overlay.
+    private func collectSkinnedParts(in copies: [Entity]) -> [String: [SkinnedPart]] {
+        var parts: [String: [SkinnedPart]] = [:]
+        let names = Set(TurntableSkin.all.flatMap { Array($0.parts.keys) + Array($0.textures.keys) })
         for name in names {
-            for copy in [deck] + environment.deckCopies {
+            for copy in copies {
                 guard let part = copy.findEntity(named: name) else { continue }
                 func collect(_ entity: Entity) {
                     if let model = entity as? ModelEntity, let materials = model.model?.materials {
@@ -314,24 +428,26 @@ final class TurntableScene {
                         overlay.components.set(ShadowOpt.none)
                         overlay.isEnabled = false
                         model.addChild(overlay)
-                        themedParts[name, default: []].append((model, materials, overlay))
+                        parts[name, default: []].append(SkinnedPart(model: model, original: materials, overlay: overlay))
                     }
                     entity.children.filter { $0.name != Self.overlayName }.forEach(collect)
                 }
                 collect(part)
             }
         }
+        return parts
     }
 
-    /// Shows the look part way from `from` to the current theme; nil or 1 is the current theme alone.
-    private func applyLook(from: TurntableTheme?, fromLighting: TurntableLighting?, progress t: Float) {
-        let to = theme, toLighting = lighting
+    /// Shows the look part way from `from` to the current skin; nil or 1 is the current skin alone.
+    private func applyLook(from: TurntableSkin?, fromLighting: TurntableLighting?, progress t: Float) {
+        let to = skin, toLighting = lighting
         let from = t >= 1 ? nil : from
         let fromLighting = t >= 1 ? nil : fromLighting
-        for (name, copies) in themedParts {
+        for (name, copies) in [skinnedParts, here.skinned, next?.skinned ?? [:]].joined() {
             let source = from?.parts[name], target = to.parts[name]
             let oldSurface = from?.textures[name], newSurface = to.textures[name]
-            for (model, original, overlay) in copies {
+            for part in copies {
+                let (model, original, overlay) = (part.model, part.original, part.overlay)
                 if from != nil, oldSurface != newSurface {
                     // The old look stays underneath, whole, and the new one fades in over it.
                     if !overlay.isEnabled { model.model?.materials = finished(original, source, source, 0, oldSurface) }
@@ -343,16 +459,16 @@ final class TurntableScene {
                 }
             }
         }
-        let before = from.flatMap { theme in fromLighting.map { (theme: theme, lighting: $0) } }
-        environment.show(to, lighting: toLighting, from: before, progress: t)
+        let before = from.flatMap { skin in fromLighting.map { (skin: skin, lighting: $0) } }
+        for environment in environments { environment.show(to, lighting: toLighting, from: before, progress: t) }
     }
 
     private static let overlayName = "overlay"
 
     /// `original` refinished part way from `a` to `b`, with `surface` laid on it; see-through at `opacity`.
     private func finished(
-        _ original: [any Material], _ a: TurntableTheme.PartFinish?, _ b: TurntableTheme.PartFinish?, _ t: Float,
-        _ surface: TurntableTheme.PartTexture?, opacity: Float? = nil
+        _ original: [any Material], _ a: TurntableSkin.PartFinish?, _ b: TurntableSkin.PartFinish?, _ t: Float,
+        _ surface: TurntableSkin.PartTexture?, opacity: Float? = nil
     ) -> [any Material] {
         let maps = surface.flatMap { surfaceMaps[$0.name] }
         guard a != nil || b != nil || maps != nil || opacity != nil else { return original }
@@ -368,7 +484,7 @@ final class TurntableScene {
             if let surface, let maps {
                 refinished.normal = .init(texture: .init(maps.normal))
                 refinished.roughness = .init(
-                    scale: refinished.roughness.scale / TurntableTheme.PartTexture.roughnessMedian,
+                    scale: refinished.roughness.scale / TurntableSkin.PartTexture.roughnessMedian,
                     texture: .init(maps.roughness)
                 )
                 if let color = maps.color { refinished.baseColor.texture = .init(color) }
@@ -384,7 +500,7 @@ final class TurntableScene {
         }
     }
 
-    private static func look(_ finish: TurntableTheme.PartFinish) -> (NSColor, Float, Float, Float) {
+    private static func look(_ finish: TurntableSkin.PartFinish) -> (NSColor, Float, Float, Float) {
         let c = finish.color
         return (NSColor(srgbRed: CGFloat(c.x), green: CGFloat(c.y), blue: CGFloat(c.z), alpha: 1), finish.roughness, finish.metallic, finish.specular)
     }
@@ -405,7 +521,8 @@ final class TurntableScene {
         lift += (liftTarget - lift) * (1 - exp(-dt * 9))
         poseArm()
         advanceViewChange(by: dt)
-        advanceThemeChange(by: dt)
+        advanceSkinChange(by: dt)
+        advancePlaceChange(by: dt)
         model.advance(needleOnRecord: model.isNeedleDown && arrived && lift < 0.15)
 
         for (control, entity) in buttons {
@@ -435,30 +552,37 @@ final class TurntableScene {
         labelRecordID = model.record?.id
         prewarmLabels(for: model)
         advanceLabelFade(by: dt)
-        environment.advance(by: dt)
+        for environment in environments { environment.advance(by: dt) }
     }
 
+    /// The place the deck stands in, and the one it is moving to.
+    private var environments: [any DeckEnvironment] { [here.environment] + (next.map { [$0.environment] } ?? []) }
+
     /// Whether the place the deck stands in moves right now. It is then drawn even while the deck rests.
-    var placeIsMoving: Bool { environment.isMoving }
+    var placeIsMoving: Bool { environments.contains(where: \.isMoving) }
     /// Seconds until the place next moves by itself; nil when it stays still.
-    var untilPlaceMoves: TimeInterval? { environment.untilNextMove }
+    var untilPlaceMoves: TimeInterval? { here.environment.untilNextMove }
     /// Whether the place may move by itself. The view sets it false with Reduce Motion.
     var placeMayMove: Bool {
-        get { environment.mayMove }
-        set { if environment.mayMove != newValue { environment.mayMove = newValue } }
+        get { here.environment.mayMove }
+        set { for environment in environments where environment.mayMove != newValue { environment.mayMove = newValue } }
     }
     /// The app's window calls this once: the place then keeps time by the wall clock, through the app's rests.
-    func placeFollowsWallClock() { environment.followWallClock() }
+    func placeFollowsWallClock() {
+        followsWallClock = true
+        environments.forEach { $0.followWallClock() }
+    }
 
     /// Nothing is moving and nothing is waiting to: the next frame would be the same picture.
     func isAtRest(for model: TurntableModel) -> Bool {
         guard !model.wantsSpin, !model.isDragging, model.change == nil, platter.speed == 0 else { return false }
-        guard viewChange == nil, themeChange == nil, labelFade == nil, labelLoads.isEmpty, vinylBuild == nil
+        guard placeBuild == nil, next == nil else { return false }
+        guard viewChange == nil, skinChange == nil, labelFade == nil, labelLoads.isEmpty, vinylBuild == nil
         else { return false }
         let arrived = abs(model.targetSwing - currentSwing) < 0.0002
         let liftTarget: Float = model.isNeedleDown && arrived && !model.isCueing ? 0 : 1
-        guard arrived, abs(liftTarget - lift) < 0.002, abs(parkedTarget(for: model) - parked) < 0.002,
-              abs(pose.blur - blur) < 0.002 else { return false }
+        guard arrived, abs(liftTarget - lift) < 0.002, abs(parkedTarget(for: model) - parked) < 0.002
+        else { return false }
         return buttons.keys.allSatisfy { control in
             abs((model.pressedControl == control ? 1 : 0) - (buttonTravel[control] ?? 0)) < 0.01
         }
@@ -467,13 +591,13 @@ final class TurntableScene {
     /// Whether the only thing moving is the record turning at full speed, with the needle riding it. Nothing then
     /// moves fast, so the deck can be drawn less often.
     func isOnlySpinning(for model: TurntableModel) -> Bool {
-        guard !model.isDragging, model.change == nil, model.pressedControl == nil else { return false }
+        guard !model.isDragging, model.change == nil, model.pressedControl == nil, next == nil else { return false }
         guard abs(platter.speed - PlatterMotion.fullSpeed) < 0.001 * PlatterMotion.fullSpeed else { return false }
-        guard viewChange == nil, themeChange == nil, labelFade == nil, labelLoads.isEmpty, vinylBuild == nil
+        guard viewChange == nil, skinChange == nil, labelFade == nil, labelLoads.isEmpty, vinylBuild == nil
         else { return false }
         let liftTarget: Float = model.isNeedleDown && !model.isCueing ? 0 : 1
         guard abs(model.targetSwing - currentSwing) < 0.002, abs(liftTarget - lift) < 0.002,
-              abs(parkedTarget(for: model) - parked) < 0.002, abs(pose.blur - blur) < 0.002 else { return false }
+              abs(parkedTarget(for: model) - parked) < 0.002 else { return false }
         return buttons.keys.allSatisfy { (buttonTravel[$0] ?? 0) < 0.01 }
     }
 
@@ -738,7 +862,7 @@ final class TurntableScene {
                 mesh: try TurntableMeshes.dotRing(
                     radius: row.radius, count: row.count, dotRadius: row.dotRadius, slope: slope
                 ),
-                materials: [PhysicallyBasedMaterial(theme.strobeDots)]
+                materials: [PhysicallyBasedMaterial(skin.strobeDots)]
             )
             ring.position = [geometry.spindle.x, row.height + 0.00015, geometry.spindle.y]
             ring.components.set(ShadowOpt.none)
@@ -804,7 +928,7 @@ final class TurntableScene {
 
         strobeLight.components.set(PointLightComponent(
             color: NSColor(red: 0.25, green: 0.45, blue: 1, alpha: 1),
-            intensity: theme.strobeLight,
+            intensity: skin.strobeLight,
             attenuationRadius: 0.15
         ))
         strobeLight.position = spec.strobeLightPosition
@@ -840,8 +964,8 @@ final class TurntableScene {
         let radius = geometry.recordRadius
         let labelRadius = spec.labelRadius
 
-        var edge = PhysicallyBasedMaterial(theme.vinyl)
-        edge.roughness = .init(floatLiteral: theme.vinylSmooth)
+        var edge = PhysicallyBasedMaterial(skin.vinyl)
+        edge.roughness = .init(floatLiteral: skin.vinylSmooth)
         let body = ModelEntity(
             mesh: .generateCylinder(height: spec.recordTop - spec.platterTop, radius: radius), materials: [edge]
         )
@@ -872,13 +996,13 @@ final class TurntableScene {
         let gaps = trackStarts.dropFirst().map { CGFloat($0) }
         let grooves = try await TextureResource(
             image: TurntableTextures.vinyl(
-                base: theme.vinyl.white, leadInFraction: leadIn, leadOutFraction: leadOut, trackStarts: gaps
+                base: skin.vinyl.white, leadInFraction: leadIn, leadOutFraction: leadOut, trackStarts: gaps
             ),
             options: .init(semantic: .color)
         )
         let roughness = try await TextureResource(
             image: TurntableTextures.vinylRoughness(
-                grooves: CGFloat(theme.vinyl.roughness), smooth: CGFloat(theme.vinylSmooth),
+                grooves: CGFloat(skin.vinyl.roughness), smooth: CGFloat(skin.vinylSmooth),
                 leadInFraction: leadIn, leadOutFraction: leadOut, trackStarts: gaps
             ),
             options: .init(semantic: .raw)
@@ -889,13 +1013,13 @@ final class TurntableScene {
         vinyl.baseColor = .init(tint: .white, texture: .init(grooves))
         vinyl.roughness = .init(scale: 1, texture: .init(roughness))
         vinyl.metallic = 0.0
-        vinyl.anisotropyLevel = .init(floatLiteral: theme.vinylStreak)
+        vinyl.anisotropyLevel = .init(floatLiteral: skin.vinylStreak)
         return vinyl
     }
 
     #if DEBUG
     /// Debug only: the studio, for stills that change its floor.
-    var studio: StudioEnvironment? { environment as? StudioEnvironment }
+    var studio: StudioEnvironment? { here.environment as? StudioEnvironment }
     #endif
 }
 
@@ -903,9 +1027,9 @@ final class TurntableScene {
 @MainActor
 private final class LabelDisc {
     let entity: ModelEntity
-    private let finish: TurntableTheme.Finish
+    private let finish: TurntableSkin.Finish
 
-    init(mesh: MeshResource, finish: TurntableTheme.Finish) {
+    init(mesh: MeshResource, finish: TurntableSkin.Finish) {
         entity = ModelEntity(mesh: mesh)
         self.finish = finish
     }

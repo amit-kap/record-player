@@ -10,7 +10,6 @@ import TurntableCore
 /// The meadow is made in Blender by `Models/meadow.py`, which also bakes the dawn light into the colour of every
 /// point of every plant and writes `meadow.bin` (its layout is described there, at `export`). The colours are final
 /// display colours: the plants are drawn unlit and unchanged, so the meadow costs no lamps and no shadows.
-/// Four million triangles of grass would cost the blur as much again, so it takes the grass for a soft roof instead.
 @MainActor
 final class MeadowEnvironment: DeckEnvironment {
     let root = Entity()
@@ -22,17 +21,17 @@ final class MeadowEnvironment: DeckEnvironment {
     let triangleCount: Int
 
     private let spec: TurntableSpec
-    private let theme: TurntableTheme
+    private let skin: TurntableSkin
     private let header: Header
     /// The file's arrays, kept only until the deck stands in the meadow.
     private var arrays: Data?
 
-    private struct Header: Decodable {
+    private struct Header: Decodable, Sendable {
         /// `count` grids of `rows` x `cols` points. The numbers after `loose` are offsets into the file's arrays.
-        struct Group: Decodable {
+        struct Group: Decodable, Sendable {
             var name: String
-            /// "plants" sway, "ground" is drawn and never moves, "roof" is the height of the grass, for the blur,
-            /// "shade" is the leaves between the sun and the deck.
+            /// "plants" sway, "ground" is drawn and never moves, "shade" is the leaves between the sun and
+            /// the deck. "roof", the height of the grass, is not used.
             var role: String
             var count: Int
             var rows: Int
@@ -64,21 +63,42 @@ final class MeadowEnvironment: DeckEnvironment {
         var description: String { if case let .bad(text) = self { return text }; return "" }
     }
 
-    init(spec: TurntableSpec, theme: TurntableTheme) async throws {
+    init(spec: TurntableSpec, skin: TurntableSkin) async throws {
         self.spec = spec
-        self.theme = theme
+        self.skin = skin
         guard let url = Bundle.main.url(forResource: "meadow", withExtension: "bin") else {
             throw Failure.bad("meadow.bin is missing")
         }
+        guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else {
+            throw Failure.bad("no Metal device")
+        }
+        // Reading the file and unpacking its four million points takes a while, so it is done away from the main
+        // actor: the deck may be playing in another place meanwhile.
+        let (header, arrays, plants) = try await Task.detached(priority: .userInitiated) {
+            let (header, arrays) = try Self.read(url)
+            return (header, arrays, try Self.unpackPlants(header.groups.filter { $0.role == "plants" }, in: arrays, device: device))
+        }.value
+        self.header = header
+        self.arrays = arrays
+        plantCount = plants.itemCount
+        triangleCount = plants.indices.count / 3
+        self.plants = try await Self.plants(plants, device: device, queue: queue)
+        root.addChild(self.plants.entity)
+        write(moving: false)
+        for group in header.groups where group.role == "ground" {
+            root.addChild(try await Self.ground(group, in: arrays))
+        }
+    }
+
+    /// The file's header and its arrays, unpacked and checked.
+    private nonisolated static func read(_ url: URL) throws -> (Header, Data) {
         let file = try Data(contentsOf: url, options: .mappedIfSafe)
         guard file.count >= 8, file.prefix(4) == Data("MDW2".utf8) else { throw Failure.bad("meadow.bin: no MDW2 header") }
         let headerLength = Int(file.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: 4, as: UInt32.self) })
         guard file.count >= 8 + headerLength else { throw Failure.bad("meadow.bin: cut short") }
         let header = try JSONDecoder().decode(Header.self, from: file.subdata(in: 8..<(8 + headerLength)))
-        self.header = header
         let arrays = try (file.subdata(in: (8 + headerLength)..<file.count) as NSData).decompressed(using: .zlib) as Data
         guard arrays.count == header.length else { throw Failure.bad("meadow.bin: the arrays are cut short") }
-        self.arrays = arrays
         for group in header.groups {
             guard group.rows >= 2, group.cols >= 2, group.colours + group.points * 3 <= arrays.count,
                   group.positions + group.points * 6 <= arrays.count, group.roots + group.count * 12 <= arrays.count,
@@ -86,30 +106,14 @@ final class MeadowEnvironment: DeckEnvironment {
                 throw Failure.bad("meadow.bin: \(group.name) does not fit the file")
             }
         }
-
-        let plants = header.groups.filter { $0.role == "plants" }
-        plantCount = plants.reduce(0) { $0 + $1.count }
-        triangleCount = plants.reduce(0) { $0 + $1.indices / 3 }
-        guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else {
-            throw Failure.bad("no Metal device")
-        }
-        self.plants = try await Self.plants(plants, in: arrays, device: device, queue: queue)
-        self.plants.entity.components.set(DepthShapeComponent())
-        root.addChild(self.plants.entity)
-        write(moving: false)
-        let roof = header.groups.first { $0.role == "roof" }.map { Self.shape(of: $0, in: arrays) }
-        for group in header.groups where group.role == "ground" {
-            let ground = try await Self.ground(group, in: arrays)
-            if let roof { ground.components.set(DepthShapeComponent(positions: roof.positions, triangles: roof.triangles)) }
-            root.addChild(ground)
-        }
+        return (header, arrays)
     }
 
     // MARK: Unpacking
 
     /// A group's points as steps of `scale` from where each one's plant stands, three per point, written to `out`.
     /// The file holds them as differences, low bytes then high bytes (see `export` in `Models/meadow.py`).
-    private static func unpackPlaces(of group: Header.Group, in arrays: Data, to out: UnsafeMutablePointer<Int16>) {
+    private nonisolated static func unpackPlaces(of group: Header.Group, in arrays: Data, to out: UnsafeMutablePointer<Int16>) {
         let values = group.points * 3, row = group.cols * 3, grid = group.rows * row
         arrays.withUnsafeBytes { raw in
             let low = raw.baseAddress!.advanced(by: group.positions).assumingMemoryBound(to: UInt8.self)
@@ -130,7 +134,7 @@ final class MeadowEnvironment: DeckEnvironment {
 
     /// A group's colours, three bytes per point. The file holds each row's difference from the row before it, all
     /// the reds, then the greens, then the blues.
-    private static func unpackColours(of group: Header.Group, in arrays: Data) -> [UInt8] {
+    private nonisolated static func unpackColours(of group: Header.Group, in arrays: Data) -> [UInt8] {
         let points = group.points, row = group.cols, grid = group.rows * row
         var out = [UInt8](repeating: 0, count: points * 3)
         arrays.withUnsafeBytes { raw in
@@ -152,7 +156,7 @@ final class MeadowEnvironment: DeckEnvironment {
     }
 
     /// A group as plain triangles, in the scene's own space.
-    private static func shape(of group: Header.Group, in arrays: Data) -> (positions: [SIMD3<Float>], triangles: [UInt32]) {
+    private nonisolated static func shape(of group: Header.Group, in arrays: Data) -> (positions: [SIMD3<Float>], triangles: [UInt32]) {
         var steps = [Int16](repeating: 0, count: group.points * 3)
         steps.withUnsafeMutableBufferPointer { unpackPlaces(of: group, in: arrays, to: $0.baseAddress!) }
         var positions: [SIMD3<Float>] = [], triangles: [UInt32] = []
@@ -183,7 +187,7 @@ final class MeadowEnvironment: DeckEnvironment {
     private static let sunDistance: Float = 6
     /// Half the sun's width in the sky as First Light draws it (1.65 degrees across), which sets how soft shadows get.
     private static let sunHalfAngle: Float = 0.825 * .pi / 180
-    /// How strong the sun and the sky are before a theme's own gain.
+    /// How strong the sun and the sky are before a skin's own gain.
     private static let sunStrength: Float = 3_200_000
     private static let skyStrength: Float = 3
     /// How much of the sky reaches what stands under the plinth, down in the grass.
@@ -201,7 +205,7 @@ final class MeadowEnvironment: DeckEnvironment {
     /// Whether the mesh holds every plant exactly upright, so nothing needs writing while the meadow is still.
     private var isUpright = false
 
-    func stand(_ deck: Entity) async throws {
+    func stand(_ body: Entity) async throws {
         // The meadow's own light is baked into its colours; these lamps light only the deck. A real sun has a
         // size, which is what softens a shadow as it falls further from what casts it, so the sun is five spots
         // spread over its face, each with its own shadow (as the studio's key lamp is).
@@ -212,7 +216,7 @@ final class MeadowEnvironment: DeckEnvironment {
             srgbRed: CGFloat(Self.encoded(header.sunColour[0])), green: CGFloat(Self.encoded(header.sunColour[1])),
             blue: CGFloat(Self.encoded(header.sunColour[2])), alpha: 1
         )
-        let count = max(1, theme.keySamples)
+        let count = max(1, skin.keySamples)
         for i in 0..<count {
             var offset = SIMD3<Float>.zero
             if i > 0 {
@@ -235,31 +239,28 @@ final class MeadowEnvironment: DeckEnvironment {
         }
         arrays = nil
 
-        let sky = try await EnvironmentResource(equirectangular: Self.sky(sunToward: toward))
+        let picture = await Task.detached { Self.sky(sunToward: toward) }.value
+        let sky = try await EnvironmentResource(equirectangular: picture)
         surroundings.components.set(ImageBasedLightComponent(source: .single(sky)))
         root.addChild(surroundings)
-        // The sky's light has no shadows of its own. What stands wholly in the lower half of the way down to the
-        // ground, the feet, is down among the grass under the plinth, so it takes only a little of the sky.
         understorey.components.set(ImageBasedLightComponent(source: .single(sky)))
         root.addChild(understorey)
-        func shade(_ entity: Entity) {
-            if entity.components.has(ModelComponent.self),
-               entity.visualBounds(relativeTo: deck).max.y < spec.groundHeight / 2 {
-                entity.components.set(ImageBasedLightReceiverComponent(imageBasedLight: understorey))
-            }
-            entity.children.forEach(shade)
-        }
-        shade(deck)
-        show(theme, lighting: .studio, from: nil, progress: 1)
+        show(skin, lighting: .studio, from: nil, progress: 1)
     }
 
-    /// The meadow has one light, its own; a theme only scales it, so a white deck keeps its shape.
+    /// The sky's light has no shadows of its own. What stands wholly in the lower half of the way down to the ground,
+    /// the feet, is down among the grass under the plinth, so it takes only a little of the sky.
+    func light(forPartReaching top: Float) -> Entity {
+        top < spec.groundHeight / 2 ? understorey : surroundings
+    }
+
+    /// The meadow has one light, its own; a skin only scales it, so a white deck keeps its shape.
     func show(
-        _ theme: TurntableTheme, lighting: TurntableLighting,
-        from: (theme: TurntableTheme, lighting: TurntableLighting)?, progress: Float
+        _ skin: TurntableSkin, lighting: TurntableLighting,
+        from: (skin: TurntableSkin, lighting: TurntableLighting)?, progress: Float
     ) {
-        let before = from?.theme.lightGain ?? theme.lightGain
-        let gain = before + (theme.lightGain - before) * progress
+        let before = from?.skin.lightGain ?? skin.lightGain
+        let gain = before + (skin.lightGain - before) * progress
         for lamp in sunLamps {
             guard var light = lamp.components[SpotLightComponent.self] else { continue }
             light.intensity = Self.sunStrength * gain / Float(sunLamps.count)
@@ -301,13 +302,12 @@ final class MeadowEnvironment: DeckEnvironment {
         let entity = ModelEntity(mesh: try await MeshResource(from: [part]), materials: [leaf])
         entity.name = group.name
         entity.components.set(DynamicLightShadowComponent(castsShadow: true))
-        entity.components.set(DepthShapeComponent())
         return entity
     }
 
     /// The sky over the meadow at dawn, as the deck mirrors it: First Light's cool open sky, paler toward the
     /// horizon and warm around the low sun, over the dark green of the grass.
-    private static func sky(sunToward sun: SIMD3<Float>) -> CGImage {
+    private nonisolated static func sky(sunToward sun: SIMD3<Float>) -> CGImage {
         let width = 256, height = 128
         let space = CGColorSpace(name: CGColorSpace.extendedLinearSRGB)!
         let info = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.floatComponents.rawValue
@@ -345,17 +345,32 @@ final class MeadowEnvironment: DeckEnvironment {
     }
 
     /// A linear colour value as its sRGB one.
-    private static func encoded(_ linear: Float) -> Float {
+    private nonisolated static func encoded(_ linear: Float) -> Float {
         linear <= 0.0031308 ? linear * 12.92 : 1.055 * pow(linear, 1 / 2.4) - 0.055
     }
 
     // MARK: Plants
 
-    /// Every swaying group as one mesh: the points' places in buffer 0, written by the `place` kernel, and their
-    /// coordinates in the colour atlas in buffer 1.
-    private static func plants(
-        _ groups: [Header.Group], in arrays: Data, device: any MTLDevice, queue: any MTLCommandQueue
-    ) async throws -> Plants {
+    /// The plants' arrays, ready to be handed to the renderer.
+    private struct PlantArrays: @unchecked Sendable {
+        let groups: [Header.Group]
+        let points: Int
+        let itemCount: Int
+        /// Each point's place from where its plant stands, as the file holds it.
+        let packed: any MTLBuffer
+        /// Per grid, for the kernel: where its plant stands, and its height.
+        let items: any MTLBuffer
+        /// Each point's coordinates in the colour atlas.
+        let coordinates: [Float]
+        let indices: [UInt32]
+        let atlas: CGImage
+        let bounds: BoundingBox
+        let along: ClosedRange<Float>
+    }
+
+    private nonisolated static func unpackPlants(
+        _ groups: [Header.Group], in arrays: Data, device: any MTLDevice
+    ) throws -> PlantArrays {
         let points = groups.reduce(0) { $0 + $1.points }, indices = groups.reduce(0) { $0 + $1.indices }
         let items = groups.reduce(0) { $0 + $1.count }
 
@@ -370,16 +385,8 @@ final class MeadowEnvironment: DeckEnvironment {
         }
         var atlas = [UInt8](repeating: 255, count: atlasWidth * atlasHeight * 4)
 
-        let descriptor = LowLevelMesh.Descriptor(
-            vertexCapacity: points,
-            vertexAttributes: [
-                .init(semantic: .position, format: .float3, layoutIndex: 0, offset: 0),
-                .init(semantic: .uv0, format: .float2, layoutIndex: 1, offset: 0),
-            ],
-            vertexLayouts: [.init(bufferIndex: 0, bufferStride: 12), .init(bufferIndex: 1, bufferStride: 8)],
-            indexCapacity: indices, indexType: .uint32
-        )
-        let mesh = try LowLevelMesh(descriptor: descriptor)
+        var coordinates = [Float](repeating: 0, count: points * 2)
+        var triangles = [UInt32](repeating: 0, count: indices)
 
         // Per grid, for the kernel: where its plant stands, and its height.
         var itemTable = [Float](repeating: 0, count: items * 4)
@@ -390,10 +397,8 @@ final class MeadowEnvironment: DeckEnvironment {
         arrays.withUnsafeBytes { raw in
             let base = raw.baseAddress!
             var firstPoint = 0, firstItem = 0, firstIndex = 0
-            mesh.withUnsafeMutableBytes(bufferIndex: 1) { uvBytes in
-                mesh.withUnsafeMutableIndices { indexBytes in
-                    let uv = uvBytes.bindMemory(to: Float.self).baseAddress!
-                    let index = indexBytes.bindMemory(to: UInt32.self).baseAddress!
+            coordinates.withUnsafeMutableBufferPointer { uv in
+                triangles.withUnsafeMutableBufferPointer { index in
                     atlas.withUnsafeMutableBufferPointer { texels in
                         for (group, band) in zip(groups, bands) {
                             let rows = group.rows, cols = group.cols
@@ -462,20 +467,46 @@ final class MeadowEnvironment: DeckEnvironment {
             reach = max(reach, Wind.furthest(forHeight: itemTable[i * 4 + 3]))
         }
         reach *= groups.map(\.loose).max() ?? 1
+        guard let itemBuffer = device.makeBuffer(bytes: itemTable, length: itemTable.count * 4) else {
+            throw Failure.bad("cannot make buffers")
+        }
+        return PlantArrays(
+            groups: groups, points: points, itemCount: items, packed: packed, items: itemBuffer,
+            coordinates: coordinates, indices: triangles,
+            atlas: tagged(try image(rgba: atlas, width: atlasWidth, height: atlasHeight)),
+            bounds: BoundingBox(min: low - SIMD3(repeating: reach), max: high + SIMD3(repeating: reach)), along: along
+        )
+    }
+
+    /// Every swaying group as one mesh: the points' places in buffer 0, written by the `place` kernel, and their
+    /// coordinates in the colour atlas in buffer 1.
+    private static func plants(
+        _ arrays: PlantArrays, device: any MTLDevice, queue: any MTLCommandQueue
+    ) async throws -> Plants {
+        let descriptor = LowLevelMesh.Descriptor(
+            vertexCapacity: arrays.points,
+            vertexAttributes: [
+                .init(semantic: .position, format: .float3, layoutIndex: 0, offset: 0),
+                .init(semantic: .uv0, format: .float2, layoutIndex: 1, offset: 0),
+            ],
+            vertexLayouts: [.init(bufferIndex: 0, bufferStride: 12), .init(bufferIndex: 1, bufferStride: 8)],
+            indexCapacity: arrays.indices.count, indexType: .uint32
+        )
+        let mesh = try LowLevelMesh(descriptor: descriptor)
+        arrays.coordinates.withUnsafeBytes { from in mesh.withUnsafeMutableBytes(bufferIndex: 1) { $0.copyMemory(from: from) } }
+        arrays.indices.withUnsafeBytes { from in mesh.withUnsafeMutableIndices { $0.copyMemory(from: from) } }
         mesh.parts.replaceAll([LowLevelMesh.Part(
-            indexCount: indices, topology: .triangle, materialIndex: 0,
-            bounds: BoundingBox(min: low - SIMD3(repeating: reach), max: high + SIMD3(repeating: reach))
+            indexCount: arrays.indices.count, topology: .triangle, materialIndex: 0, bounds: arrays.bounds
         )])
 
         let library = try await device.makeLibrary(source: kernelSource, options: nil)
         guard let place = library.makeFunction(name: "place"), let lean = library.makeFunction(name: "lean"),
-              let itemBuffer = device.makeBuffer(bytes: itemTable, length: itemTable.count * 4),
-              let leanBuffer = device.makeBuffer(length: items * 8, options: .storageModePrivate) else {
+              let leanBuffer = device.makeBuffer(length: arrays.itemCount * 8, options: .storageModePrivate) else {
             throw Failure.bad("no kernels for the plants")
         }
 
         let texture = try await TextureResource(
-            image: tagged(try image(rgba: atlas, width: atlasWidth, height: atlasHeight)),
+            image: arrays.atlas,
             options: .init(semantic: .color, compression: .none, mipmapsMode: .none)
         )
         var surface = UnlitMaterial(applyPostProcessToneMap: false)
@@ -487,7 +518,7 @@ final class MeadowEnvironment: DeckEnvironment {
 
         var parts: [KernelGroup] = []
         var firstPoint = 0, firstItem = 0
-        for group in groups {
+        for group in arrays.groups {
             parts.append(KernelGroup(
                 firstPoint: UInt32(firstPoint), firstItem: UInt32(firstItem), perItem: UInt32(group.rows * group.cols),
                 count: UInt32(group.points), scale: group.scale, loose: group.loose, profile: Wind.profile
@@ -499,7 +530,8 @@ final class MeadowEnvironment: DeckEnvironment {
             entity: entity, mesh: mesh, queue: queue,
             place: try await device.makeComputePipelineState(function: place),
             lean: try await device.makeComputePipelineState(function: lean),
-            packed: packed, items: itemBuffer, leans: leanBuffer, itemCount: items, groups: parts, along: along
+            packed: arrays.packed, items: arrays.items, leans: leanBuffer, itemCount: arrays.itemCount, groups: parts,
+            along: arrays.along
         )
     }
 
@@ -841,7 +873,7 @@ final class MeadowEnvironment: DeckEnvironment {
     /// RealityKit turns a picture's colours into Display P3 when it loads it and writes P3 values into the target
     /// unchanged, whatever the target's colour space. Measured: sRGB (128, 64, 32) came out as (120, 67, 38). So the
     /// sRGB bytes are tagged as P3, which makes the load an identity and the bytes reach the sRGB picture as they are.
-    private static func tagged(_ image: CGImage) -> CGImage {
+    private nonisolated static func tagged(_ image: CGImage) -> CGImage {
         image.copy(colorSpace: CGColorSpace(name: CGColorSpace.displayP3)!) ?? image
     }
 
@@ -855,7 +887,7 @@ final class MeadowEnvironment: DeckEnvironment {
         return .init(d)
     }
 
-    private static func image(rgba: [UInt8], width: Int, height: Int) throws -> CGImage {
+    private nonisolated static func image(rgba: [UInt8], width: Int, height: Int) throws -> CGImage {
         guard let provider = CGDataProvider(data: Data(rgba) as CFData),
               let image = CGImage(
                   width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,

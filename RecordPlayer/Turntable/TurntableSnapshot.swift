@@ -78,7 +78,7 @@ enum TurntableSnapshot {
         playback.load(library.records[0])
         let model = TurntableModel(playback: playback)
         guard let scene = try? await TurntableScene(
-            spec: model.spec, theme: snapshotTheme, trackStarts: model.trackStarts
+            spec: model.spec, skin: snapshotSkin, trackStarts: model.trackStarts
         ) else {
             print("no scene")
             exit(1)
@@ -338,9 +338,9 @@ enum TurntableSnapshot {
         }
     }
 
-    /// `--theme <id>` renders the deck in that theme, for checking one without the app.
-    private static var snapshotTheme: TurntableTheme {
-        TurntableTheme.named(value(after: "--theme", in: CommandLine.arguments)) ?? .studio
+    /// `--skin <id>` renders the deck in that skin, for checking one without the app.
+    private static var snapshotSkin: TurntableSkin {
+        TurntableSkin.named(value(after: "--skin", in: CommandLine.arguments)) ?? .studio
     }
 
     private static func value(after flag: String, in arguments: [String]) -> String? {
@@ -358,7 +358,7 @@ enum TurntableSnapshot {
         let first = empty ? nil : library?.records.first
         playback?.load(first)
         let model = TurntableModel(playback: playback, record: playback == nil ? .placeholder : first)
-        let scene = try await TurntableScene(spec: model.spec, theme: snapshotTheme, trackStarts: model.trackStarts)
+        let scene = try await TurntableScene(spec: model.spec, skin: snapshotSkin, trackStarts: model.trackStarts)
         // `--reduce-motion`: the place stands still, as with Reduce Motion.
         if CommandLine.arguments.contains("--reduce-motion") { scene.placeMayMove = false }
         scene.show(view, in: CGSize(width: width, height: height), animated: false)

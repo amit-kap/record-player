@@ -4,7 +4,8 @@ import TurntableCore
 /// The turntable seen from above. Drag the tonearm or press the buttons on the plinth.
 struct TurntableView: View {
     let model: TurntableModel
-    var theme: TurntableTheme = .studio
+    var place: DeckPlace = .initial
+    var skin: TurntableSkin = .studio
     var cameraView: TurntableCameraView = .top
     /// Camera poses the user has adjusted, by view.
     var adjustedPoses: [TurntableCameraView: CameraPose] = [:]
@@ -19,7 +20,8 @@ struct TurntableView: View {
     var body: some View {
         GeometryReader { proxy in
             DeckRenderView(
-                model: model, theme: theme, lighting: .studio, cameraView: cameraView, adjustedPoses: adjustedPoses, size: proxy.size,
+                model: model, place: place, skin: skin, lighting: .studio, cameraView: cameraView, adjustedPoses: adjustedPoses,
+                size: proxy.size,
                 onReady: { scene = $0 }, onShown: onShown, onProgress: onProgress
             )
                 // The presses are read here, above the Metal view.

@@ -8,14 +8,12 @@ enum TurntableControl: CaseIterable, Sendable {
 
 /// A camera angle the user can switch to.
 enum TurntableCameraView: String, CaseIterable, Sendable {
-    case top, side, tonearm, closeUp
+    case top, side
 
     var title: String {
         switch self {
         case .top: "Top"
         case .side: "Side"
-        case .tonearm: "Tonearm"
-        case .closeUp: "Close-up"
         }
     }
 }
@@ -30,13 +28,8 @@ struct CameraPose: Sendable, Codable, Equatable {
     var roll: Float = 0
     /// Half width and half height that stay visible around what the camera looks at.
     var halfExtent: SIMD2<Float>
-    /// What the camera looks at: a point on the deck, or an offset from the middle of the grooves.
+    /// What the camera looks at.
     var offset: SIMD3<Float> = .zero
-    /// The view is centred where the needle rides halfway through a side, and holds still as the arm moves (Amit,
-    /// 2026-12-13). The name is kept so poses saved before then still load.
-    var followsStylus = false
-    /// Depth-of-field blur away from what the camera looks at, 0 for none.
-    var blur: Float = 0
 
     var framing: CameraFraming {
         let y = yaw * .pi / 180, e = elevation * .pi / 180, r = roll * .pi / 180
@@ -123,7 +116,7 @@ struct TurntableSpec: Sendable, Identifiable {
     var buttonHeight: Float
     /// How close to the arm, on the table plane, a press must be to grab it.
     var armGrabDistance: Float
-    /// Metres one unit of the model's surface coordinates covers (`GRAIN_TILE` in the model script), so a theme's
+    /// Metres one unit of the model's surface coordinates covers (`GRAIN_TILE` in the model script), so a skin's
     /// surface is laid at its real size.
     var surfaceUnit: Float
     /// How much each material of the model mirrors, by its name in the model file: `specular` in the model script.
@@ -201,16 +194,6 @@ extension TurntableSpec {
             .top: CameraPose(yaw: 0, elevation: 90, halfExtent: [0.230, 0.180]),
             // The product three-quarter shot (ref/AT-LP140XP/side-view.png), feet included.
             .side: CameraPose(yaw: 25, elevation: 45, halfExtent: [0.290, 0.225], offset: [0, -0.045, 0]),
-            // A close-up on the headshell, held still over the middle of the grooves: from the front left and low,
-            // so the arm comes toward the camera and the record falls away softly (Amit's view, 2026-12-13).
-            .tonearm: CameraPose(
-                yaw: -27.68, elevation: 29.21, roll: 1.0, halfExtent: [0.1290, 0.0803],
-                offset: [-0.0577, 0.0189, -0.0396], followsStylus: true, blur: 0.24
-            ),
-            // The label up close, from the front and above, with the grooves falling away out of focus.
-            .closeUp: CameraPose(
-                yaw: 15, elevation: 42, halfExtent: [0.105, 0.066], offset: [-0.0452, 0.0186, -0.0006], blur: 0.30
-            ),
         ]
     )
 }

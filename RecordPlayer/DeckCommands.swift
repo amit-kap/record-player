@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// What the menu bar acts on. The deck window publishes it while it is in front, so the menus show its state
-/// (Play or Pause, the camera view and theme ticked) and reach its actions.
+/// (Play or Pause, the camera view, theme and skin ticked) and reach its actions.
 struct DeckMenuActions {
     var isPlaying: Bool
     var playPause: () -> Void
@@ -12,7 +12,8 @@ struct DeckMenuActions {
     var isLookShown: Bool
     var toggleLook: () -> Void
     var cameraView: Binding<TurntableCameraView>
-    var theme: Binding<TurntableTheme>
+    var place: Binding<DeckPlace>
+    var skin: Binding<TurntableSkin>
     /// False until Apple Music is connected, since there is nothing to search before.
     var canSearch: Bool
     var search: () -> Void
@@ -29,7 +30,7 @@ extension FocusedValues {
     }
 }
 
-/// The menu bar: File searches Apple Music, Controls plays, View holds the panels, camera views and themes, and
+/// The menu bar: File searches Apple Music, Controls plays, View holds the panels, themes, skins and camera views, and
 /// Help links to the site and the feedback form. Every key the app answers to is listed here.
 struct DeckCommands: Commands {
     @FocusedValue(\.deck) private var deck
@@ -69,6 +70,28 @@ struct DeckCommands: Commands {
                 .keyboardShortcut("l", modifiers: [])
                 .disabled(deck == nil)
             Divider()
+            Section("Theme") {
+                ForEach(Array(DeckPlace.allCases.enumerated()), id: \.element) { index, option in
+                    Toggle(option.title, isOn: Binding(
+                        get: { deck?.place.wrappedValue == option },
+                        set: { _ in deck?.place.wrappedValue = option }
+                    ))
+                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
+                    .disabled(deck == nil)
+                }
+            }
+            Divider()
+            Section("Skins") {
+                ForEach(Array(TurntableSkin.all.enumerated()), id: \.element.id) { index, option in
+                    Toggle(option.title, isOn: Binding(
+                        get: { deck?.skin.wrappedValue == option },
+                        set: { _ in deck?.skin.wrappedValue = option }
+                    ))
+                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [.option, .command])
+                    .disabled(deck == nil)
+                }
+            }
+            Divider()
             Section("Camera") {
                 ForEach(Array(TurntableCameraView.allCases.enumerated()), id: \.element) { index, view in
                     Toggle(view.title, isOn: Binding(
@@ -76,17 +99,6 @@ struct DeckCommands: Commands {
                         set: { _ in deck?.cameraView.wrappedValue = view }
                     ))
                     .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [])
-                    .disabled(deck == nil)
-                }
-            }
-            Divider()
-            Section("Theme") {
-                ForEach(Array(TurntableTheme.all.enumerated()), id: \.element.id) { index, option in
-                    Toggle(option.title, isOn: Binding(
-                        get: { deck?.theme.wrappedValue == option },
-                        set: { _ in deck?.theme.wrappedValue = option }
-                    ))
-                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
                     .disabled(deck == nil)
                 }
             }

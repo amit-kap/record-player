@@ -12,9 +12,9 @@ Needs macOS 15 or later and an Apple Music subscription. Free; notarized by Appl
 
 1. **Any album in the Apple Music catalog.** Search, pick one, and it drops onto the platter with its cover printed on the label. Your library and playlists are not offered.
 2. **A real turntable.** Drag the tonearm onto a groove to play that song, lift it to stop. Start/stop, previous and next sit on the plinth; space, the arrow keys and the media keys work too.
-3. **Four views.** Top, side, tonearm and close-up (1–4).
-4. **Look & Feel.** Studio and Midnight finishes (⌘1–⌘2). Walnut and Arctic White are coming.
-5. **Quiet when it rests.** The deck draws 0 fps at rest, 30 while it spins and 60 while something moves.
+3. **Two views.** Top and side (1–2).
+4. **Look & Feel.** Two themes, the places the deck stands in: Black Studio and Meadow (⌘1–⌘2). Four skins: Black, Midnight, Arctic White and Walnut (⌥⌘1–⌥⌘4).
+5. **Quiet when it rests.** The deck draws 0 fps at rest (30 in Meadow, where the grass always sways), 30 while it spins and 60 while something moves.
 
 ## Run
 

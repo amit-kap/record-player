@@ -14,8 +14,13 @@ struct ContentView: View {
         ?? UserDefaults.standard.object(forKey: ContentView.playbackKey) as? Bool ?? true)
     /// Whether the look and feel panel shows instead. It starts hidden at every launch; `--look` shows it.
     @State private var isLookShown = ContentView.isConnected && ContentView.lookFlag
-    /// The saved theme.
-    @State private var theme = TurntableTheme.named(UserDefaults.standard.string(forKey: ContentView.themeKey)) ?? .studio
+    /// The saved theme: the place the deck stands in.
+    @State private var place = DeckPlace.flagged
+        ?? UserDefaults.standard.string(forKey: ContentView.placeKey).flatMap(DeckPlace.init) ?? .initial
+    /// The saved skin. Up to 1.1 skins were called themes, and were saved as that.
+    @State private var skin = TurntableSkin.named(
+        UserDefaults.standard.string(forKey: ContentView.skinKey) ?? UserDefaults.standard.string(forKey: "theme")
+    ) ?? .studio
     @State private var pointer = PointerActivity()
     /// Whether the panel shows the controls rather than the steps to connect Apple Music.
     @State private var showsControls = ContentView.isConnected
@@ -35,7 +40,7 @@ struct ContentView: View {
 
     var body: some View {
         HUDFramedTurntable(
-            model: turntable, theme: theme, cameraView: cameraView, adjustedPoses: adjustedPoses,
+            model: turntable, place: place, skin: skin, cameraView: cameraView, adjustedPoses: adjustedPoses,
             leftRoom: isLookShown ? 1 : 0, room: isPlaybackShown ? 1 : 0
         )
             // With reduced motion the deck moves at once, while the panels only fade.
@@ -53,7 +58,7 @@ struct ContentView: View {
             }
             .overlay(alignment: .leading) {
                 if isLookShown {
-                    HUDLookPanel(theme: $theme, cameraView: $cameraView, hide: toggleLook)
+                    HUDLookPanel(place: $place, skin: $skin, cameraView: $cameraView, hide: toggleLook)
                         .hudPanelShape()
                         .padding(HUDLayout.inset)
                         // Below the window's own buttons.
@@ -124,7 +129,8 @@ struct ContentView: View {
                 }
             }
             .onAppear { adjustedPoses = CameraPoseStore.load(deck: turntable.spec.id) }
-            .onChange(of: theme) { UserDefaults.standard.set(theme.id, forKey: Self.themeKey) }
+            .onChange(of: place) { UserDefaults.standard.set(place.rawValue, forKey: Self.placeKey) }
+            .onChange(of: skin) { UserDefaults.standard.set(skin.id, forKey: Self.skinKey) }
             .background { keyboardShortcuts }
             .focusedSceneValue(\.deck, menuActions)
             .onAppear { mediaKeys.connect(to: turntable) }
@@ -139,12 +145,20 @@ struct ContentView: View {
             .task {
                 if CommandLine.arguments.contains("--adjust") { isAdjustingCamera = true }
                 if CommandLine.arguments.contains("--musickit-test") { MusicKitTestWindow.show() }
-                // `--switch-theme <id>` fades to that theme two seconds after launch, for checking the change.
-                if let flag = CommandLine.arguments.firstIndex(of: "--switch-theme"), CommandLine.arguments.count > flag + 1,
-                   let target = TurntableTheme.named(CommandLine.arguments[flag + 1]) {
+                // `--switch-skin <id>` fades to that skin two seconds after launch, for checking the change.
+                if let flag = CommandLine.arguments.firstIndex(of: "--switch-skin"), CommandLine.arguments.count > flag + 1,
+                   let target = TurntableSkin.named(CommandLine.arguments[flag + 1]) {
                     Task {
                         try? await Task.sleep(for: .seconds(2))
-                        theme = target
+                        skin = target
+                    }
+                }
+                // `--switch-place <name>` moves the deck to that place six seconds after launch, for checking the change.
+                if let flag = CommandLine.arguments.firstIndex(of: "--switch-place"), CommandLine.arguments.count > flag + 1,
+                   let target = DeckPlace(rawValue: CommandLine.arguments[flag + 1]) {
+                    Task {
+                        try? await Task.sleep(for: .seconds(6))
+                        place = target
                     }
                 }
                 // `--panel-window` shows a copy of the playback panel in a window of its own, for screenshots of a
@@ -447,7 +461,8 @@ struct ContentView: View {
     private static let hudMotion = Animation.easeOut(duration: 0.3)
 
     private static let playbackKey = "hudShown"
-    private static let themeKey = "theme"
+    private static let placeKey = "place"
+    private static let skinKey = "skin"
 
     /// `--look` (debug) shows the look and feel panel at launch, in place of the playback panel.
     private static var lookFlag: Bool {
@@ -503,7 +518,8 @@ struct ContentView: View {
             isLookShown: isLookShown,
             toggleLook: toggleLook,
             cameraView: $cameraView,
-            theme: $theme,
+            place: $place,
+            skin: $skin,
             canSearch: showsControls,
             search: showSearch
         )

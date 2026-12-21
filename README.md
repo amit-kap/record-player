@@ -12,7 +12,7 @@ The full old README, with what the app does, is in `docs/guide.md`.
 2. `scripts/dev-build.sh` makes an unsigned dev build in `build/dev/RecordPlayer.app`. Run it with `--test-records`, since MusicKit refuses the unsigned build.
 3. `scripts/test.sh` runs the unit tests.
 4. `scripts/build-model.sh` rebuilds `Turntable.usdz` from `Models/turntable.py` (Blender).
-5. Debug flags: `--test-records`, `--record <folder>`, `--musickit-test`, `--pick <title>` (with `--track N`), `--search <term>`, `--panel-window`, `--records`, `--fresh`, `--fps N`, `--key-samples N`, `--no-mirror`, `--still-eq`, `--draw-unseen`, `--empty`, `--hud`, `--no-hud`, `--connection <state>`, `--network good|limited|offline`, `--stall`, `--look`, `--switch-theme <id>`, `--theme <id>`, `--snapshot ... --track N --change lifting|dropping --progress x`.
+5. Debug flags: `--test-records`, `--record <folder>`, `--musickit-test`, `--pick <title>` (with `--track N`), `--search <term>`, `--panel-window`, `--records`, `--fresh`, `--fps N`, `--key-samples N`, `--no-mirror`, `--still-eq`, `--draw-unseen`, `--empty`, `--hud`, `--no-hud`, `--connection <state>`, `--network good|limited|offline`, `--stall`, `--look`, `--place <name>`, `--switch-place <name>`, `--switch-skin <id>`, `--skin <id>`, `--snapshot ... --track N --change lifting|dropping --progress x`.
 6. Saved camera poses: `defaults read com.amitka.recordplayer.dev`.
 
 ## Install

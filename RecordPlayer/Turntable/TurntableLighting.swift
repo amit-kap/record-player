@@ -1,6 +1,6 @@
 import simd
 
-/// Where the studio's lamps stand and how bright its room is. There is one setup: the user picks a theme and a camera
+/// Where the studio's lamps stand and how bright its room is. There is one setup: the user picks a skin and a camera
 /// view, and the light belongs to the place the deck stands in (Amit, 2026-12-16).
 struct TurntableLighting: Sendable, Equatable {
     /// A lamp: where it stands, how bright it is in lumen, its colour, and its cone in degrees.

@@ -2,12 +2,12 @@ import CoreGraphics
 import simd
 
 /// Every colour and finish of the turntable; where the lamps stand and how bright they are is `TurntableLighting`.
-/// A new theme is a new value, not new code.
+/// A new skin is a new value, not new code.
 ///
 /// The deck is lit the way a dark, glossy product is photographed: a studio around it that shows up as
 /// reflections, one lamp that throws the shadows (the key), and a thin light from behind that draws the edges
 /// (the rim).
-struct TurntableTheme: Sendable, Identifiable, Equatable {
+struct TurntableSkin: Sendable, Identifiable, Equatable {
     /// Saved as the user's choice, so it never changes once shipped.
     let id: String
     let title: String
@@ -38,7 +38,7 @@ struct TurntableTheme: Sendable, Identifiable, Equatable {
         var specular: Float = 0.5
     }
 
-    /// Parts of the model file, by name, refinished for this theme. Parts not named keep the model's own finish.
+    /// Parts of the model file, by name, refinished for this skin. Parts not named keep the model's own finish.
     var parts: [String: PartFinish] = [:]
 
     /// A surface laid on a part, so it reads as a material rather than a colour (decision 92): the maps bundled as
@@ -51,7 +51,7 @@ struct TurntableTheme: Sendable, Identifiable, Equatable {
         /// The colour map multiplies the part's colour, which is then the brightest tone of the surface.
         var hasColor = false
 
-        /// The roughness maps' median: the theme's roughness is divided by it, so the maps only add variation.
+        /// The roughness maps' median: the skin's roughness is divided by it, so the maps only add variation.
         static let roughnessMedian: Float = 0.4
     }
 
@@ -86,9 +86,9 @@ struct TurntableTheme: Sendable, Identifiable, Equatable {
     var lightGain: Float = 1
 
     /// The deck as modelled: a silver top plate on a black plinth.
-    static let studio = TurntableTheme(
+    static let studio = TurntableSkin(
         id: "studio",
-        title: "Studio",
+        title: "Black",
         // Satin paint, as on the real deck: a grain so faint that the top mirrors a soft light as one broad sheen.
         textures: bodyTexture(PartTexture(name: "powder", tile: 0.066)),
         surface: Surface(finish: Finish(white: 0.30, roughness: 0.3, metallic: 1), brushed: 0.0, mirror: 0.7, studio: 1.0),
@@ -106,54 +106,54 @@ struct TurntableTheme: Sendable, Identifiable, Equatable {
     )
 
     /// A glossy black top plate, like the app icon. Everything else is the studio's.
-    static let midnight: TurntableTheme = {
-        var theme = studio.retitled(id: "midnight", title: "Midnight")
+    static let midnight: TurntableSkin = {
+        var skin = studio.retitled(id: "midnight", title: "Midnight")
         let gloss = PartFinish(color: [0.02, 0.02, 0.022], roughness: 0.18, metallic: 0)
-        theme.parts["Static_Plinth"] = gloss
-        theme.parts["Plinth"] = gloss
+        skin.parts["Static_Plinth"] = gloss
+        skin.parts["Plinth"] = gloss
         // Deep lacquer: a faint orange-peel ripple in the reflections and fine polishing swirls.
-        theme.textures = bodyTexture(PartTexture(name: "lacquer", tile: 0.132))
-        return theme
+        skin.textures = bodyTexture(PartTexture(name: "lacquer", tile: 0.132))
+        return skin
     }()
 
     /// A white plinth, satin, under the studio's silver top plate and dark table.
-    static let arctic: TurntableTheme = {
-        var theme = studio.retitled(id: "arctic", title: "Arctic White")
+    static let arctic: TurntableSkin = {
+        var skin = studio.retitled(id: "arctic", title: "Arctic White")
         let satin = PartFinish(color: [0.60, 0.60, 0.59], roughness: 0.40, metallic: 0)
-        theme.lightGain = 0.88
-        theme.parts["Static_Plinth"] = satin
-        theme.parts["Plinth"] = satin
+        skin.lightGain = 0.88
+        skin.parts["Static_Plinth"] = satin
+        skin.parts["Plinth"] = satin
         // The body's printed text and markings turn charcoal, since white print vanishes on white.
-        theme.parts["Static_Ink"] = PartFinish(color: [0.08, 0.08, 0.09], roughness: 0.5, metallic: 0)
+        skin.parts["Static_Ink"] = PartFinish(color: [0.08, 0.08, 0.09], roughness: 0.5, metallic: 0)
         // Satin enamel: a soft eggshell grain and a gently clouded sheen.
-        theme.textures = bodyTexture(PartTexture(name: "satin", tile: 0.066))
-        return theme
+        skin.textures = bodyTexture(PartTexture(name: "satin", tile: 0.066))
+        return skin
     }()
 
     /// A plinth of oiled walnut. The table stays the dark polished metal (decision 19); only the deck is wood.
-    static let walnut: TurntableTheme = {
-        var theme = studio.retitled(id: "walnut", title: "Walnut")
+    static let walnut: TurntableSkin = {
+        var skin = studio.retitled(id: "walnut", title: "Walnut")
         // The colour is the wood's lightest tone; the grain map darkens it (printed by build-surfaces.sh).
         let wood = PartFinish(color: [0.37, 0.24, 0.155], roughness: 0.42, metallic: 0)
-        theme.parts["Static_Plinth"] = wood
-        theme.parts["Plinth"] = wood
+        skin.parts["Static_Plinth"] = wood
+        skin.parts["Plinth"] = wood
         // Oiled walnut, the grain running left to right: rings, fibre streaks and open pores.
-        theme.textures = bodyTexture(PartTexture(name: "walnut", tile: 0.33, hasColor: true))
-        return theme
+        skin.textures = bodyTexture(PartTexture(name: "walnut", tile: 0.33, hasColor: true))
+        return skin
     }()
 
-    /// The themes the user can pick, in the order the panel shows them.
-    static let all: [TurntableTheme] = [.studio, .midnight, .arctic, .walnut]
+    /// The skins the user can pick, in the order the panel shows them.
+    static let all: [TurntableSkin] = [.studio, .midnight, .arctic, .walnut]
 
-    static func named(_ id: String?) -> TurntableTheme? { all.first { $0.id == id } }
+    static func named(_ id: String?) -> TurntableSkin? { all.first { $0.id == id } }
 
     /// The deck's body: the plinth kept apart for the reflection and the static parts joined under its material.
     private static func bodyTexture(_ texture: PartTexture) -> [String: PartTexture] {
         ["Static_Plinth": texture, "Plinth": texture]
     }
 
-    private func retitled(id: String, title: String) -> TurntableTheme {
-        TurntableTheme(
+    private func retitled(id: String, title: String) -> TurntableSkin {
+        TurntableSkin(
             id: id, title: title, parts: parts, textures: textures, surface: surface, strobeDots: strobeDots, vinyl: vinyl,
             vinylSmooth: vinylSmooth, vinylStreak: vinylStreak, label: label,
             keySamples: keySamples, studio: studio, studioTurn: studioTurn, studioTilt: studioTilt,

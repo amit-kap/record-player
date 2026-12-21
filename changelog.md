@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T53** `feat` Set up the new Look & Feel panel: Theme is now the place the deck stands in (Black Studio, the dark table of 1.1, by default, and Meadow), Skins are the deck's finishes (Black, which was Studio, Midnight, Arctic White, Walnut) and Camera is Top and Side. Picking a theme crossfades to the new place over 0.9 s while the record plays on, and the theme and the skin are saved. The Tonearm and Close-up views are deleted with their keys, menu items and blur. Keys: ⌘1–⌘2 themes, ⌥⌘1–⌥⌘4 skins, 1–2 camera. Checked with the test songs in the running app, both ways and with quick re-picks: no frame of a fade came late, live memory does not grow and CPU is as before; Amit accepted the panel in the signed app.
 - **T58** `ux` Correct the deck to the real one: the deck is rebuilt from photos and the manual, tonearm first; the arm lies in its rest and lifts clear before it swings, the blue lamp goes dark when the platter stops, and the camera cards show the new deck. Amit scored it about 85; checked with the tests, the playback check and a real pointer, with CPU level with the old model.
 - **T42** dropped: Amit removed it on 2026-12-20; the lighting cards are deleted in the environments work (T50).
 - **T18** dropped: Amit removed it on 2026-12-20; the close-up view's CPU cost was not measured again.

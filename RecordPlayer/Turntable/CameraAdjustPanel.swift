@@ -46,7 +46,6 @@ struct CameraAdjustPanel: View {
             row("Shift ←→", $pose.offset.x, -0.2...0.2, scale: 100, unit: " cm")
             row("Shift ↑↓", $pose.offset.y, -0.1...0.1, scale: 100, unit: " cm")
             row("Shift near/far", $pose.offset.z, -0.2...0.2, scale: 100, unit: " cm")
-            row("Blur", $pose.blur, 0...2.5, digits: 2)
 
             HStack {
                 Button("Reset") { reset() }

@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// The full-height panel on the left: how the deck looks. A theme (⌘1–⌘4) and a camera view (1–4), each a card with a
-/// picture of it. Press L or its button to hide it. It and the playback panel show one at a time.
+/// The full-height panel on the left: how the deck looks. A theme, which is the place the deck stands in (⌘1–⌘2), a
+/// skin (⌥⌘1–⌥⌘4) and a camera view (1–2), each a card with a picture of it. Press L or its button to hide it. It
+/// and the playback panel show one at a time.
 struct HUDLookPanel: View {
-    @Binding var theme: TurntableTheme
+    @Binding var place: DeckPlace
+    @Binding var skin: TurntableSkin
     @Binding var cameraView: TurntableCameraView
     let hide: () -> Void
 
@@ -27,12 +29,19 @@ struct HUDLookPanel: View {
 
     private var cards: some View {
         VStack(alignment: .leading, spacing: 0) {
-            section("Theme", count: TurntableTheme.all.count) { index in
-                let option = TurntableTheme.all[index]
+            section("Theme", count: DeckPlace.allCases.count) { index in
+                let option = DeckPlace.allCases[index]
                 HUDLookCard(
-                    title: option.title, image: HUDLookImages.theme(option.id), shortcut: "⌘\(index + 1)",
-                    isSelected: option.id == theme.id
-                ) { theme = option }
+                    title: option.title, image: HUDLookImages.place(option), shortcut: "⌘\(index + 1)",
+                    isSelected: option == place
+                ) { place = option }
+            }
+            section("Skins", count: TurntableSkin.all.count) { index in
+                let option = TurntableSkin.all[index]
+                HUDLookCard(
+                    title: option.title, image: HUDLookImages.skin(option.id), shortcut: "⌥⌘\(index + 1)",
+                    isSelected: option.id == skin.id
+                ) { skin = option }
             }
             section("Camera", count: TurntableCameraView.allCases.count) { index in
                 let view = TurntableCameraView.allCases[index]
@@ -156,12 +165,13 @@ private struct HUDLookCard: View {
     }
 }
 
-/// The pictures on the cards, bundled as `theme-<id>.png` and `view-<view>.png`.
+/// The pictures on the cards, bundled as `place-<name>.png`, `skin-<id>.png` and `view-<view>.png`.
 @MainActor
 enum HUDLookImages {
     private static var cache: [String: NSImage] = [:]
 
-    static func theme(_ id: String) -> NSImage? { image("theme-\(id)") }
+    static func place(_ place: DeckPlace) -> NSImage? { image("place-\(place.rawValue)") }
+    static func skin(_ id: String) -> NSImage? { image("skin-\(id)") }
     static func view(_ view: TurntableCameraView) -> NSImage? { image("view-\(view.rawValue)") }
 
     private static func image(_ name: String) -> NSImage? {

@@ -9,7 +9,8 @@ import TurntableCore
 /// and none while nothing does or the window cannot be seen.
 struct DeckRenderView: NSViewRepresentable {
     let model: TurntableModel
-    let theme: TurntableTheme
+    let place: DeckPlace
+    let skin: TurntableSkin
     let lighting: TurntableLighting
     let cameraView: TurntableCameraView
     let adjustedPoses: [TurntableCameraView: CameraPose]
@@ -27,14 +28,16 @@ struct DeckRenderView: NSViewRepresentable {
         let view = MTKView(frame: .zero, device: MTLCreateSystemDefaultDevice())
         context.coordinator.attach(to: view)
         context.coordinator.show(cameraView, adjustedPoses: adjustedPoses, in: size)
-        context.coordinator.show(theme, lighting: lighting)
-        context.coordinator.start(model: model, theme: theme, lighting: lighting, onReady: onReady, onShown: onShown, onProgress: onProgress)
+        context.coordinator.show(place)
+        context.coordinator.show(skin, lighting: lighting)
+        context.coordinator.start(model: model, skin: skin, lighting: lighting, onReady: onReady, onShown: onShown, onProgress: onProgress)
         return view
     }
 
     func updateNSView(_ view: MTKView, context: Context) {
         context.coordinator.show(cameraView, adjustedPoses: adjustedPoses, in: size)
-        context.coordinator.show(theme, lighting: lighting)
+        context.coordinator.show(place)
+        context.coordinator.show(skin, lighting: lighting)
     }
 
     static func dismantleNSView(_ view: MTKView, coordinator: DeckRenderer) {
@@ -42,7 +45,8 @@ struct DeckRenderView: NSViewRepresentable {
     }
 }
 
-/// Draws the scene: RealityKit renders the picture, the depth of field goes on top, and the result is shown.
+/// Draws the scene with RealityKit, straight into the window. While the deck moves from one place to another it draws
+/// one picture in each and shows them mixed.
 @MainActor
 final class DeckRenderer: NSObject, MTKViewDelegate {
     /// Frames a second while something moves fast: the arm dragged, the camera gliding, a record changing.
@@ -70,13 +74,13 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
     private var scene: TurntableScene?
     private var model: TurntableModel?
     private var renderer: RealityRenderer?
-    private var blur: DepthOfFieldPass?
+    private var placeFade: PlaceFadePass?
     private var queue: (any MTLCommandQueue)?
-    /// RealityKit signals this when a frame's picture is drawn; the blur waits for it.
+    /// RealityKit signals this when a picture is drawn; showing it waits for that.
     private var pictureDrawn: (any MTLSharedEvent)?
     private var frame: UInt64 = 0
-    /// The picture as RealityKit draws it, before the blur.
-    private var picture: (any MTLTexture)?
+    /// The pictures of the place the deck leaves and the one it comes to, while one fades into the other.
+    private var pictures: [any MTLTexture] = []
     private var lastFrame = CACurrentMediaTime()
     private var restFrames = 0
     private var calmFrames = 0
@@ -86,9 +90,11 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
     private var motion: (any NSObjectProtocol)?
     /// The view, poses and size asked for last. They can arrive while the scene is still being built.
     private var wanted: (view: TurntableCameraView, poses: [TurntableCameraView: CameraPose], size: CGSize)?
-    /// The theme asked for last. It can arrive while the scene is still being built.
-    private var wantedTheme: TurntableTheme?
+    /// The skin asked for last. It can arrive while the scene is still being built.
+    private var wantedSkin: TurntableSkin?
     private var wantedLighting: TurntableLighting?
+    /// The place asked for last. It can arrive while the scene is still being built.
+    private var wantedPlace: DeckPlace?
     private var occlusion: (any NSObjectProtocol)?
     /// Whether the window could be seen when last checked.
     private var wasSeen = true
@@ -110,7 +116,7 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
         if let device = view.device {
             queue = device.makeCommandQueue()
             pictureDrawn = device.makeSharedEvent()
-            blur = DepthOfFieldPass(device: device, target: Self.pixelFormat)
+            placeFade = PlaceFadePass(device: device, target: Self.pixelFormat)
         }
         occlusion = NotificationCenter.default.addObserver(
             forName: NSWindow.didChangeOcclusionStateNotification, object: nil, queue: .main
@@ -130,14 +136,15 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
     }
 
     func start(
-        model: TurntableModel, theme: TurntableTheme, lighting: TurntableLighting, onReady: @escaping @MainActor (TurntableScene) -> Void,
+        model: TurntableModel, skin: TurntableSkin, lighting: TurntableLighting, onReady: @escaping @MainActor (TurntableScene) -> Void,
         onShown: @escaping @MainActor () -> Void, onProgress: @escaping @MainActor (Double) -> Void
     ) {
         self.model = model
         self.onShown = onShown
         Task {
             guard let scene = try? await TurntableScene(
-                spec: model.spec, theme: wantedTheme ?? theme, lighting: wantedLighting ?? lighting, trackStarts: model.trackStarts, progress: onProgress
+                spec: model.spec, skin: wantedSkin ?? skin, lighting: wantedLighting ?? lighting,
+                place: wantedPlace ?? .initial, trackStarts: model.trackStarts, progress: onProgress
             ), let renderer = try? RealityRenderer() else { return }
             renderer.entities.append(scene.root)
             renderer.activeCamera = scene.camera
@@ -146,8 +153,8 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
                 scene.adjustedPoses = wanted.poses
                 scene.show(wanted.view, in: wanted.size, animated: false)
             }
-            if let wantedTheme { scene.show(wantedTheme, lighting: wantedLighting ?? lighting, animated: false) }
-            blur?.collect(from: scene.root)
+            if let wantedSkin { scene.show(wantedSkin, lighting: wantedLighting ?? lighting, animated: false) }
+            if let wantedPlace { scene.show(wantedPlace) }
             scene.placeFollowsWallClock()
             scene.placeMayMove = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
             self.scene = scene
@@ -169,13 +176,22 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
         wake()
     }
 
-    /// Fades the deck to `theme` and `lighting`.
-    func show(_ theme: TurntableTheme, lighting: TurntableLighting) {
-        guard wantedTheme != theme || wantedLighting != lighting else { return }
-        wantedTheme = theme
+    /// Fades the deck to `skin` and `lighting`.
+    func show(_ skin: TurntableSkin, lighting: TurntableLighting) {
+        guard wantedSkin != skin || wantedLighting != lighting else { return }
+        wantedSkin = skin
         wantedLighting = lighting
         guard let scene else { return }
-        scene.show(theme, lighting: lighting)
+        scene.show(skin, lighting: lighting)
+        wake()
+    }
+
+    /// Moves the deck to `place`, once it is built.
+    func show(_ place: DeckPlace) {
+        guard wantedPlace != place else { return }
+        wantedPlace = place
+        guard let scene else { return }
+        scene.show(place)
         wake()
     }
 
@@ -218,6 +234,7 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
         view?.preferredFramesPerSecond = Self.frameRate
         guard let view, scene != nil else { return }
         wasSeen = isSeen
+        scene?.isDrawn = wasSeen
         if wasSeen {
             unseenTimer?.invalidate()
             unseenTimer = nil
@@ -290,28 +307,27 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
         let showsFirst = onShown != nil && (scene.isDressed || now - (builtAt ?? now) >= Self.dressingWait)
         if showsFirst, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { scene.settleIn() }
 
-        // Without the blur pass, RealityKit draws straight into the window.
-        guard let drawable = view.currentDrawable,
-              let picture = blur == nil ? drawable.texture : picture(sizedLike: drawable.texture),
-              let output = try? RealityRenderer.CameraOutput(.singleProjection(colorTexture: picture)) else { return }
-        frame += 1
-        do {
-            try renderer.updateAndRender(
-                deltaTime: elapsed, cameraOutput: output, actionsAfterRender: [.signal(pictureDrawn, value: frame)]
-            )
-        } catch {
-            return
+        guard let drawable = view.currentDrawable, let commands = queue.makeCommandBuffer() else { return }
+        /// Draws the scene as it stands into `texture`; what `commands` does next waits for it.
+        func draw(into texture: any MTLTexture, after dt: TimeInterval) -> Bool {
+            frame += 1
+            guard let output = try? RealityRenderer.CameraOutput(.singleProjection(colorTexture: texture)),
+                  (try? renderer.updateAndRender(
+                      deltaTime: dt, cameraOutput: output, actionsAfterRender: [.signal(pictureDrawn, value: frame)]
+                  )) != nil else { return false }
+            commands.encodeWaitForEvent(pictureDrawn, value: frame)
+            return true
         }
-        guard let commands = queue.makeCommandBuffer() else { return }
-        commands.encodeWaitForEvent(pictureDrawn, value: frame)
-        if let blur {
-            blur.encode(
-                into: commands, colour: picture, target: drawable.texture, camera: scene.camera,
-                lens: .init(
-                    verticalFOV: TurntableScene.verticalFOV, near: scene.camera.camera.near, far: scene.camera.camera.far
-                ),
-                focusDistance: scene.focusDistance, blur: scene.blur
-            )
+        if let amount = scene.placeFade, let placeFade, let (from, to) = pictures(sizedLike: drawable.texture) {
+            scene.setScene(for: .leaving)
+            guard draw(into: from, after: elapsed) else { return }
+            scene.setScene(for: .arriving)
+            guard draw(into: to, after: 0) else { return }
+            placeFade.encode(into: commands, from: from, to: to, amount: amount, target: drawable.texture)
+        } else {
+            pictures = []
+            if scene.placeFade != nil { scene.setScene(for: .arriving) }
+            guard draw(into: drawable.texture, after: elapsed) else { return }
         }
         commands.present(drawable)
         commands.commit()
@@ -335,14 +351,15 @@ final class DeckRenderer: NSObject, MTKViewDelegate {
         }
     }
 
-    private func picture(sizedLike target: any MTLTexture) -> (any MTLTexture)? {
-        if let picture, picture.width == target.width, picture.height == target.height { return picture }
-        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
-            pixelFormat: Self.pixelFormat, width: target.width, height: target.height, mipmapped: false
-        )
-        descriptor.usage = [.renderTarget, .shaderRead]
-        descriptor.storageMode = .private
-        picture = target.device.makeTexture(descriptor: descriptor)
-        return picture
+    private func pictures(sizedLike target: any MTLTexture) -> (any MTLTexture, any MTLTexture)? {
+        if pictures.count != 2 || pictures[0].width != target.width || pictures[0].height != target.height {
+            let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+                pixelFormat: Self.pixelFormat, width: target.width, height: target.height, mipmapped: false
+            )
+            descriptor.usage = [.renderTarget, .shaderRead]
+            descriptor.storageMode = .private
+            pictures = (0..<2).compactMap { _ in target.device.makeTexture(descriptor: descriptor) }
+        }
+        return pictures.count == 2 ? (pictures[0], pictures[1]) : nil
     }
 }

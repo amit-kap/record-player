@@ -37,12 +37,6 @@ Goal: a user can put the deck in one of four places (Black Studio, Meadow, Shall
 
   Done when: Amit has accepted the place's stills and it is a theme in the panel like the meadow.
 
-- **T53** `feat` **Set up the new Look & Feel panel**
-
-  Amit, 2026-12-21: Theme is the place the deck stands in (Black Studio as default, Meadow, Shallow Creek, Lava Veins), Skins are the deck's finishes (Black as default, which was Studio, then Midnight, Arctic White and Walnut) and Camera is Top (default) and Side. Black Studio is the dark table of 1.1. The Tonearm and Close-up views are removed fully, with their keys and menu items. A theme shows in the panel once it is built.
-
-  Done when: picking a theme in the panel moves the deck there without a jump while a record plays, the theme and the skin are saved, and Amit has accepted the panel.
-
 - **T54** `feat` **Add the Lava Veins theme**
 
   Amit's list for the Look & Feel panel, 2026-12-21: "lava veins". The look is agreed with him from pictures before anything is built.
