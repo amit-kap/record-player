@@ -113,9 +113,9 @@ final class StudioEnvironment: DeckEnvironment {
         mirrorCopy = copy
     }
 
-    /// Takes out of the copy every part that sits wholly on top of the plinth and inside its outline: the platter,
-    /// the arm, the buttons. Seen from above the table, the reflected plinth always hides them, so only the plinth's
-    /// sides and feet are left to draw.
+    /// Takes out of the copy every part that sits on top of the plinth, or is sunk a few millimetres into it, and
+    /// lies inside its outline: the platter, the arm, the buttons, the fader's tray. Seen from above the table, the
+    /// reflected plinth always hides them, so only the plinth's sides and feet are left to draw.
     private func trimToBody(_ copy: Entity) {
         let half = spec.plinthHalfSize
         let logger = Logger(subsystem: "com.amitka.recordplayer", category: "mirror")
@@ -123,7 +123,7 @@ final class StudioEnvironment: DeckEnvironment {
         func sitsOnTop(_ entity: Entity) -> Bool {
             let bounds = entity.visualBounds(recursive: true, relativeTo: root)
             guard !bounds.isEmpty else { return false }
-            return bounds.min.y >= -0.0005
+            return bounds.min.y >= -0.006
                 && bounds.min.x >= -half.x && bounds.max.x <= half.x
                 && bounds.min.z >= -half.y && bounds.max.z <= half.y
         }
@@ -138,7 +138,13 @@ final class StudioEnvironment: DeckEnvironment {
             }
         }
         trim(copy)
-        logger.notice("mirror: left out \(removed, privacy: .public) parts that sit on the plinth")
+        var kept: [String] = []
+        func list(_ entity: Entity) {
+            if entity is ModelEntity { kept.append(entity.name) }
+            entity.children.forEach(list)
+        }
+        list(copy)
+        logger.notice("mirror: left out \(removed, privacy: .public) parts that sit on the plinth, kept \(kept.joined(separator: " "), privacy: .public)")
     }
 
     // MARK: Lamps

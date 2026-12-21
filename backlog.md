@@ -18,6 +18,12 @@
 
   Done when: with the app open in the meadow, turning Reduce Motion on makes the plants stand still and turning it off starts them again.
 
+- **T59** `feat` **Change the speed with the pitch fader**
+
+  Amit: "i want the fader to move interactive - user can drag it up down". Dragging the cap changes the speed of the record and the music together by up to 8% either way, as on the real deck, and the cap clicks into the centre, which is normal speed. First test that MusicKit's `playbackRate` really changes Apple Music catalog songs on the Mac, and whether the pitch follows; if the speed does not change, ask Amit before building.
+
+  Done when: with a real pointer, dragging the cap along its track makes the playing song and the platter faster or slower, the centre brings back normal speed, the time shown and the arm stay in step with the song, and the rest of the deck still answers to clicks and camera drags as before.
+
 ---
 
 ## Open items
@@ -54,16 +60,6 @@ Goal: a user can put the deck in one of two or three real 3D places, each with i
   Done when: the meadow holds 30 frames a second on that Mac, or the app switches to the lighter version there by itself.
 
   Question: no older Mac is within my reach, so the meadow is still measured only on the M5 Pro. Which Mac should it be measured on? The release also runs on Intel, so the slowest supported Mac is an Intel one on macOS 15. Branch `item/T51` (pushed, on top of T47 to T49) adds one command, `RecordPlayer --measure`, that prints the milliseconds a frame in every view and says whether the Mac holds 30 frames a second. On the M5 Pro the meadow takes 3.0 to 4.6 ms a frame at 1920×1080 and 8.2 to 25.1 ms at 5120×2880, about the same as the studio table (2.6 to 3.6 and 9.7 to 22.5), so a frame has room to spare here. No lighter meadow is built; whether one is needed waits for that Mac's numbers.
-
-  Milestone: M9
-
-- **T58** `ux` **Correct the deck to the real one**
-
-  Beside photos of the real deck (`ref/AT-LP140XP`), the model is wrong in shape: the tonearm's place, gimbal, rest and cue lever, the platter's edge, the target light, the headshell and cartridge, and a list of smaller parts and prints (Amit, 2026-12-16: "Fix everything"). The model keeps no branding, the two speed keys stay previous and next, and there is no dust cover.
-
-  Done when: Amit has accepted pictures of the corrected model beside the photos, and the app shows it with the arm still landing on the record's grooves.
-
-  Question: the corrected deck is built and waits on branch `item/T58` (pushed, on top of T47 to T49). Do you accept it? Eleven pictures of it beside the photos and in the app are in `docs/renders/model-fix`. The app builds, the 58 tests pass, and in snapshots the arm parks on its rest and the needle sits in the grooves; `--playback-check` gave no answer in the unsigned build and was stopped after 90 seconds. Still simpler than the real one: the headshell and cartridge (no thick chamfered body, no wires), the finger lift (straight, not a curved horn), the arm rest's clip, and the feet (the real ones have a narrow neck). Left as they are on purpose: the themes' surfaces, so Studio keeps its pebbled powder coat where the real deck is smooth satin, and the camera cards.
 
   Milestone: M9
 

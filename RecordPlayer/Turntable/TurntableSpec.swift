@@ -108,9 +108,13 @@ struct TurntableSpec: Sendable, Identifiable {
     var platterTop: Float
     var recordTop: Float
     var labelRadius: Float
-    /// Height of the arm's pivot frame with the needle in the groove, and how far it rises when lifted.
+    /// Height of the arm's pivot frame, which is level when the needle is in the groove. The arm tips on it, in
+    /// radians: up this far when lifted, and down this far when it lies on its rest. Lifting also raises the pivot
+    /// a little, so the tube clears its rest and the counterweight clears the base under it.
     var armPlayingHeight: Float
-    var armLiftTravel: Float
+    var armLiftAngle: Float
+    var armLiftRise: Float
+    var armRestDroop: Float
     /// How the record moves when it is changed.
     var recordChange: RecordChangeMotion
 
@@ -122,6 +126,10 @@ struct TurntableSpec: Sendable, Identifiable {
     /// Metres one unit of the model's surface coordinates covers (`GRAIN_TILE` in the model script), so a theme's
     /// surface is laid at its real size.
     var surfaceUnit: Float
+    /// How much each material of the model mirrors, by its name in the model file: `specular` in the model script.
+    /// RealityKit reads a material's other values from the file but gives every one the default 0.5 here, which
+    /// turns the deck's blacks grey.
+    var specular: [String: Float]
 
     var views: [TurntableCameraView: CameraPose]
 
@@ -152,37 +160,43 @@ extension TurntableSpec {
         modelFile: "Turntable",
         geometry: .standard,
         controls: [
-            .startStop: Control(centre: [-0.199, 0.147], halfSize: [0.016, 0.016], partName: "BtnStart"),
-            .previous: Control(centre: [-0.1585, 0.160], halfSize: [0.012, 0.006], partName: "BtnPrev"),
-            .next: Control(centre: [-0.1335, 0.160], halfSize: [0.012, 0.006], partName: "BtnNext"),
+            .startStop: Control(centre: [-0.1959, 0.1478], halfSize: [0.015, 0.015], partName: "BtnStart"),
+            .previous: Control(centre: [-0.1521, 0.1597], halfSize: [0.0081, 0.005], partName: "BtnPrev"),
+            .next: Control(centre: [-0.1299, 0.1597], halfSize: [0.0081, 0.005], partName: "BtnNext"),
         ],
         spinPart: "Spin",
         armPart: "Arm",
         strobeLampPart: "StrobeLamp",
         strobeDotsPart: "StrobeDots",
-        strobeLightPosition: [-0.186, 0.012, 0.105],
+        strobeLightPosition: [-0.1815, 0.010, 0.1002],
         // 180 dots pass the lamp 100 times a second at exactly 33⅓ rpm; the other rows are for other speeds
         // and mains frequencies, so at 33⅓ they creep.
         strobeRows: [
-            StrobeRow(radius: 0.1640, height: 0.01910, count: 180, dotRadius: 0.00135),
-            StrobeRow(radius: 0.1603, height: 0.01947, count: 176, dotRadius: 0.00125),
-            StrobeRow(radius: 0.1568, height: 0.01982, count: 172, dotRadius: 0.00115),
-            StrobeRow(radius: 0.1535, height: 0.02015, count: 168, dotRadius: 0.00105),
+            StrobeRow(radius: 0.1623, height: 0.00558, count: 180, dotRadius: 0.00103),
+            StrobeRow(radius: 0.1591, height: 0.00792, count: 176, dotRadius: 0.00165),
+            StrobeRow(radius: 0.1562, height: 0.01003, count: 172, dotRadius: 0.00105),
+            StrobeRow(radius: 0.1533, height: 0.01214, count: 168, dotRadius: 0.00108),
         ],
         strobeFlashRate: 100,
-        strobeBand: (inner: [0.1522, 0.01998], outer: [0.1653, 0.01852]),
+        strobeBand: (inner: [0.1513, 0.0136], outer: [0.1642, 0.0042]),
         groundHeight: -0.090,
         plinthHalfSize: [0.226, 0.176],
-        platterTop: 0.022,
-        recordTop: 0.024,
+        platterTop: 0.0166,
+        recordTop: 0.0186,
         labelRadius: 0.05,
-        armPlayingHeight: 0.040,
-        armLiftTravel: 0.010,
+        armPlayingHeight: 0.0334,
+        armLiftAngle: 1.6 * .pi / 180,
+        armLiftRise: 0.001,
+        armRestDroop: 1.15 * .pi / 180,
         recordChange: RecordChangeMotion(lift: 0.06, slide: 0.10, slideDirection: [-0.7, -0.7], dropHeight: 0.08),
-        armGrabHeight: 0.035,
-        buttonHeight: 0.008,
-        armGrabDistance: 0.040,  // the tube bows up to 34 mm off the pivot-to-stylus line
+        armGrabHeight: 0.033,
+        buttonHeight: 0.004,
+        armGrabDistance: 0.040,  // the tube bows up to 32 mm off the pivot-to-stylus line
         surfaceUnit: 0.022,
+        specular: [
+            "Plinth": 0.22, "Felt": 0.12, "Rubber": 0.25, "FootRubber": 0.35, "Speckle": 0.18, "PadBlack": 0.35,
+            "PaletteMatte": 0.08, "PaletteSatin": 0.22,
+        ],
         views: [
             .top: CameraPose(yaw: 0, elevation: 90, halfExtent: [0.230, 0.180]),
             // The product three-quarter shot (ref/AT-LP140XP/side-view.png), feet included.
@@ -195,7 +209,7 @@ extension TurntableSpec {
             ),
             // The label up close, from the front and above, with the grooves falling away out of focus.
             .closeUp: CameraPose(
-                yaw: 15, elevation: 42, halfExtent: [0.105, 0.066], offset: [-0.048, 0.024, 0], blur: 0.30
+                yaw: 15, elevation: 42, halfExtent: [0.105, 0.066], offset: [-0.0452, 0.0186, -0.0006], blur: 0.30
             ),
         ]
     )
