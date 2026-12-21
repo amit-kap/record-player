@@ -1,10 +1,10 @@
 ## Inbox
 
-- **T47** `feat` **Drag the pitch fader on the deck**
+- **T47** `feat` **Change the speed with the pitch fader**
 
-  Amit: "i want the fader to move interactive - user can drag it up down". The cap follows the pointer along its track and stays where it is left. It needs the deck model of T46, where the cap is its own part.
+  Amit: "i want the fader to move interactive - user can drag it up down". Dragging the cap changes the speed of the record and the music together by up to 8% either way, as on the real deck, and the cap clicks into the centre, which is normal speed. First test that MusicKit's `playbackRate` really changes Apple Music catalog songs on the Mac, and whether the pitch follows; if the speed does not change, ask Amit before building.
 
-  Done when: dragging the cap with a real pointer moves it up and down within the track, and the rest of the deck still answers to clicks and camera drags as before.
+  Done when: with a real pointer, dragging the cap along its track makes the playing song and the platter faster or slower, the centre brings back normal speed, the time shown and the arm stay in step with the song, and the rest of the deck still answers to clicks and camera drags as before.
 
 ---
 
