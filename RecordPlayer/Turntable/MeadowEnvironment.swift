@@ -328,7 +328,8 @@ final class MeadowEnvironment: DeckEnvironment {
             let latitude = (0.5 - (Float(y) + 0.5) / Float(height)) * .pi
             for x in 0..<width {
                 let longitude = ((Float(x) + 0.5) / Float(width) - 0.5) * 2 * .pi
-                let direction = SIMD3<Float>(cos(latitude) * sin(longitude), sin(latitude), cos(latitude) * cos(longitude))
+                // The renderer looks at the middle of the picture away from the viewer, toward -z.
+                let direction = SIMD3<Float>(cos(latitude) * sin(longitude), sin(latitude), -cos(latitude) * cos(longitude))
                 let near = max(0, simd_dot(direction, sun))
                 let low = pow(1 - abs(direction.y), 3)
                 var colour = zenith + (haze - zenith) * low + glow * (0.25 * pow(near, 5) + 4 * pow(near, 48))
