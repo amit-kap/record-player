@@ -76,7 +76,7 @@ def pose_arm(arm):
     c, s = math.cos(-PLAY_SWING), math.sin(-PLAY_SWING)
     direction = Vector((to_spindle.x * c - to_spindle.y * s, to_spindle.x * s + to_spindle.y * c))
     arm.rotation_euler = (0, 0, math.atan2(direction.x, direction.y))
-    arm.location.z = tt.ARM_AXIS_HEIGHT + 0.002  # needle on the record
+    arm.location.z = tt.ARM_AXIS_HEIGHT  # needle on the record
 
 
 def light_lamp():
@@ -89,7 +89,7 @@ def light_lamp():
     glow.data.color = (0.3, 0.5, 1)
     glow.data.energy = 0.25
     glow.data.shadow_soft_size = 0.004
-    glow.location = tt.table(-0.1855, 0.105, 0.010)
+    glow.location = tt.table(-0.1815, 0.1002, 0.010)
     bpy.context.collection.objects.link(glow)
 
 

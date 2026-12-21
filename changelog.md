@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T46** `ux` Match the deck model to the real deck: the deck is rebuilt from photos and the manual, tonearm first; the arm lies in its rest and lifts clear before it swings, the blue lamp goes dark when the platter stops, and the camera cards show the new deck. Amit scored it about 85; checked with the tests, the playback check and a real pointer, with CPU level with the old model.
 - **T42** dropped: Amit removed it on 2026-12-20; the lighting cards are deleted in the environments work (T50).
 - **T18** dropped: Amit removed it on 2026-12-20; the close-up view's CPU cost was not measured again.
 - **T2** dropped: Amit removed it on 2026-12-20 until further notice; playback over an iPhone hotspot stays a known limit in `docs/prd.md`.
