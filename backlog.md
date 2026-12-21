@@ -1,5 +1,11 @@
 ## Inbox
 
+- **T47** `feat` **Drag the pitch fader on the deck**
+
+  Amit: "i want the fader to move interactive - user can drag it up down". The cap follows the pointer along its track and stays where it is left. It needs the deck model of T46, where the cap is its own part.
+
+  Done when: dragging the cap with a real pointer moves it up and down within the track, and the rest of the deck still answers to clicks and camera drags as before.
+
 ---
 
 ## Open items
