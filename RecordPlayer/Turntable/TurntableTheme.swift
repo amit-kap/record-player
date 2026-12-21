@@ -35,7 +35,6 @@ struct TurntableTheme: Sendable, Identifiable, Equatable {
         var color: SIMD3<Float>
         var roughness: Float
         var metallic: Float
-        var specular: Float = 0.5
     }
 
     /// Parts of the model file, by name, refinished for this theme. Parts not named keep the model's own finish.
@@ -89,7 +88,7 @@ struct TurntableTheme: Sendable, Identifiable, Equatable {
     static let studio = TurntableTheme(
         id: "studio",
         title: "Studio",
-        // Satin paint, as on the real deck: a grain so faint that the top mirrors a soft light as one broad sheen.
+        // Textured powder coat: a fine pebbled grain and cloudy roughness that breaks the highlights up.
         textures: bodyTexture(PartTexture(name: "powder", tile: 0.066)),
         surface: Surface(finish: Finish(white: 0.30, roughness: 0.3, metallic: 1), brushed: 0.0, mirror: 0.7, studio: 1.0),
         strobeDots: Finish(white: 0.42, roughness: 0.5, metallic: 0),

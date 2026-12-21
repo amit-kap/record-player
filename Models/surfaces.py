@@ -74,12 +74,12 @@ def linear_to_srgb(c):
 
 
 def powder():
-    """Studio: the real deck's satin paint. A fine pebbled grain over a softer orange-peel, both faint: the photos
-    show an almost smooth sheen (T46). One repeat covers 66 mm."""
+    """Studio: textured powder coat on metal. A fine pebbled grain over a softer orange-peel, and cloudy roughness
+    that breaks the highlights up. One repeat covers 66 mm."""
     n = 1024
     height = 0.45 * field(n, 11, 0.17, 0.07) + 0.55 * field(n, 12, 0.03, 0.012)
-    write_png("powder-normal", normal_map(height, 0.12))
-    rough = 1 + 0.015 * field(n, 13, 0, 0.004) + 0.035 * field(n, 14, 0.03, 0.012)
+    write_png("powder-normal", normal_map(height, 0.9))
+    rough = 1 + 0.045 * field(n, 13, 0, 0.004) + 0.12 * field(n, 14, 0.03, 0.012)
     write_png("powder-roughness", roughness_map(rough))
 
 

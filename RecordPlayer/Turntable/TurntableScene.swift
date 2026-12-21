@@ -74,12 +74,6 @@ final class TurntableScene {
     private var platter = PlatterMotion()
     /// 0 = needle on the record, 1 = arm raised.
     private var lift: Float = 1
-    /// 1 = the raised arm is laid down on its rest, 0 = held clear of it.
-    private var parked: Float = 1
-    /// How far the arm tips up from level right now, in radians; below zero on its rest.
-    private var armPitch: Float { lift * spec.armLiftAngle * (1 - parked) - spec.armRestDroop * parked }
-    /// How far its pivot is raised right now.
-    private var armRise: Float { lift * spec.armLiftRise * (1 - parked) }
     private var buttons: [TurntableControl: Entity] = [:]
     private var buttonRest: [TurntableControl: SIMD3<Float>] = [:]
     /// The record turns with the platter but is built in code, so it has its own upright frame.
@@ -227,7 +221,7 @@ final class TurntableScene {
     var focusDistance: Float {
         guard pose.followsStylus else { return simd_length(sceneCamera.position - sceneCamera.target) }
         let tip = geometry.stylusPosition(swing: currentSwing)
-        return simd_length(sceneCamera.position - [tip.x, spec.recordTop + armRise + sin(armPitch) * geometry.armLength, tip.y])
+        return simd_length(sceneCamera.position - [tip.x, spec.recordTop + lift * spec.armLiftTravel, tip.y])
     }
 
     private func fittedCamera() -> SceneCamera {
@@ -382,13 +376,12 @@ final class TurntableScene {
         guard a != nil || b != nil || maps != nil || opacity != nil else { return original }
         return original.map { material in
             guard var refinished = material as? PhysicallyBasedMaterial else { return material }
-            let own = (refinished.baseColor.tint, refinished.roughness.scale, refinished.metallic.scale, refinished.specular.scale)
+            let own = (refinished.baseColor.tint, refinished.roughness.scale, refinished.metallic.scale)
             let a = a.map(Self.look) ?? own
             let b = b.map(Self.look) ?? own
             refinished.baseColor.tint = a.0.blended(withFraction: CGFloat(t), of: b.0) ?? b.0
             refinished.roughness.scale = a.1 + (b.1 - a.1) * t
             refinished.metallic.scale = a.2 + (b.2 - a.2) * t
-            refinished.specular.scale = a.3 + (b.3 - a.3) * t
             if let surface, let maps {
                 refinished.normal = .init(texture: .init(maps.normal))
                 refinished.roughness = .init(
@@ -414,9 +407,9 @@ final class TurntableScene {
         entity.components.set(light)
     }
 
-    private static func look(_ finish: TurntableTheme.PartFinish) -> (NSColor, Float, Float, Float) {
+    private static func look(_ finish: TurntableTheme.PartFinish) -> (NSColor, Float, Float) {
         let c = finish.color
-        return (NSColor(srgbRed: CGFloat(c.x), green: CGFloat(c.y), blue: CGFloat(c.z), alpha: 1), finish.roughness, finish.metallic, finish.specular)
+        return (NSColor(srgbRed: CGFloat(c.x), green: CGFloat(c.y), blue: CGFloat(c.z), alpha: 1), finish.roughness, finish.metallic)
     }
 
     private static func mix(_ a: TurntableLighting.Lamp, _ b: TurntableLighting.Lamp, _ t: Float) -> TurntableLighting.Lamp {
@@ -446,10 +439,7 @@ final class TurntableScene {
     func update(deltaTime: Float, model: TurntableModel) {
         let dt = min(deltaTime, 0.1)
 
-        // The arm rises off its rest before it swings, so the tube does not pass through the rest's side.
-        parked += (parkedTarget(for: model) - parked) * (1 - exp(-dt * 12))
-        let isFree = 1 - simd_smoothstep(0.05, 0.25, parked)
-        let follow: Float = (model.isDragging ? 28 : 7) * (parkedTarget(for: model) == 1 ? 1 : isFree)
+        let follow: Float = model.isDragging ? 28 : 7
         currentSwing += (model.targetSwing - currentSwing) * (1 - exp(-dt * follow))
 
         let arrived = abs(model.targetSwing - currentSwing) < 0.004
@@ -496,8 +486,7 @@ final class TurntableScene {
         else { return false }
         let arrived = abs(model.targetSwing - currentSwing) < 0.0002
         let liftTarget: Float = model.isNeedleDown && arrived && !model.isCueing ? 0 : 1
-        guard arrived, abs(liftTarget - lift) < 0.002, abs(parkedTarget(for: model) - parked) < 0.002,
-              abs(pose.blur - blur) < 0.002 else { return false }
+        guard arrived, abs(liftTarget - lift) < 0.002, abs(pose.blur - blur) < 0.002 else { return false }
         return buttons.keys.allSatisfy { control in
             abs((model.pressedControl == control ? 1 : 0) - (buttonTravel[control] ?? 0)) < 0.01
         }
@@ -512,7 +501,7 @@ final class TurntableScene {
         else { return false }
         let liftTarget: Float = model.isNeedleDown && !model.isCueing ? 0 : 1
         guard abs(model.targetSwing - currentSwing) < 0.002, abs(liftTarget - lift) < 0.002,
-              abs(parkedTarget(for: model) - parked) < 0.002, abs(pose.blur - blur) < 0.002 else { return false }
+              abs(pose.blur - blur) < 0.002 else { return false }
         return buttons.keys.allSatisfy { (buttonTravel[$0] ?? 0) < 0.01 }
     }
 
@@ -816,9 +805,9 @@ final class TurntableScene {
         mirrorCopy = copy
     }
 
-    /// Takes out of the copy every part that sits on top of the plinth, or is sunk a few millimetres into it, and
-    /// lies inside its outline: the platter, the arm, the buttons, the fader's tray. Seen from above the table, the
-    /// reflected plinth always hides them, so only the plinth's sides and feet are left to draw.
+    /// Takes out of the copy every part that sits wholly on top of the plinth and inside its outline: the platter,
+    /// the arm, the buttons. Seen from above the table, the reflected plinth always hides them, so only the plinth's
+    /// sides and feet are left to draw.
     private func trimToBody(_ copy: Entity) {
         let half = spec.plinthHalfSize
         let logger = Logger(subsystem: "com.amitka.recordplayer", category: "mirror")
@@ -826,7 +815,7 @@ final class TurntableScene {
         func sitsOnTop(_ entity: Entity) -> Bool {
             let bounds = entity.visualBounds(recursive: true, relativeTo: root)
             guard !bounds.isEmpty else { return false }
-            return bounds.min.y >= -0.006
+            return bounds.min.y >= -0.0005
                 && bounds.min.x >= -half.x && bounds.max.x <= half.x
                 && bounds.min.z >= -half.y && bounds.max.z <= half.y
         }
@@ -841,27 +830,13 @@ final class TurntableScene {
             }
         }
         trim(copy)
-        var kept: [String] = []
-        func list(_ entity: Entity) {
-            if entity is ModelEntity { kept.append(entity.name) }
-            entity.children.forEach(list)
-        }
-        list(copy)
-        logger.notice("mirror: left out \(removed, privacy: .public) parts that sit on the plinth, kept \(kept.joined(separator: " "), privacy: .public)")
-    }
-
-    /// The arm lies down once it is home, and rises off its rest as soon as it is picked up or sent out.
-    private func parkedTarget(for model: TurntableModel) -> Float {
-        let goingHome = !model.isDragging && model.targetSwing > geometry.restSwing - 0.0005
-        return goingHome && abs(model.targetSwing - currentSwing) < 0.008 ? 1 : 0
+        logger.notice("mirror: left out \(removed, privacy: .public) parts that sit on the plinth")
     }
 
     private func poseArm() {
-        arm.setPosition([geometry.pivot.x, spec.armPlayingHeight + armRise, geometry.pivot.y], relativeTo: root)
+        arm.setPosition([geometry.pivot.x, spec.armPlayingHeight + lift * spec.armLiftTravel, geometry.pivot.y], relativeTo: root)
         let yaw = simd_quatf(angle: geometry.yaw(swing: currentSwing), axis: [0, 1, 0])
-        // The arm is modelled along +z, so turning it back about x tips its front up.
-        let pitch = simd_quatf(angle: -armPitch, axis: [1, 0, 0])
-        arm.setOrientation(yaw * pitch * armBase, relativeTo: root)
+        arm.setOrientation(yaw * armBase, relativeTo: root)
     }
 
     // MARK: Building
@@ -878,25 +853,11 @@ final class TurntableScene {
         root.addChild(ground)
     }
 
-    /// Gives each material the mirror strength it was modelled with (see `TurntableSpec.specular`).
-    private func applySpecular(to entity: Entity) {
-        if let part = entity as? ModelEntity {
-            part.model?.materials = (part.model?.materials ?? []).map { material in
-                guard var finish = material as? PhysicallyBasedMaterial,
-                      let specular = finish.name.flatMap({ spec.specular[$0] }) else { return material }
-                finish.specular = .init(scale: specular)
-                return finish
-            }
-        }
-        entity.children.forEach(applySpecular)
-    }
-
     private func loadModel() async throws {
         guard let url = Bundle.main.url(forResource: spec.modelFile, withExtension: "usdz") else {
             throw TurntableSceneError.modelMissing
         }
         let model = try await Entity(contentsOf: url)
-        applySpecular(to: model)
         root.addChild(model)
         deck = model
 
@@ -938,9 +899,6 @@ final class TurntableScene {
         } else {
             lamp.baseColor = .init(tint: NSColor(red: 0.03, green: 0.05, blue: 0.14, alpha: 1))
             lamp.roughness = 0.3
-            // Set to nothing outright: a glow left unset keeps the lit lamp's, and the window stays blue.
-            lamp.emissiveColor = .init(color: .black)
-            lamp.emissiveIntensity = 0
         }
         func apply(_ entity: Entity) {
             if let model = entity as? ModelEntity {
