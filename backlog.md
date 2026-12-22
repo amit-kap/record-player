@@ -24,6 +24,12 @@
 
   Done when: with a real pointer, dragging the cap along its track makes the playing song and the platter faster or slower, the centre brings back normal speed, the time shown and the arm stay in step with the song, and the rest of the deck still answers to clicks and camera drags as before.
 
+- **T62** `ux` **Centre the player in view 2**
+
+  Amit, 2026-12-22: "view 2 should be moved a bit so the player is centered in frame". In a 1920×1080 frame the player sits 28 px too low and 21 px too far left. The Side camera slides, with the same angle and zoom: `offset` in `TurntableSpec` goes from [0, -0.045, 0] to about [-0.005, -0.054, 0.012]. It changes every theme.
+
+  Done when: in view 2 the space left and right of the player is equal, and so is the space above and below it, no theme shows its edge in a window up to 21:9, and the view's picture in the Look & Feel panel matches.
+
 ---
 
 ## Open items
@@ -33,7 +39,7 @@ Goal: a user can put the deck in one of four places (Studio, Meadow, Shallow Cre
 
 - **T52** `feat` **Add the Shallow Creek theme**
 
-  Amit's list for the Look & Feel panel, 2026-12-21: "shallow creak". The deck stands in a shallow creek. The look is agreed with him from pictures before anything is built; it takes the place of the liquid chrome drafts.
+  Amit's list for the Look & Feel panel, 2026-12-21: "shallow creak". The deck stands in a shallow creek. The look is agreed with him from pictures before anything is built; it takes the place of the liquid chrome drafts. The pictures were closed by Amit on 2026-12-22 with round 6 (`docs/renders/shallow-creek/06-creek-shallow-side.jpg` and `-top.jpg`): the deck dry on a pale granite slab that slopes into shallow green water. What is left is building it in the app.
 
   Done when: Amit has accepted the place's stills and it is a theme in the panel like the meadow.
 
