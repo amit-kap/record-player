@@ -85,7 +85,7 @@ struct HUDGlass: View {
 
     var body: some View {
         shape.fill(.ultraThinMaterial)
-            .overlay(shape.fill(Color.hudPanel.opacity(0.4 + 0.08 * panel)))
+            .overlay(shape.fill(Color.hudPanel.opacity(0.2 + 0.06 * panel)))
             .overlay(shape.strokeBorder(Self.border, lineWidth: 1))
     }
 

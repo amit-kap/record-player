@@ -334,7 +334,7 @@ struct HUDSearchPanel: View {
 
     private func header(_ title: String) -> some View {
         Text(title)
-            .hudLabelStyle(0.45)
+            .hudLabelStyle(0.66)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 18)
             .padding(.bottom, 8)

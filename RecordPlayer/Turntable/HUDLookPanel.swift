@@ -64,7 +64,7 @@ struct HUDLookPanel: View {
     private func section(_ title: String, count: Int, @ViewBuilder card: @escaping (Int) -> some View) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
-                .hudLabelStyle(0.45)
+                .hudLabelStyle(0.66)
             Grid(alignment: .topLeading, horizontalSpacing: 8, verticalSpacing: 12) {
                 ForEach(Array(stride(from: 0, to: count, by: 2)), id: \.self) { first in
                     GridRow {
