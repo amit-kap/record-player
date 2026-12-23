@@ -28,12 +28,6 @@
 
 ## Open items
 
-- **T64** `ux` **Give the panels one header style**
-
-  There are three kinds of header: Look & Feel has a small centred label, Now Playing has a centred status with a back button, and Music Library has a status on the left above a large title.
-
-  Done when: the three screens share one header layout that Amit has picked from a picture.
-
 - **T66** `ux` **Show the real deck on skin cards**
 
   The Skins cards show a generic record on a coloured background, while the Theme and Camera cards show the real deck. Black and Midnight are hard to tell apart.

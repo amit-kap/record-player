@@ -160,6 +160,57 @@ struct HUDCloseButton: View {
     }
 }
 
+/// The one header of every screen in both side panels: a small label in the middle, after a dot where there is a state
+/// to tell, with the X at the right and, where there is a way back, an arrow at the left (Amit, 2026-12-23).
+struct HUDPanelHeader: View {
+    let title: String
+    var dot: Color?
+    /// The way back to Music Library, on the player.
+    var back: (() -> Void)?
+    let closeLabel: String
+    let closeHelp: String
+    let close: () -> Void
+
+    var body: some View {
+        ZStack {
+            HStack(spacing: 8) {
+                if let dot {
+                    Circle()
+                        .fill(dot)
+                        .frame(width: 5, height: 5)
+                }
+                Text(title)
+                    .hudLabelStyle(0.6)
+                    .lineLimit(1)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            HStack(spacing: 0) {
+                if let back { backButton(back) }
+                Spacer(minLength: 0)
+                HUDCloseButton(label: closeLabel, help: closeHelp, action: close)
+                    .padding(.trailing, -4)
+            }
+        }
+        .frame(height: 24)
+        .padding(.bottom, 16)
+        .accessibilityElement(children: .contain)
+    }
+
+    private func backButton(_ back: @escaping () -> Void) -> some View {
+        Button(action: back) {
+            Image(systemName: "chevron.left")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.85))
+                .frame(width: 24, height: 24)
+                .background(Circle().fill(.white.opacity(0.08)))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .help("Music Library")
+        .accessibilityLabel("Back to Music Library")
+    }
+}
+
 struct HUDButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         HUDButtonBody(configuration: configuration)

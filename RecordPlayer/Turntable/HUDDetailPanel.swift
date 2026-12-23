@@ -102,42 +102,6 @@ private extension View {
     }
 }
 
-/// What the turntable is doing and the button that hides the panel, with `leading` before them and `trailing`
-/// between them.
-struct HUDPanelHeader<Leading: View, Trailing: View>: View {
-    let model: TurntableModel
-    let hide: () -> Void
-    @ViewBuilder var leading: () -> Leading
-    @ViewBuilder var trailing: () -> Trailing
-
-    var body: some View {
-        HStack(spacing: 8) {
-            leading()
-            Circle()
-                .fill(model.isPlaying ? Color.hudAccent : .white.opacity(0.25))
-                .frame(width: 5, height: 5)
-            Text(state)
-                .hudLabelStyle(0.6)
-                .lineLimit(1)
-            Spacer(minLength: 0)
-            trailing()
-            HUDCloseButton(label: "Hide playback", help: "Hide playback (H)", action: hide)
-        }
-        .frame(height: 24)
-        .padding(.trailing, -4)
-        .accessibilityElement(children: .contain)
-    }
-
-    private var state: String {
-        if model.change != nil { return "Changing record" }
-        if model.record == nil { return "Empty" }
-        if model.isLoadingSound { return "Loading" }
-        if model.problem != nil { return "Stopped" }
-        guard model.nowPlaying != nil else { return "Ready" }
-        return model.isPlaying ? "Now playing" : "Paused"
-    }
-}
-
 /// The player: the cover, the song under the needle, its controls and the record's tracks. The back arrow returns to
 /// the search.
 private struct HUDPlayerScreen: View {
@@ -153,7 +117,6 @@ private struct HUDPlayerScreen: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-                .padding(.bottom, 10)
             if model.record == nil, model.change == nil {
                 empty
             } else {
@@ -193,24 +156,22 @@ private struct HUDPlayerScreen: View {
 
     // MARK: Header
 
-    /// Back to the search, then the state and hide.
+    /// Back to the search, then the state and close.
     private var header: some View {
-        HUDPanelHeader(model: model, hide: hide) {
-            Button(action: back) {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.85))
-                    .frame(width: 24, height: 24)
-                    .background(Circle().fill(.white.opacity(0.08)))
-                    .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .help("Music Library")
-            .accessibilityLabel("Back to Music Library")
-            Spacer(minLength: 0)
-        } trailing: {
-            EmptyView()
-        }
+        HUDPanelHeader(
+            title: state, dot: model.isPlaying ? .hudAccent : .white.opacity(0.25), back: back,
+            closeLabel: "Hide playback", closeHelp: "Hide playback (H)", close: hide
+        )
+    }
+
+    /// What the turntable is doing.
+    private var state: String {
+        if model.change != nil { return "Changing record" }
+        if model.record == nil { return "Empty" }
+        if model.isLoadingSound { return "Loading" }
+        if model.problem != nil { return "Stopped" }
+        guard model.nowPlaying != nil else { return "Ready" }
+        return model.isPlaying ? "Now playing" : "Paused"
     }
 
     // MARK: Empty

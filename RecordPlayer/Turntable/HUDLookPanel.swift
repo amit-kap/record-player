@@ -54,20 +54,9 @@ struct HUDLookPanel: View {
     }
 
     private var header: some View {
-        HStack(spacing: 8) {
-            // As wide as the hide button, so the title is centred.
-            Color.clear.frame(width: 24, height: 1)
-            Spacer(minLength: 0)
-            Text("Look & Feel")
-                .hudLabelStyle(0.6)
-                .lineLimit(1)
-            Spacer(minLength: 0)
-            HUDCloseButton(label: "Hide look and feel", help: "Hide look and feel (L)", action: hide)
-        }
-        .frame(height: 24)
-        .padding(.leading, -4)
-        .padding(.trailing, -4)
-        .accessibilityElement(children: .contain)
+        HUDPanelHeader(
+            title: "Look & Feel", closeLabel: "Hide look and feel", closeHelp: "Hide look and feel (L)", close: hide
+        )
     }
 
     /// A titled grid of cards, two to a row. Not lazy: every card is built with the panel, so they all slide in with

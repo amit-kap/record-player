@@ -94,13 +94,9 @@ struct HUDSearchPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HUDPanelHeader(model: model, hide: hide) { EmptyView() } trailing: { EmptyView() }
-                .padding(.bottom, 10)
-            Text("Music Library")
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.95))
-                .accessibilityAddTraits(.isHeader)
-                .padding(.bottom, 14)
+            HUDPanelHeader(
+                title: "Music Library", closeLabel: "Hide playback", closeHelp: "Hide playback (H)", close: hide
+            )
             searchField
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

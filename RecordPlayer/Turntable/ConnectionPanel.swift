@@ -11,7 +11,6 @@ struct ConnectionPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-                .padding(.bottom, 24)
             VStack(alignment: .leading, spacing: 8) {
                 Text(copy.title)
                     .font(.system(size: 20, weight: .semibold))
@@ -39,17 +38,9 @@ struct ConnectionPanel: View {
     // MARK: Header
 
     private var header: some View {
-        HStack(spacing: 8) {
-            Circle()
-                .fill(dotColor)
-                .frame(width: 5, height: 5)
-            Text(copy.status)
-                .hudLabelStyle(0.6)
-            Spacer()
-            HUDCloseButton(label: "Hide playback", help: "Hide playback (H)", action: hide)
-        }
-        .frame(height: 24)
-        .padding(.trailing, -4)
+        HUDPanelHeader(
+            title: copy.status, dot: dotColor, closeLabel: "Hide playback", closeHelp: "Hide playback (H)", close: hide
+        )
     }
 
     private var dotColor: Color {
