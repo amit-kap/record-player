@@ -76,7 +76,10 @@ struct ContentView: View {
                 }
             }
             .animation(HUDMotion.panel(reduceMotion: reduceMotion), value: toast)
-            .onContinuousHover { _ in pointer.moved() }
+            .onContinuousHover(coordinateSpace: .global) { phase in
+                if case .active(let at) = phase { pointer.location = at } else { pointer.location = nil }
+                pointer.moved()
+            }
             .onAppear { pointer.moved() }
             .overlay(alignment: .topTrailing) {
                 if isAdjustingCamera {

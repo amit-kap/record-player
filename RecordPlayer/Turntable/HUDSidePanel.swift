@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// One side's round button and its panel as a single piece of glass (Amit, 2026-12-23: "Build option 1"): the button
-/// grows into the panel while its icon turns into the X, and closing plays it backwards. With Reduce Motion the two
-/// crossfade in place.
+/// grows into the panel while its icon turns into the X where it stands, and closing plays it backwards. Only the glass
+/// moves: the icon and the panel's content keep their places. With Reduce Motion the two crossfade.
 struct HUDSidePanel<Content: View>: View {
     let edge: HorizontalEdge
     let isOpen: Bool
@@ -19,8 +19,8 @@ struct HUDSidePanel<Content: View>: View {
     var body: some View {
         GeometryReader { window in
             HUDSidePanelGlass(
-                progress: isOpen ? 1 : 0, window: window.size, edge: edge, symbol: symbol,
-                isIdle: pointer.isIdle, reduceMotion: reduceMotion,
+                progress: isOpen ? 1 : 0, isOpen: isOpen, window: window.size, edge: edge, symbol: symbol,
+                isIdle: pointer.isIdle, isHovered: isIconHovered(in: window), reduceMotion: reduceMotion,
                 button: HUDButton(symbol: symbol, label: label, help: help, action: open), content: content
             )
         }
@@ -28,15 +28,55 @@ struct HUDSidePanel<Content: View>: View {
         .animation(HUDMotion.open(reduceMotion: reduceMotion), value: isOpen)
         .animation(.easeOut(duration: pointer.isIdle ? 0.6 : 0.15), value: pointer.isIdle)
     }
+
+    /// Whether the pointer rests on the icon, as after a click on it.
+    private func isIconHovered(in window: GeometryProxy) -> Bool {
+        guard let at = pointer.location else { return false }
+        let origin = window.frame(in: .global).origin
+        return HUDSidePanelFrames.button(edge, in: window.size).offsetBy(dx: origin.x, dy: origin.y).contains(at)
+    }
+}
+
+/// Where a side's button and panel are in the window.
+private enum HUDSidePanelFrames {
+    static let buttonSide: CGFloat = 30
+
+    static func button(_ edge: HorizontalEdge, in window: CGSize) -> CGRect {
+        CGRect(
+            x: edge == .leading ? 25 : window.width - 25 - buttonSide, y: HUDLayout.showButtonTop,
+            width: buttonSide, height: buttonSide
+        )
+    }
+
+    static func panel(_ edge: HorizontalEdge, in window: CGSize) -> CGRect {
+        CGRect(
+            x: edge == .leading ? HUDLayout.inset : window.width - HUDLayout.inset - HUDLayout.detailWidth,
+            y: HUDLayout.panelTop, width: HUDLayout.detailWidth,
+            height: max(0, window.height - HUDLayout.panelTop - HUDLayout.inset)
+        )
+    }
+}
+
+/// The part of a view the glass covers, so the view can stand still under it.
+private struct HUDGlassClip: Shape {
+    let rect: CGRect
+    let radius: CGFloat
+
+    func path(in _: CGRect) -> Path {
+        RoundedRectangle(cornerRadius: radius, style: .continuous).path(in: rect)
+    }
 }
 
 /// The glass at one moment between button (`progress` 0) and panel (1). It goes a little past 1 as it lands.
 private struct HUDSidePanelGlass<Content: View>: View, Animatable {
     var progress: CGFloat
+    /// Which way it is going.
+    let isOpen: Bool
     let window: CGSize
     let edge: HorizontalEdge
     let symbol: String
     let isIdle: Bool
+    let isHovered: Bool
     let reduceMotion: Bool
     let button: HUDButton
     @ViewBuilder let content: () -> Content
@@ -46,45 +86,43 @@ private struct HUDSidePanelGlass<Content: View>: View, Animatable {
         set { progress = newValue }
     }
 
-    private static var buttonSide: CGFloat { 30 }
+    private static var buttonSide: CGFloat { HUDSidePanelFrames.buttonSide }
 
     var body: some View {
-        let glass = glassFrame
-        let shape = RoundedRectangle(
-            cornerRadius: reduceMotion ? 10 : mix(Self.buttonSide / 2, 10, min(progress, 1)), style: .continuous
-        )
+        let glass = glassFrame, panel = panelFrame, place = buttonFrame
+        let radius = reduceMotion ? 10 : mix(Self.buttonSide / 2, 10, min(progress, 1))
         ZStack(alignment: .topLeading) {
             if reduceMotion, progress < 1 {
                 surface(RoundedRectangle(cornerRadius: Self.buttonSide / 2, style: .continuous), panel: 0)
-                    .overlay { button }
-                    .frame(width: buttonFrame.width, height: buttonFrame.height)
-                    .offset(x: buttonFrame.minX, y: buttonFrame.minY)
+                    .frame(width: place.width, height: place.height)
+                    .offset(x: place.minX, y: place.minY)
                     .opacity(isIdle ? 0 : 1 - progress)
-                    .allowsHitTesting(!isPanel)
             }
             if !reduceMotion || isPanel {
-                surface(shape, panel: reduceMotion ? 1 : ramp(0, 0.6))
-                    .overlay(alignment: .topLeading) {
-                        if isPanel {
-                            content()
-                                .frame(width: panelFrame.width, height: panelFrame.height)
-                                // Stays where the panel lands, while the glass opens over it.
-                                .offset(x: panelFrame.minX - glass.minX, y: panelFrame.minY - glass.minY)
-                                .opacity(reduceMotion ? 1 : ramp(0.35, 0.95))
-                                .environment(\.isPanelMoving, isMoving)
-                                // A click meant for the button must not land on a control that is on its way out.
-                                .allowsHitTesting(progress > 0.9)
-                        } else {
-                            button
-                        }
-                    }
-                    .clipShape(shape)
+                surface(RoundedRectangle(cornerRadius: radius, style: .continuous), panel: reduceMotion ? 1 : ramp(0, 0.6))
                     .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
                     .frame(width: glass.width, height: glass.height)
                     .offset(x: glass.minX, y: glass.minY)
                     .opacity(glassOpacity)
-                if isMoving { turningIcon }
             }
+            if isPanel {
+                content()
+                    .frame(width: panel.width, height: panel.height)
+                    .environment(\.isPanelMoving, isMoving)
+                    .clipShape(HUDGlassClip(rect: glass.offsetBy(dx: -panel.minX, dy: -panel.minY), radius: radius))
+                    .offset(x: panel.minX, y: panel.minY)
+                    .opacity(reduceMotion ? min(1, progress) : ramp(0.35, 0.95))
+                    // A click meant for the button must not land on a control that is on its way in or out.
+                    .allowsHitTesting(!isMoving && (!reduceMotion || progress > 0.9))
+            }
+            if !isPanel || (reduceMotion && progress < 1) {
+                button
+                    .clipShape(Circle())
+                    .offset(x: place.minX, y: place.minY)
+                    .opacity(isIdle ? 0 : reduceMotion ? 1 - progress : 1)
+                    .allowsHitTesting(!isPanel)
+            }
+            if isMoving { turningIcon }
         }
         .frame(width: window.width, height: window.height, alignment: .topLeading)
         .environment(\.colorScheme, .dark)
@@ -95,20 +133,8 @@ private struct HUDSidePanelGlass<Content: View>: View, Animatable {
 
     // MARK: Frames
 
-    private var panelFrame: CGRect {
-        CGRect(
-            x: edge == .leading ? HUDLayout.inset : window.width - HUDLayout.inset - HUDLayout.detailWidth,
-            y: HUDLayout.panelTop, width: HUDLayout.detailWidth,
-            height: max(0, window.height - HUDLayout.panelTop - HUDLayout.inset)
-        )
-    }
-
-    private var buttonFrame: CGRect {
-        CGRect(
-            x: edge == .leading ? 25 : window.width - 25 - Self.buttonSide, y: HUDLayout.showButtonTop,
-            width: Self.buttonSide, height: Self.buttonSide
-        )
-    }
+    private var panelFrame: CGRect { HUDSidePanelFrames.panel(edge, in: window) }
+    private var buttonFrame: CGRect { HUDSidePanelFrames.button(edge, in: window) }
 
     private var glassFrame: CGRect {
         guard !reduceMotion else { return panelFrame }
@@ -140,8 +166,8 @@ private struct HUDSidePanelGlass<Content: View>: View, Animatable {
     private var isMoving: Bool { !reduceMotion && isPanel && progress < 0.98 }
 
     private var turningIcon: some View {
-        let from = CGPoint(x: buttonFrame.midX, y: buttonFrame.midY)
-        let to = CGPoint(x: panelFrame.maxX - HUDLayout.detailPadding - 8, y: panelFrame.minY + HUDLayout.detailPadding + 12)
+        // A hovered icon is lit when it is clicked. It dims as it leaves, and the one it lands on lights itself.
+        let lit = isHovered ? (isOpen ? 1 - ramp(0, 0.4) : ramp(0.6, 0.98)) : 0
         return ZStack {
             HUDIcon(symbol: symbol)
                 .scaleEffect(1 - 0.4 * ramp(0, 0.55))
@@ -152,11 +178,9 @@ private struct HUDSidePanelGlass<Content: View>: View, Animatable {
                 .rotationEffect(.degrees(-90 * (1 - ramp(0.3, 0.9))))
                 .opacity(ramp(0.3, 0.55))
         }
-        .foregroundStyle(.white.opacity(0.62))
+        .foregroundStyle(.white.opacity(0.62 + 0.32 * lit))
         .frame(width: Self.buttonSide, height: Self.buttonSide)
-        .offset(
-            x: mix(from.x, to.x, progress) - Self.buttonSide / 2, y: mix(from.y, to.y, progress) - Self.buttonSide / 2
-        )
+        .offset(x: buttonFrame.minX, y: buttonFrame.minY)
         .opacity(glassOpacity)
         .allowsHitTesting(false)
         .accessibilityHidden(true)

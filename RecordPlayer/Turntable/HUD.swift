@@ -89,6 +89,8 @@ extension View {
 @Observable
 final class PointerActivity {
     private(set) var isIdle = false
+    /// Where the pointer is in the window, from its top left; nil outside it.
+    @ObservationIgnored var location: CGPoint?
     @ObservationIgnored private var lastMove = ContinuousClock.now
     @ObservationIgnored private var watch: Task<Void, Never>?
 
@@ -197,12 +199,14 @@ struct HUDCloseButton: View {
 }
 
 /// The one header of every screen in both side panels: a small label in the middle, after a dot where there is a state
-/// to tell, with the X at the right and, where there is a way back, an arrow at the left (Amit, 2026-12-23).
+/// to tell, with the X at the panel's outer side and, where there is a way back, an arrow at the left (Amit, 2026-12-23).
 struct HUDPanelHeader: View {
     let title: String
     var dot: Color?
     /// The way back to Music Library, on the player.
     var back: (() -> Void)?
+    /// The X stands where the button that opened the panel was: at the panel's outer side.
+    var closeEdge: HorizontalEdge = .trailing
     let closeLabel: String
     let closeHelp: String
     let close: () -> Void
@@ -222,9 +226,10 @@ struct HUDPanelHeader: View {
             }
             HStack(spacing: 0) {
                 if let back { backButton(back) }
-                Spacer(minLength: 0)
+                if closeEdge == .trailing { Spacer(minLength: 0) }
                 HUDCloseButton(label: closeLabel, help: closeHelp, action: close)
-                    .padding(.trailing, -4)
+                    .padding(closeEdge == .leading ? .leading : .trailing, -4)
+                if closeEdge == .leading { Spacer(minLength: 0) }
             }
         }
         .frame(height: 24)

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T73** `ux` Steady the panel buttons: the music note no longer jumps as Playback closes, and the X of Look & Feel is at the left, where its button is, so its icon turns in place like the other (asked for by Amit).
 - **T72** `ux` Open the panels out of their buttons: the round button grows into its panel and its icon turns into the X, on both sides, and closing plays it backwards (option 1, picked by Amit from two recordings).
 - **T71** `ux` Sharpen and centre the panel icons: they are 13 pt, and the look and feel icon is drawn 12 × 12 on whole pixels, so its three bars are even and it sits in the middle of its button on any screen (asked for by Amit).
 - **T70** `ux` Make the panel icons one size: every icon in the side panels and alerts is 14 pt bold, with lines about 2 pt thick instead of 1.1 to 1.45 (asked for by Amit).

@@ -54,7 +54,7 @@ struct HUDLookPanel: View {
 
     private var header: some View {
         HUDPanelHeader(
-            title: "Look & Feel", closeLabel: "Hide look and feel", closeHelp: "Hide look and feel (L)", close: hide
+            title: "Look & Feel", closeEdge: .leading, closeLabel: "Hide look and feel", closeHelp: "Hide look and feel (L)", close: hide
         )
     }
 
