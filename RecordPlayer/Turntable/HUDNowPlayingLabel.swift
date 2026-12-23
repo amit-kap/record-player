@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The song and its album in one line at the window's bottom centre while the playback panel is closed (Amit,
+/// The song and its album in one line at the window's bottom right while the playback panel is closed (Amit,
 /// 2026-12-23), with the track list's mark at the left: the blinking dot while the sound loads, then the moving bars.
 /// It comes when a song starts and leaves when the music stops; the resting pointer does not hide it, and a click opens
 /// the panel. It has no glass and no shadow: the bars step for a whole song, and must not redraw a blurred surface.
@@ -14,13 +14,13 @@ struct HUDNowPlayingLabel: View {
 
     var body: some View {
         let motion = HUDMotion.panel(reduceMotion: reduceMotion)
-        ZStack {
+        ZStack(alignment: .trailing) {
             if isOn {
                 label
                     .transition(reduceMotion ? .opacity : .offset(y: 16).combined(with: .opacity))
             }
         }
-        .frame(maxWidth: Self.width)
+        .frame(maxWidth: Self.width, alignment: .trailing)
         .animation(motion, value: title)
         .animation(motion, value: album)
         .animation(motion, value: isOn)
@@ -29,15 +29,19 @@ struct HUDNowPlayingLabel: View {
     private var label: some View {
         Button(action: open) {
             HStack(spacing: 8) {
-                // The marks swap at once, as in the track list: a fading one would stand under a longer new name.
-                Group {
+                // One mark swaps for the other at once, as in the track list, in a place that slides with the line: a
+                // group, or the new mark would jump to where the line ends up, over the old name.
+                ZStack {
                     if model.isLoadingSound {
                         HUDLoadingDot()
+                            .transition(.identity)
                     } else {
                         HUDEqualizer(isPlaying: model.isPlaying)
+                            .transition(.identity)
                     }
                 }
-                .transition(.identity)
+                .frame(width: 13, height: 12)
+                .geometryGroup()
                 // Only weight tells the song from the album (Amit, 2026-12-23).
                 name(title, weight: .bold)
                     .layoutPriority(1)
@@ -70,9 +74,10 @@ struct HUDNowPlayingLabel: View {
         return text?.isEmpty == false && text != title ? text : nil
     }
 
-    /// One part of the line. A new text comes in from below while the old one leaves upwards, inside the line.
+    /// One part of the line. A new text comes in from below while the old one leaves upwards, inside the line. Both end at
+    /// the same right edge, whatever their lengths.
     private func name(_ text: String, weight: Font.Weight) -> some View {
-        ZStack(alignment: .leading) {
+        ZStack(alignment: .trailing) {
             Text(text)
                 .font(.system(size: 11, weight: weight))
                 .foregroundStyle(.white)
