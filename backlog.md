@@ -24,18 +24,6 @@
 
   Done when: with a real pointer, dragging the cap along its track makes the playing song and the platter faster or slower, the centre brings back normal speed, the time shown and the arm stay in step with the song, and the rest of the deck still answers to clicks and camera drags as before.
 
-- **T68** `ux` **Keep side panels usable when resized**
-
-  Amit: "side panel must have a scroll if a user drags the app window or give the app window min width height". The code asks for a least window of 1100 × 720 points, while `docs/prd.md` says 800 × 500. The Look & Feel cards, the album list and the track list scroll; the sign-in steps and the player's cover and controls do not.
-
-  Done when: with a real pointer, the window dragged to its smallest size cuts nothing off in either panel, in every screen of Playback, each part is in view or can be scrolled to, and `docs/prd.md` states the real least size.
-
-- **T69** `ux` **Use one motion in both panels**
-
-  Amit: "Animation must be consistent in both of them - in the Music panel make sure ALL transition works the same", a push right or left, from onboarding to everyday use. Today the sign-in steps push in 0.45 s, Music Library and Now Playing slide in 0.35 s, and the panels open and close in 0.3 s on another curve. Going back to the sign-in steps pushes the same way as going forward.
-
-  Done when: both panels open and close with the same mirrored motion; every change of screen in Playback, from the sign-in steps to Music Library to Now Playing, is the same push with one speed and curve, forward one way and back the other; and with Reduce Motion they crossfade.
-
 ---
 
 ## Open items
@@ -69,6 +57,18 @@
   At the default window of 1360 × 765 points the Look & Feel cards only just fit without scrolling, so one more row of themes or skins pushes Camera out of view.
 
   Done when: with one more row of cards added as a test, Theme, Skins and Camera can all be reached at 1360 × 765 without scrolling, in a layout Amit has agreed.
+
+- **T68** `ux` **Keep side panels usable when resized**
+
+  Amit: "side panel must have a scroll if a user drags the app window or give the app window min width height". The code asks for a least window of 1100 × 720 points, while `docs/prd.md` says 800 × 500. The Look & Feel cards, the album list and the track list scroll; the sign-in steps and the player's cover and controls do not.
+
+  Done when: with a real pointer, the window dragged to its smallest size cuts nothing off in either panel, in every screen of Playback, each part is in view or can be scrolled to, and `docs/prd.md` states the real least size.
+
+- **T69** `ux` **Use one motion in both panels**
+
+  Amit: "Animation must be consistent in both of them - in the Music panel make sure ALL transition works the same", a push right or left, from onboarding to everyday use. Today the sign-in steps push in 0.45 s, Music Library and Now Playing slide in 0.35 s, and the panels open and close in 0.3 s on another curve. Going back to the sign-in steps pushes the same way as going forward.
+
+  Done when: both panels open and close with the same mirrored motion; every change of screen in Playback, from the sign-in steps to Music Library to Now Playing, is the same push with one speed and curve, forward one way and back the other; and with Reduce Motion they crossfade.
 
 ---
 
