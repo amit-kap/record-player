@@ -122,10 +122,7 @@ struct HUDPanelHeader<Leading: View, Trailing: View>: View {
                 .lineLimit(1)
             Spacer(minLength: 0)
             trailing()
-            HUDButton(
-                symbol: "music.note", size: 11, label: "Hide playback", help: "Hide playback (H)", side: 24,
-                action: hide
-            )
+            HUDCloseButton(label: "Hide playback", help: "Hide playback (H)", action: hide)
         }
         .frame(height: 24)
         .padding(.trailing, -4)

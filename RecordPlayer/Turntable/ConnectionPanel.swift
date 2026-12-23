@@ -47,10 +47,7 @@ struct ConnectionPanel: View {
             Text(copy.status)
                 .hudLabelStyle(0.6)
             Spacer()
-            HUDButton(
-                symbol: "music.note", size: 11, label: "Hide playback", help: "Hide playback (H)", side: 24,
-                action: hide
-            )
+            HUDCloseButton(label: "Hide playback", help: "Hide playback (H)", action: hide)
         }
         .frame(height: 24)
         .padding(.trailing, -4)

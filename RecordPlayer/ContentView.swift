@@ -84,7 +84,7 @@ struct ContentView: View {
             }
             .overlay(alignment: .topTrailing) {
                 if !isPlaybackShown {
-                    // Where the panel's own hide button sits, so the toggle stays in one place.
+                    // Where the panel's own close button sits, so opening and closing stay in one place.
                     HUDShowButton(
                         symbol: "music.note", label: "Show playback", help: "Show playback (H)",
                         pointer: pointer, show: togglePlayback

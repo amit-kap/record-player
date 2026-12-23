@@ -40,12 +40,6 @@
 
   Done when: the three screens share one header layout that Amit has picked from a picture.
 
-- **T65** `ux` **Make the hide buttons read as hide**
-
-  The button that hides a panel is a sliders icon on Look & Feel and a music note on Playback. Neither looks like it hides the panel. Amit, 2026-12-23: the icons that open the panels stay the same; the icon that closes them is an X, the same in both.
-
-  Done when: Look & Feel and every screen of Playback, the sign-in steps too, close with the same X, the open buttons keep their icons, and L and H still work.
-
 - **T66** `ux` **Show the real deck on skin cards**
 
   The Skins cards show a generic record on a coloured background, while the Theme and Camera cards show the real deck. Black and Midnight are hard to tell apart.

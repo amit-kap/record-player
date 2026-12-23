@@ -62,10 +62,7 @@ struct HUDLookPanel: View {
                 .hudLabelStyle(0.6)
                 .lineLimit(1)
             Spacer(minLength: 0)
-            HUDButton(
-                symbol: "slider.vertical.3", size: 11, label: "Hide look and feel", help: "Hide look and feel (L)",
-                side: 24, action: hide
-            )
+            HUDCloseButton(label: "Hide look and feel", help: "Hide look and feel (L)", action: hide)
         }
         .frame(height: 24)
         .padding(.leading, -4)

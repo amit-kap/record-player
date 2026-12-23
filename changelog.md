@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T65** `ux` Make the hide buttons read as hide: Look & Feel and every screen of Playback, the sign-in steps too, close with the same X in the top right corner; the round buttons that open the panels keep their icons.
 
 ## 1.2 (2026-12-23)
 - **T62** `ux` Centre the player in view 2: the Side camera slides, with the same angle and zoom, so the space left and right of the player is equal, and above and below it within 3 px at 1920×1080. It holds in every theme, and the Side card in the Look & Feel panel is redrawn. With nothing saved the app now opens in a 16:9 window, 1360 × 765 points. Checked in pictures of every theme up to 21:9 and with the tests and the playback check.

@@ -140,6 +140,17 @@ struct HUDButton: View {
     }
 }
 
+/// Closes a side panel: the same X in the same corner of every panel and screen.
+struct HUDCloseButton: View {
+    let label: String
+    let help: String
+    let action: () -> Void
+
+    var body: some View {
+        HUDButton(symbol: "xmark", size: 11, label: label, help: help, side: 24, action: action)
+    }
+}
+
 struct HUDButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         HUDButtonBody(configuration: configuration)
