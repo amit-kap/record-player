@@ -73,7 +73,7 @@ What v1 ships with on purpose. A limit with a fix in mind also has a parked item
 10. **Track info:** title, album, artist and elapsed time update within 1 second of a track change.
 11. **Spin:** the platter spins only while music plays, and eases in and out.
 12. **Record change:** loading a new record animates the old one off and the new one on, and stops the old audio.
-13. **Window:** the turntable stays fully visible and centred at any window size down to 800 × 500.
+13. **Window:** the turntable stays fully visible and centred at any window size. The window can't be dragged smaller than 1100 × 752 points, title bar included, and at that size nothing in either side panel is cut off: the Look & Feel cards, the album list and the track list scroll when they are longer than the panel (Amit, 2026-12-23).
 14. **Frame rate:** the scene holds 60 fps on Amit's Mac while playing.
 15. **Friends' build:** the app opens on another Mac with no Gatekeeper warning.
 16. **Empty states:** an empty platter invites picking a record; an empty library points to search; a search with no results says so. With nothing on the platter the player shows a slashed record, "No record on the platter" and a "Pick an album" link, with no controls or tracks; a record without a cover shows a generic vinyl cover (Amit, 2026-12-13).

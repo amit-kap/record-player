@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T68** `ux` Keep side panels usable when resized: the window already stops at 1100 × 752 points, and dragged to that size with a pointer nothing in either panel is cut off, so the app needed no change; `docs/prd.md` now states that size instead of 800 × 500.
 - **T69** `ux` Use one motion in both panels: both panels slide in and out alike, and in Playback every change of screen, from the sign-in steps to Music Library to Now Playing, is the same 0.3 s push, forward to the left and back to the right. A step that gets its tick no longer leaves its old dot behind. Checked in frame-by-frame recordings of an optimised build; Reduce Motion was not tried.
 - **T65** `ux` Make the hide buttons read as hide: Look & Feel and every screen of Playback, the sign-in steps too, close with the same X in the top right corner; the round buttons that open the panels keep their icons.
 

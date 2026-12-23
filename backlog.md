@@ -52,12 +52,6 @@
 
   Done when: with one more row of cards added as a test, Theme, Skins and Camera can all be reached at 1360 × 765 without scrolling, in a layout Amit has agreed.
 
-- **T68** `ux` **Keep side panels usable when resized**
-
-  Amit: "side panel must have a scroll if a user drags the app window or give the app window min width height". The code asks for a least window of 1100 × 720 points, while `docs/prd.md` says 800 × 500. The Look & Feel cards, the album list and the track list scroll; the sign-in steps and the player's cover and controls do not.
-
-  Done when: with a real pointer, the window dragged to its smallest size cuts nothing off in either panel, in every screen of Playback, each part is in view or can be scrolled to, and `docs/prd.md` states the real least size.
-
 ---
 
 ## Needs input
