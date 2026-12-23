@@ -24,6 +24,10 @@
 
   Done when: with a real pointer, dragging the cap along its track makes the playing song and the platter faster or slower, the centre brings back normal speed, the time shown and the arm stay in step with the song, and the rest of the deck still answers to clicks and camera drags as before.
 
+---
+
+## Open items
+
 - **T63** `ux` **Start both side panels level**
 
   The Look & Feel panel starts 20 pt lower than the Playback panel, to clear the window buttons at the top left, so the two panels do not read as a pair.
@@ -53,10 +57,6 @@
   At the default window of 1360 × 765 points the Look & Feel cards only just fit without scrolling, so one more row of themes or skins pushes Camera out of view.
 
   Done when: with one more row of cards added as a test, Theme, Skins and Camera can all be reached at 1360 × 765 without scrolling, in a layout Amit has agreed.
-
----
-
-## Open items
 
 ---
 
