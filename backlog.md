@@ -24,6 +24,18 @@
 
   Done when: with a real pointer, dragging the cap along its track makes the playing song and the platter faster or slower, the centre brings back normal speed, the time shown and the arm stay in step with the song, and the rest of the deck still answers to clicks and camera drags as before.
 
+- **T68** `ux` **Keep side panels usable when resized**
+
+  Amit: "side panel must have a scroll if a user drags the app window or give the app window min width height". The code asks for a least window of 1100 × 720 points, while `docs/prd.md` says 800 × 500. The Look & Feel cards, the album list and the track list scroll; the sign-in steps and the player's cover and controls do not.
+
+  Done when: with a real pointer, the window dragged to its smallest size cuts nothing off in either panel, in every screen of Playback, each part is in view or can be scrolled to, and `docs/prd.md` states the real least size.
+
+- **T69** `ux` **Use one motion in both panels**
+
+  Amit: "Animation must be consistent in both of them - in the Music panel make sure ALL transition works the same", a push right or left, from onboarding to everyday use. Today the sign-in steps push in 0.45 s, Music Library and Now Playing slide in 0.35 s, and the panels open and close in 0.3 s on another curve. Going back to the sign-in steps pushes the same way as going forward.
+
+  Done when: both panels open and close with the same mirrored motion; every change of screen in Playback, from the sign-in steps to Music Library to Now Playing, is the same push with one speed and curve, forward one way and back the other; and with Reduce Motion they crossfade.
+
 ---
 
 ## Open items
@@ -42,9 +54,9 @@
 
 - **T65** `ux` **Make the hide buttons read as hide**
 
-  The button that hides a panel is a sliders icon on Look & Feel and a music note on Playback. Neither looks like it hides the panel.
+  The button that hides a panel is a sliders icon on Look & Feel and a music note on Playback. Neither looks like it hides the panel. Amit, 2026-12-23: the icons that open the panels stay the same; the icon that closes them is an X, the same in both.
 
-  Done when: both panels hide with the same kind of button, its icon picked by Amit, and L and H still work.
+  Done when: Look & Feel and every screen of Playback, the sign-in steps too, close with the same X, the open buttons keep their icons, and L and H still work.
 
 - **T66** `ux` **Show the real deck on skin cards**
 
