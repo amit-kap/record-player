@@ -131,7 +131,7 @@ final class PointerActivity {
 extension Font {
     /// The one size and weight of the icons in the side panels and alerts, lines about 2 pt thick (Amit, 2026-12-23).
     /// Not for play and pause, the tick inside a sign-in badge, or a symbol that stands in for a picture.
-    static let hudIcon = Font.system(size: 14, weight: .bold)
+    static let hudIcon = Font.system(size: 13, weight: .bold)
 }
 
 /// An SF Symbol button with the panel's hover and pressed states.
@@ -144,13 +144,52 @@ struct HUDButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: symbol)
-                .font(.hudIcon)
+            icon
                 .frame(width: side, height: side)
         }
         .buttonStyle(HUDButtonStyle())
         .help(help)
         .accessibilityLabel(label)
+    }
+
+    @ViewBuilder private var icon: some View {
+        if symbol == HUDSliders.symbol {
+            HUDSliders()
+                .fill(style: FillStyle(eoFill: true))
+                .frame(width: HUDSliders.side, height: HUDSliders.side)
+        } else {
+            Image(systemName: symbol)
+                .font(.hudIcon)
+        }
+    }
+}
+
+/// The look and feel icon: `slider.vertical.3` drawn on whole points, 12 by 12. The bars of the symbol itself are 4.5 pt
+/// apart, so on a screen with one pixel to a point each came out blurred in its own way.
+struct HUDSliders: Shape {
+    static let symbol = "slider.vertical.3"
+    static let side: CGFloat = 12
+
+    func path(in rect: CGRect) -> Path {
+        let bar: CGFloat = 2, knob: CGFloat = 4, hole: CGFloat = 2
+        var path = Path()
+        // Tops of the knobs, from the left.
+        for (index, top) in [CGFloat(6), 2, 6].enumerated() {
+            let x = rect.minX + CGFloat(index) * knob
+            let end = bar / 2
+            path.addRoundedRect(
+                in: CGRect(x: x + 1, y: rect.minY, width: bar, height: top),
+                cornerRadii: RectangleCornerRadii(topLeading: end, topTrailing: end)
+            )
+            path.addRoundedRect(
+                in: CGRect(x: x + 1, y: rect.minY + top + knob, width: bar, height: Self.side - top - knob),
+                cornerRadii: RectangleCornerRadii(bottomLeading: end, bottomTrailing: end)
+            )
+            let ring = CGRect(x: x, y: rect.minY + top, width: knob, height: knob)
+            path.addEllipse(in: ring)
+            path.addEllipse(in: ring.insetBy(dx: (knob - hole) / 2, dy: (knob - hole) / 2))
+        }
+        return path
     }
 }
 
@@ -206,6 +245,8 @@ struct HUDPanelHeader: View {
             Image(systemName: "chevron.left")
                 .font(.hudIcon)
                 .foregroundStyle(.white.opacity(0.85))
+                // The symbol is drawn 0.85 pt left of its own middle.
+                .offset(x: 0.85)
                 .frame(width: 24, height: 24)
                 .background(Circle().fill(.white.opacity(0.08)))
                 .contentShape(Circle())

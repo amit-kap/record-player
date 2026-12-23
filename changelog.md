@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T71** `ux` Sharpen and centre the panel icons: they are 13 pt, and the look and feel icon is drawn 12 × 12 on whole pixels, so its three bars are even and it sits in the middle of its button on any screen (asked for by Amit).
 - **T70** `ux` Make the panel icons one size: every icon in the side panels and alerts is 14 pt bold, with lines about 2 pt thick instead of 1.1 to 1.45 (asked for by Amit).
 - **T67** `ux` Make room in Look & Feel: Theme, Skins and Camera are lists of rows with a small picture, name, tick and key instead of large cards, so two more rows fit at 1360 × 765 without scrolling (layout 3, picked by Amit).
 - **T66** `ux` Show the real deck on skin cards: each skin picture is the front corner of the real deck in that finish, so Black (charcoal, textured) and Midnight (deep black lacquer) can be told apart (Skin 2, picked by Amit).
