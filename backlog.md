@@ -28,26 +28,23 @@
 
 ## Open items
 
-### M9 3D environments
-Goal: a user can put the deck in one of four places (Studio, Meadow, Shallow Creek, Lava Veins), each with its own light, at low CPU.
-
 ---
 
 ## Needs input
 
-- **T51** `chore` **Measure the meadow on an older Mac**
-
-  The meadow was measured only on an M5 Pro. It is measured on the slowest Mac the app supports, and gets a lighter version if it needs one.
-
-  Done when: the meadow holds 30 frames a second on that Mac, or the app switches to the lighter version there by itself.
-
-  Question: no older Mac is within my reach, so the meadow is still measured only on the M5 Pro. Which Mac should it be measured on? The release also runs on Intel, so the slowest supported Mac is an Intel one on macOS 15. Branch `item/T51` (pushed, on top of T47 to T49) adds one command, `RecordPlayer --measure`, that prints the milliseconds a frame in every view and says whether the Mac holds 30 frames a second. On the M5 Pro the meadow takes 3.0 to 4.6 ms a frame at 1920×1080 and 8.2 to 25.1 ms at 5120×2880, about the same as the studio table (2.6 to 3.6 and 9.7 to 22.5), so a frame has room to spare here. No lighter meadow is built; whether one is needed waits for that Mac's numbers.
-
-  Milestone: M9
-
 ---
 
 ## Parked
+
+- **T51** `chore` **Measure the moving places on an older Mac**
+
+  Meadow, Shallow Creek and Lava Veins were measured only on an M5 Pro. They are measured on the slowest Mac the app supports, and get a lighter version if they need one.
+
+  Done when: the three places hold 30 frames a second on that Mac, or the app switches to the lighter version there by itself.
+
+  Branch `item/T51` (pushed, on top of T47 to T49) adds `RecordPlayer --measure`, which prints the milliseconds a frame in every view and says whether the Mac holds 30 frames a second. It knows only the meadow and the studio table so far. On the M5 Pro the meadow takes 3.0 to 4.6 ms a frame at 1920×1080 and 8.2 to 25.1 ms at 5120×2880. The slowest supported Mac is an Intel one on macOS 15.
+
+  Parked by Amit on 2026-12-23: accepted as a limit until further notice.
 
 - **T33** `chore` **Check the no-subscription message**
 

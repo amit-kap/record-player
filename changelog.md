@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+## 1.2 (2026-12-23)
 - **T62** `ux` Centre the player in view 2: the Side camera slides, with the same angle and zoom, so the space left and right of the player is equal, and above and below it within 3 px at 1920×1080. It holds in every theme, and the Side card in the Look & Feel panel is redrawn. With nothing saved the app now opens in a 16:9 window, 1360 × 765 points. Checked in pictures of every theme up to 21:9 and with the tests and the playback check.
 - **T54** `feat` Add the Lava Veins theme (⌘4): the deck stands at dusk on dark, cracked basalt, read out of the picture Amit chose and turned into real 3D ground. Lava runs down two cracks all the time, with dark crust drifting on it, and its glow rises and sinks on the banks and the deck's left side. The app also remembers the camera view now, beside the theme, the skin and the last album; with nothing saved it opens in Studio, Black and Top. Checked with the tests, in pictures of both views and in live windows, not by hand with a real pointer.
 - **T52** `feat` Add the Shallow Creek theme (⌘3): the deck stands dry on a pale granite slab that slopes into clear, slowly running water, in low warm sun that falls in patches through a tree. In every theme edges are smoother on ordinary screens, since the app now draws two pixels to a point there. Creek and lava each take under 20% of one core on an M5 Pro with a record playing and the playback panel hidden. Checked as T54.

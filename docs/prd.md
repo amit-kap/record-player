@@ -50,6 +50,7 @@ A Mac app where you pick an album or playlist from Apple Music, it drops onto a 
 ## Known limits
 What v1 ships with on purpose. A limit with a fix in mind also has a parked item in the backlog.
 - **Playback over an iPhone hotspot:** songs may pause or skip. macOS reports a hotspot as a limited connection, and Apple's player then picks a stream it fails to decode (decision 53); MusicKit offers no way to pick another. The app shows a notice that songs may pause or skip there. The only fix known is playing through the Music app; no item is kept for it (accepted by Amit on 2026-12-13, removed from the backlog on 2026-12-20 until further notice).
+- **The moving places on older Macs:** Meadow, Shallow Creek and Lava Veins always move, and were measured only on an M5 Pro, where they hold 30 frames a second at under 20% of one core with a record playing and the playback panel hidden. On an older Mac, most of all an Intel one, they may move less smoothly or use more of the processor. Studio, which the app opens in, stands still and draws nothing at rest. The app does not switch to a lighter version by itself; the measuring is parked as T51 (accepted by Amit on 2026-12-23).
 
 ## Later
 - Switching between 3 to 4 turntable models. Amit provides the list later.
