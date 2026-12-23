@@ -24,6 +24,36 @@
 
   Done when: with a real pointer, dragging the cap along its track makes the playing song and the platter faster or slower, the centre brings back normal speed, the time shown and the arm stay in step with the song, and the rest of the deck still answers to clicks and camera drags as before.
 
+- **T63** `ux` **Start both side panels level**
+
+  The Look & Feel panel starts 20 pt lower than the Playback panel, to clear the window buttons at the top left, so the two panels do not read as a pair.
+
+  Done when: both panels start at the same height, the window buttons stay clear and clickable, and Amit has agreed a picture of it.
+
+- **T64** `ux` **Give the panels one header style**
+
+  There are three kinds of header: Look & Feel has a small centred label, Now Playing has a centred status with a back button, and Music Library has a status on the left above a large title.
+
+  Done when: the three screens share one header layout that Amit has picked from a picture.
+
+- **T65** `ux` **Make the hide buttons read as hide**
+
+  The button that hides a panel is a sliders icon on Look & Feel and a music note on Playback. Neither looks like it hides the panel.
+
+  Done when: both panels hide with the same kind of button, its icon picked by Amit, and L and H still work.
+
+- **T66** `ux` **Show the real deck on skin cards**
+
+  The Skins cards show a generic record on a coloured background, while the Theme and Camera cards show the real deck. Black and Midnight are hard to tell apart.
+
+  Done when: each Skins card shows the real deck in that skin, Black and Midnight can be told apart at card size, and Amit has agreed the pictures.
+
+- **T67** `ux` **Make room in Look & Feel**
+
+  At the default window of 1360 × 765 points the Look & Feel cards only just fit without scrolling, so one more row of themes or skins pushes Camera out of view.
+
+  Done when: with one more row of cards added as a test, Theme, Skins and Camera can all be reached at 1360 × 765 without scrolling, in a layout Amit has agreed.
+
 ---
 
 ## Open items
