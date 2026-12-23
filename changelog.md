@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T69** `ux` Use one motion in both panels: both panels slide in and out alike, and in Playback every change of screen, from the sign-in steps to Music Library to Now Playing, is the same 0.3 s push, forward to the left and back to the right. A step that gets its tick no longer leaves its old dot behind. Checked in frame-by-frame recordings of an optimised build; Reduce Motion was not tried.
 - **T65** `ux` Make the hide buttons read as hide: Look & Feel and every screen of Playback, the sign-in steps too, close with the same X in the top right corner; the round buttons that open the panels keep their icons.
 
 ## 1.2 (2026-12-23)

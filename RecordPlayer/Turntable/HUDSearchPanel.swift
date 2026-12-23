@@ -214,7 +214,7 @@ struct HUDSearchPanel: View {
                 // Escape leaves the field, so the deck's plain keys (space, arrows, H, L, 1–4) work again.
                 .onExitCommand { searchFocused = false }
                 .onChange(of: focusRequest) {
-                    // After the panel's 0.35 s slide: the search screen is disabled until it shows.
+                    // After the panel's 0.3 s push: the search screen is disabled until it shows.
                     Task {
                         try? await Task.sleep(for: .seconds(0.4))
                         searchFocused = true

@@ -58,12 +58,6 @@
 
   Done when: with a real pointer, the window dragged to its smallest size cuts nothing off in either panel, in every screen of Playback, each part is in view or can be scrolled to, and `docs/prd.md` states the real least size.
 
-- **T69** `ux` **Use one motion in both panels**
-
-  Amit: "Animation must be consistent in both of them - in the Music panel make sure ALL transition works the same", a push right or left, from onboarding to everyday use. Today the sign-in steps push in 0.45 s, Music Library and Now Playing slide in 0.35 s, and the panels open and close in 0.3 s on another curve. Going back to the sign-in steps pushes the same way as going forward.
-
-  Done when: both panels open and close with the same mirrored motion; every change of screen in Playback, from the sign-in steps to Music Library to Now Playing, is the same push with one speed and curve, forward one way and back the other; and with Reduce Motion they crossfade.
-
 ---
 
 ## Needs input

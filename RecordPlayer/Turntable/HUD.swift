@@ -26,6 +26,14 @@ enum HUDLayout {
     static let minimumSize = CGSize(width: 1100, height: 720)
 }
 
+/// The one motion of both side panels: a panel sliding in or out with the deck beside it, and one screen pushing
+/// another inside a panel.
+enum HUDMotion {
+    static func panel(reduceMotion: Bool) -> Animation {
+        .easeOut(duration: reduceMotion ? 0.15 : 0.3)
+    }
+}
+
 extension Color {
     /// The one accent: the deck's strobe blue. For the playing indicator, the progress and the selected view.
     static let hudAccent = Color(red: 0.45, green: 0.65, blue: 1.0)

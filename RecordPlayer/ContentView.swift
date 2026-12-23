@@ -46,8 +46,8 @@ struct ContentView: View {
             leftRoom: isLookShown ? 1 : 0, room: isPlaybackShown ? 1 : 0
         )
             // With reduced motion the deck moves at once, while the panels only fade.
-            .animation(reduceMotion ? nil : Self.hudMotion, value: isPlaybackShown)
-            .animation(reduceMotion ? nil : Self.hudMotion, value: isLookShown)
+            .animation(reduceMotion ? nil : HUDMotion.panel(reduceMotion: false), value: isPlaybackShown)
+            .animation(reduceMotion ? nil : HUDMotion.panel(reduceMotion: false), value: isLookShown)
             .frame(minWidth: HUDLayout.minimumSize.width, minHeight: HUDLayout.minimumSize.height)
             .overlay(alignment: .trailing) {
                 if isPlaybackShown {
@@ -107,7 +107,7 @@ struct ContentView: View {
                         .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
                 }
             }
-            .animation(reduceMotion ? .easeOut(duration: 0.15) : Self.hudMotion, value: toast)
+            .animation(HUDMotion.panel(reduceMotion: reduceMotion), value: toast)
             .onContinuousHover { _ in pointer.moved() }
             .onAppear { pointer.moved() }
             .overlay(alignment: .topTrailing) {
@@ -175,6 +175,7 @@ struct ContentView: View {
                     window.appearance = NSAppearance(named: .darkAqua)
                     window.contentView = NSHostingView(
                         rootView: HUDDetailPanel(model: turntable, source: Launch.setup.source, choose: load, hide: {})
+                            .hudGlass(panel: true)
                             .padding(16)
                             .background(Color.black)
                     )
@@ -226,7 +227,8 @@ struct ContentView: View {
     }
 
     /// The controls, or until Apple Music can play, the steps to connect it. When the last step is done, the ticks
-    /// show for a moment, then the controls push the steps out to the left.
+    /// show for a moment, then the controls push the steps out to the left; when Apple Music is lost, the steps come back
+    /// from the left. It is the same push as between the library and the player (`HUDDetailPanel`).
     private var playbackPanel: some View {
         ZStack {
             if showsControls {
@@ -235,18 +237,23 @@ struct ContentView: View {
                     choose: load, hide: togglePlayback
                 )
                     .pushesWhole()
-                    .transition(panelPush)
+                    .transition(screenPush(from: HUDLayout.detailWidth))
             } else if let connection = Launch.setup.connection {
                 ConnectionPanel(connection: connection, hide: togglePlayback)
                     .pushesWhole()
-                    .transition(panelPush)
+                    .transition(screenPush(from: -HUDLayout.detailWidth))
             }
         }
+        .frame(width: HUDLayout.detailWidth)
+        .frame(maxHeight: .infinity)
+        .clipped()
+        .hudGlass(panel: true)
         // The glass stays put while its content moves through it.
         .hudPanelShape()
     }
 
-    private var panelPush: AnyTransition { reduceMotion ? .opacity : .push(from: .trailing) }
+    /// A screen that comes from one side and leaves to the same side: the steps live left of the controls.
+    private func screenPush(from x: CGFloat) -> AnyTransition { reduceMotion ? .opacity : .offset(x: x) }
 
     private func connectionChanged() {
         guard let state = Launch.setup.connection?.state else { return }
@@ -259,15 +266,15 @@ struct ContentView: View {
                 let ticked = ContinuousClock.now
                 await prepareControls()
                 try? await Task.sleep(until: ticked + .seconds(0.9))
-                withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .easeInOut(duration: 0.45)) { showsControls = true }
+                withAnimation(HUDMotion.panel(reduceMotion: reduceMotion)) { showsControls = true }
             }
         case .checking:
             break
         default:
-            withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .easeInOut(duration: 0.45)) { showsControls = false }
+            withAnimation(HUDMotion.panel(reduceMotion: reduceMotion)) { showsControls = false }
             // The steps must be seen, so a hidden playback panel opens, in place of the look and feel.
             if !isPlaybackShown {
-                withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Self.hudMotion) {
+                withAnimation(HUDMotion.panel(reduceMotion: reduceMotion)) {
                     isLookShown = false
                     isPlaybackShown = true
                 }
@@ -460,9 +467,6 @@ struct ContentView: View {
         LastRecord.save(record)
     }
 
-    /// The panels and the deck move with this one curve, so they arrive together.
-    private static let hudMotion = Animation.easeOut(duration: 0.3)
-
     private static let playbackKey = "hudShown"
     private static let placeKey = "place"
     private static let skinKey = "skin"
@@ -489,7 +493,7 @@ struct ContentView: View {
 
     /// A toggle is the user's choice, so it is saved. Showing one panel hides the other.
     private func togglePlayback() {
-        withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Self.hudMotion) {
+        withAnimation(HUDMotion.panel(reduceMotion: reduceMotion)) {
             isPlaybackShown.toggle()
             if isPlaybackShown { isLookShown = false }
         }
@@ -500,7 +504,7 @@ struct ContentView: View {
 
     /// The look and feel panel is for a moment's change, so whether it shows is not saved.
     private func toggleLook() {
-        withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Self.hudMotion) {
+        withAnimation(HUDMotion.panel(reduceMotion: reduceMotion)) {
             isLookShown.toggle()
             if isLookShown, isPlaybackShown {
                 isPlaybackShown = false
@@ -562,7 +566,9 @@ private enum Launch {
             let first = LastRecord.initial(from: library.records, preferred: library.preferred)
             library.playback.load(first)
             let source = FixedRecordSource(records: library.records)
-            return (TurntableModel(playback: library.playback, record: first), source, nil, nil)
+            // With `--connection <state>` the sign-in steps show too, for checking them without Apple Music.
+            let connection = arguments.contains("--connection") ? AppleMusicConnection() : nil
+            return (TurntableModel(playback: library.playback, record: first), source, nil, connection)
         }
         #endif
         let appleMusic = AppleMusicPlayback()
@@ -571,9 +577,9 @@ private enum Launch {
 }
 
 private extension View {
-    /// A panel that moves and fades as one piece in the push: its layout is settled as a group, so the cover can't
-    /// arrive ahead of the text, and the fade applies to the flattened panel, so the cover can't show at full
-    /// strength while the rest is still faint.
+    /// A panel's content that moves as one piece in the push: its layout is settled as a group, so the cover can't
+    /// arrive ahead of the text, and with Reduce Motion the fade applies to the flattened content, so the cover can't
+    /// show at full strength while the rest is still faint.
     func pushesWhole() -> some View {
         geometryGroup().compositingGroup()
     }

@@ -1,9 +1,9 @@
 import OSLog
 import SwiftUI
 
-/// The full-height panel on the right. It opens on the search for records, or on the player when a record is on the
-/// platter. Picking a record slides to the player; its back arrow slides back to the search. Press H or its button
-/// to hide it.
+/// What the full-height panel on the right shows, on the glass `ContentView` gives it. It opens on the search for
+/// records, or on the player when a record is on the platter. Picking a record pushes the search out to the left; the
+/// player's back arrow brings it back from there. Press H or the panel's X to hide it.
 struct HUDDetailPanel: View {
     let model: TurntableModel
     /// Where records come from. Nil while none is available.
@@ -71,7 +71,6 @@ struct HUDDetailPanel: View {
         .frame(width: HUDLayout.detailWidth, alignment: .leading)
         .frame(maxHeight: .infinity)
         .clipped()
-        .hudGlass(panel: true)
         // Any record arriving on the platter brings the player (picked here, put back at launch, or loaded by a
         // debug flag); an empty platter brings the search.
         .onChange(of: searchRequest) { show(player: false) }
@@ -86,7 +85,7 @@ struct HUDDetailPanel: View {
 
     private func show(player: Bool) {
         guard showsPlayer != player else { return }
-        withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .easeInOut(duration: 0.35)) { showsPlayer = player }
+        withAnimation(HUDMotion.panel(reduceMotion: reduceMotion)) { showsPlayer = player }
     }
 }
 

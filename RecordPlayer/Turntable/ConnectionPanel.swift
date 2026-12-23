@@ -32,7 +32,6 @@ struct ConnectionPanel: View {
         .padding(HUDLayout.detailPadding)
         .frame(width: HUDLayout.detailWidth)
         .frame(maxHeight: .infinity)
-        .hudGlass(panel: true)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Connect Apple Music")
     }
@@ -77,6 +76,8 @@ struct ConnectionPanel: View {
                 .overlay(alignment: .bottom) {
                     if step != .account { hairline(0.06) }
                 }
+                // Moves as one row, so a badge fading out does not stay behind when the row moves up.
+                .geometryGroup()
                 .accessibilityElement(children: .combine)
                 .accessibilityValue(mark.spoken)
             }

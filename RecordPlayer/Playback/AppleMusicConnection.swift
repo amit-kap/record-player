@@ -78,6 +78,14 @@ final class AppleMusicConnection {
                     self?.state = .connected
                 }
             }
+            // `--disconnect-after <seconds>` turns access off, to record the push back to the steps.
+            if let after = CommandLine.arguments.firstIndex(of: "--disconnect-after"), CommandLine.arguments.count > after + 1,
+               let seconds = Double(CommandLine.arguments[after + 1]) {
+                Task { @MainActor [weak self] in
+                    try? await Task.sleep(for: .seconds(seconds))
+                    self?.state = .accessOff
+                }
+            }
             return
         }
         #endif
