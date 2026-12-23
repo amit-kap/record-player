@@ -31,12 +31,6 @@
 ### M9 3D environments
 Goal: a user can put the deck in one of four places (Studio, Meadow, Shallow Creek, Lava Veins), each with its own light, at low CPU.
 
-- **T62** `ux` **Centre the player in view 2**
-
-  Amit, 2026-12-22: "view 2 should be moved a bit so the player is centered in frame". In a 1920×1080 frame the player sits 28 px too low and 21 px too far left. The Side camera slides, with the same angle and zoom: `offset` in `TurntableSpec` goes from [0, -0.045, 0] to about [-0.005, -0.054, 0.012]. It changes every theme.
-
-  Done when: in view 2 the space left and right of the player is equal, and so is the space above and below it, no theme shows its edge in a window up to 21:9, and the view's picture in the Look & Feel panel matches.
-
 ---
 
 ## Needs input

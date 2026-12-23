@@ -192,8 +192,9 @@ extension TurntableSpec {
         ],
         views: [
             .top: CameraPose(yaw: 0, elevation: 90, halfExtent: [0.230, 0.180]),
-            // The product three-quarter shot (ref/AT-LP140XP/side-view.png), feet included.
-            .side: CameraPose(yaw: 25, elevation: 45, halfExtent: [0.290, 0.225], offset: [0, -0.045, 0]),
+            // The product three-quarter shot (ref/AT-LP140XP/side-view.png), feet included. The offset centres the deck
+            // in the picture, with equal space left and right, and above and below.
+            .side: CameraPose(yaw: 25, elevation: 45, halfExtent: [0.290, 0.225], offset: [-0.004, -0.055, 0.013]),
         ]
     )
 }

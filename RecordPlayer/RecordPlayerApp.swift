@@ -23,7 +23,8 @@ struct RecordPlayerApp: App {
             ContentView()
         }
         .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 1280, height: 800)
+        // 16:9, and tall enough for the least height of the content under the title bar.
+        .defaultSize(width: 1360, height: 765)
         .windowResizability(.contentMinSize)
         .commands { DeckCommands() }
         #if DEBUG
