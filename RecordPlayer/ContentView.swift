@@ -46,54 +46,21 @@ struct ContentView: View {
             leftRoom: isLookShown ? 1 : 0, room: isPlaybackShown ? 1 : 0
         )
             // With reduced motion the deck moves at once, while the panels only fade.
-            .animation(reduceMotion ? nil : HUDMotion.panel(reduceMotion: false), value: isPlaybackShown)
-            .animation(reduceMotion ? nil : HUDMotion.panel(reduceMotion: false), value: isLookShown)
+            .animation(reduceMotion ? nil : HUDMotion.open(reduceMotion: false), value: isPlaybackShown)
+            .animation(reduceMotion ? nil : HUDMotion.open(reduceMotion: false), value: isLookShown)
             .frame(minWidth: HUDLayout.minimumSize.width, minHeight: HUDLayout.minimumSize.height)
-            .overlay(alignment: .trailing) {
-                if isPlaybackShown {
-                    playbackPanel
-                        .padding(HUDLayout.inset)
-                        // As high as the look and feel panel, which starts below the window's own buttons.
-                        .padding(.top, HUDLayout.panelTop - HUDLayout.inset)
-                        .ignoresSafeArea()
-                        .transition(reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity))
-                }
+            .overlay {
+                HUDSidePanel(
+                    edge: .trailing, isOpen: isPlaybackShown, symbol: "music.note",
+                    label: "Show playback", help: "Show playback (H)", pointer: pointer, open: togglePlayback
+                ) { playbackPanel }
             }
-            .overlay(alignment: .leading) {
-                if isLookShown {
+            .overlay {
+                HUDSidePanel(
+                    edge: .leading, isOpen: isLookShown, symbol: HUDSliders.symbol,
+                    label: "Show look and feel", help: "Show look and feel (L)", pointer: pointer, open: toggleLook
+                ) {
                     HUDLookPanel(place: $place, skin: $skin, cameraView: $cameraView, hide: toggleLook)
-                        .hudPanelShape()
-                        .padding(HUDLayout.inset)
-                        // Below the window's own buttons.
-                        .padding(.top, HUDLayout.panelTop - HUDLayout.inset)
-                        .ignoresSafeArea()
-                        .transition(reduceMotion ? .opacity : .move(edge: .leading).combined(with: .opacity))
-                }
-            }
-            .overlay(alignment: .topLeading) {
-                if !isLookShown {
-                    // Mirrors the playback button at the top right.
-                    HUDShowButton(
-                        symbol: "slider.vertical.3", label: "Show look and feel", help: "Show look and feel (L)",
-                        pointer: pointer, show: toggleLook
-                    )
-                        .padding(.top, HUDLayout.showButtonTop)
-                        .padding(.leading, 25)
-                        .ignoresSafeArea()
-                        .transition(.opacity)
-                }
-            }
-            .overlay(alignment: .topTrailing) {
-                if !isPlaybackShown {
-                    // Where the panel's own close button sits, so opening and closing stay in one place.
-                    HUDShowButton(
-                        symbol: "music.note", label: "Show playback", help: "Show playback (H)",
-                        pointer: pointer, show: togglePlayback
-                    )
-                        .padding(.top, HUDLayout.showButtonTop)
-                        .padding(.trailing, 25)
-                        .ignoresSafeArea()
-                        .transition(.opacity)
                 }
             }
             .overlay(alignment: .top) {
@@ -163,6 +130,18 @@ struct ContentView: View {
                     Task {
                         try? await Task.sleep(for: .seconds(6))
                         place = target
+                    }
+                }
+                // `--toggle-panel look|playback` opens that panel seven seconds after launch and closes it again, for
+                // checking the motion.
+                if let flag = CommandLine.arguments.firstIndex(of: "--toggle-panel"), CommandLine.arguments.count > flag + 1 {
+                    let isLook = CommandLine.arguments[flag + 1] == "look"
+                    Task {
+                        try? await Task.sleep(for: .seconds(7))
+                        for _ in 0..<2 {
+                            if isLook { toggleLook() } else { togglePlayback() }
+                            try? await Task.sleep(for: .seconds(1.2))
+                        }
                     }
                 }
                 // `--panel-window` shows a copy of the playback panel in a window of its own, for screenshots of a
@@ -248,9 +227,6 @@ struct ContentView: View {
         .frame(width: HUDLayout.detailWidth)
         .frame(maxHeight: .infinity)
         .clipped()
-        .hudGlass(panel: true)
-        // The glass stays put while its content moves through it.
-        .hudPanelShape()
     }
 
     /// A screen that comes from one side and leaves to the same side: the steps live left of the controls.
@@ -275,7 +251,7 @@ struct ContentView: View {
             withAnimation(HUDMotion.panel(reduceMotion: reduceMotion)) { showsControls = false }
             // The steps must be seen, so a hidden playback panel opens, in place of the look and feel.
             if !isPlaybackShown {
-                withAnimation(HUDMotion.panel(reduceMotion: reduceMotion)) {
+                withAnimation(HUDMotion.open(reduceMotion: reduceMotion)) {
                     isLookShown = false
                     isPlaybackShown = true
                 }
@@ -494,7 +470,7 @@ struct ContentView: View {
 
     /// A toggle is the user's choice, so it is saved. Showing one panel hides the other.
     private func togglePlayback() {
-        withAnimation(HUDMotion.panel(reduceMotion: reduceMotion)) {
+        withAnimation(HUDMotion.open(reduceMotion: reduceMotion)) {
             isPlaybackShown.toggle()
             if isPlaybackShown { isLookShown = false }
         }
@@ -505,7 +481,7 @@ struct ContentView: View {
 
     /// The look and feel panel is for a moment's change, so whether it shows is not saved.
     private func toggleLook() {
-        withAnimation(HUDMotion.panel(reduceMotion: reduceMotion)) {
+        withAnimation(HUDMotion.open(reduceMotion: reduceMotion)) {
             isLookShown.toggle()
             if isLookShown, isPlaybackShown {
                 isPlaybackShown = false

@@ -24,7 +24,6 @@ struct HUDLookPanel: View {
         .padding(HUDLayout.detailPadding)
         .frame(width: HUDLayout.detailWidth)
         .frame(maxHeight: .infinity, alignment: .top)
-        .hudGlass(panel: true)
     }
 
     private var choices: some View {

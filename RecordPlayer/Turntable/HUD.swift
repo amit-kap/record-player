@@ -27,9 +27,14 @@ enum HUDLayout {
     static let minimumSize = CGSize(width: 1100, height: 720)
 }
 
-/// The one motion of both side panels: a panel sliding in or out with the deck beside it, and one screen pushing
-/// another inside a panel.
+/// The motion of both side panels.
 enum HUDMotion {
+    /// A button growing into its panel or back, with the deck beside it: a very soft landing.
+    static func open(reduceMotion: Bool) -> Animation {
+        reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.38, bounce: 0.12)
+    }
+
+    /// One screen pushing another inside a panel, and an alert.
     static func panel(reduceMotion: Bool) -> Animation {
         .easeOut(duration: reduceMotion ? 0.15 : 0.3)
     }
@@ -38,6 +43,11 @@ enum HUDMotion {
 extension Color {
     /// The one accent: the deck's strobe blue. For the playing indicator, the progress and the selected view.
     static let hudAccent = Color(red: 0.45, green: 0.65, blue: 1.0)
+}
+
+extension Color {
+    /// The side panels' dark ground.
+    static let hudPanel = Color(red: 18 / 255, green: 18 / 255, blue: 20 / 255)
 }
 
 extension Font {
@@ -54,7 +64,7 @@ extension View {
                 .fill(.ultraThinMaterial)
                 .overlay(
                     RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .fill(panel ? Color(red: 18 / 255, green: 18 / 255, blue: 20 / 255).opacity(0.9) : .black.opacity(0.45))
+                        .fill(panel ? Color.hudPanel.opacity(0.9) : .black.opacity(0.45))
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: radius, style: .continuous)
@@ -65,38 +75,12 @@ extension View {
         .environment(\.colorScheme, .dark)
     }
 
-    /// A full-height panel as one piece: clipped to its glass, so it slides in and out with its content inside rather
-    /// than each card and label fading on its own. Both side panels use it.
-    func hudPanelShape() -> some View {
-        clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
-    }
-
     /// The look of a metadata label.
     func hudLabelStyle(_ opacity: Double = 0.5) -> some View {
         font(.hudLabel)
             .tracking(1.1)
             .textCase(.uppercase)
             .foregroundStyle(.white.opacity(opacity))
-    }
-}
-
-/// A round button that brings a hidden panel back. It fades while the pointer rests.
-struct HUDShowButton: View {
-    let symbol: String
-    let label: String
-    let help: String
-    let pointer: PointerActivity
-    let show: () -> Void
-
-    var body: some View {
-        HUDButton(symbol: symbol, label: label, help: help, action: show)
-            .background(Circle().fill(.ultraThinMaterial).overlay(Circle().fill(.black.opacity(0.45))))
-            .overlay(Circle().strokeBorder(.white.opacity(0.1), lineWidth: 0.5))
-            .clipShape(Circle())
-            .environment(\.colorScheme, .dark)
-            .opacity(pointer.isIdle ? 0 : 1)
-            .animation(.easeOut(duration: pointer.isIdle ? 0.6 : 0.15), value: pointer.isIdle)
     }
 }
 
@@ -144,15 +128,20 @@ struct HUDButton: View {
 
     var body: some View {
         Button(action: action) {
-            icon
+            HUDIcon(symbol: symbol)
                 .frame(width: side, height: side)
         }
         .buttonStyle(HUDButtonStyle())
         .help(help)
         .accessibilityLabel(label)
     }
+}
 
-    @ViewBuilder private var icon: some View {
+/// An icon of the panels at their one size.
+struct HUDIcon: View {
+    let symbol: String
+
+    var body: some View {
         if symbol == HUDSliders.symbol {
             HUDSliders()
                 .fill(style: FillStyle(eoFill: true))
@@ -199,8 +188,11 @@ struct HUDCloseButton: View {
     let help: String
     let action: () -> Void
 
+    @Environment(\.isPanelMoving) private var isPanelMoving
+
     var body: some View {
         HUDButton(symbol: "xmark", label: label, help: help, side: 24, action: action)
+            .opacity(isPanelMoving ? 0 : 1)
     }
 }
 
