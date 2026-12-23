@@ -10,11 +10,14 @@ import UniformTypeIdentifiers
 /// Debug only: renders the turntable to a PNG without a window, so the look can be checked from the command line.
 ///
 ///     RecordPlayer --snapshot out.png [--size 1280x800] [--view top|side|tonearm] [--play] [--track 2] [--swing 0.4]
-///         [--frames 300] [--change lifting|dropping --progress 0.5] [--empty] [--reduce-motion]
+///         [--frames 300] [--change lifting|dropping --progress 0.5] [--empty] [--reduce-motion] [--sequence 240]
 ///
 /// `--play` and `--track` play the test record muted, so the label carries the track's cover; without them the
 /// record is silent and shows the placeholder label. `--change` swaps the record and stops in the middle of the
-/// lift or the drop; `--empty` takes the record off.
+/// lift or the drop; `--empty` takes the record off. `--sequence` writes that many pictures instead of one, 30 to a
+/// second, as raw RGBA one after the other: give it a pipe that ffmpeg reads, for a clip of a place moving. With
+/// `--glide side` the camera sets off for that view halfway through, and with `--switch-place meadow` the deck moves to
+/// that place.
 extension Record {
     /// A silent record for stills without music: five tracks, so the needle has bands to drop on.
     static let placeholder = Record(
@@ -348,6 +351,68 @@ enum TurntableSnapshot {
         return arguments[index + 1]
     }
 
+    /// Writes `count` pictures as raw RGBA, 30 to a second. Each is drawn and waited for as the app's window does it,
+    /// by an event the graphics processor signals: RealityKit's own handler can come before the picture is written out.
+    private static func film(
+        _ count: Int, of scene: TurntableScene, _ model: TurntableModel, to url: URL, width: Int, height: Int,
+        glide: TurntableCameraView?, place: DeckPlace?, with renderer: RealityRenderer, on device: any MTLDevice
+    ) async throws {
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .rgba8Unorm_srgb, width: width, height: height, mipmapped: false
+        )
+        descriptor.usage = [.renderTarget, .shaderRead]
+        descriptor.storageMode = .shared
+        // The picture, and the two places it is mixed from while the deck moves from one to the other.
+        let textures = (0..<3).compactMap { _ in device.makeTexture(descriptor: descriptor) }
+        guard textures.count == 3, let queue = device.makeCommandQueue(), let pictureDrawn = device.makeSharedEvent(),
+              let placeFade = PlaceFadePass(device: device, target: descriptor.pixelFormat)
+        else { throw CocoaError(.featureUnsupported) }
+        let file = try FileHandle(forWritingTo: url)
+        let settling = 4
+        var drawings: UInt64 = 0
+        var pixels = Data(count: width * height * 4)
+        for i in 0..<(count + settling) {
+            if i == count / 2 {
+                if let glide { scene.show(glide, in: CGSize(width: width, height: height), animated: true) }
+                if let place {
+                    scene.show(place)
+                    for _ in 0..<2000 where scene.placeFade == nil { try await Task.sleep(for: .milliseconds(5)) }
+                }
+            }
+            for _ in 0..<2 { scene.update(deltaTime: 1.0 / 60, model: model) }
+            guard let commands = queue.makeCommandBuffer() else { throw CocoaError(.featureUnsupported) }
+            func draw(into texture: any MTLTexture, after dt: TimeInterval) throws {
+                drawings += 1
+                try renderer.updateAndRender(
+                    deltaTime: dt, cameraOutput: .init(.singleProjection(colorTexture: texture)),
+                    actionsAfterRender: [.signal(pictureDrawn, value: drawings)]
+                )
+                commands.encodeWaitForEvent(pictureDrawn, value: drawings)
+            }
+            if let amount = scene.placeFade {
+                scene.setScene(for: .leaving)
+                try draw(into: textures[1], after: 1.0 / 30)
+                scene.setScene(for: .arriving)
+                try draw(into: textures[2], after: 0)
+                placeFade.encode(into: commands, from: textures[1], to: textures[2], amount: amount, target: textures[0])
+            } else {
+                try draw(into: textures[0], after: 1.0 / 30)
+            }
+            await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+                commands.addCompletedHandler { _ in done.resume() }
+                commands.commit()
+            }
+            guard i >= settling else { continue }
+            pixels.withUnsafeMutableBytes {
+                textures[0].getBytes(
+                    $0.baseAddress!, bytesPerRow: width * 4, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0
+                )
+            }
+            try file.write(contentsOf: pixels)
+        }
+        try file.close()
+    }
+
     static func render(
         to url: URL, width: Int, height: Int, view: TurntableCameraView, play: Bool, track: Int, swing: Float?,
         stopAt: (phase: RecordChange.Phase, progress: Float)?, empty: Bool
@@ -427,6 +492,14 @@ enum TurntableSnapshot {
         }
 
         let output = try RealityRenderer.CameraOutput(.singleProjection(colorTexture: texture))
+        if let count = value(after: "--sequence", in: CommandLine.arguments).flatMap(Int.init) {
+            let glide = value(after: "--glide", in: CommandLine.arguments).flatMap(TurntableCameraView.init(rawValue:))
+            let place = value(after: "--switch-place", in: CommandLine.arguments).flatMap(DeckPlace.init(rawValue:))
+            try await film(
+                count, of: scene, model, to: url, width: width, height: height, glide: glide, place: place, with: renderer, on: device
+            )
+            return
+        }
         // A few frames, so shadows and lighting have settled.
         for _ in 0..<3 {
             await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in

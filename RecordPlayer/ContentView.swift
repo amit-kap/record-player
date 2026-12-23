@@ -4,7 +4,9 @@ import SwiftUI
 struct ContentView: View {
     @State private var turntable = Launch.setup.model
     @State private var mediaKeys = MediaKeys()
-    @State private var cameraView: TurntableCameraView = .top
+    /// The saved camera view.
+    @State private var cameraView = UserDefaults.standard.string(forKey: ContentView.cameraKey)
+        .flatMap(TurntableCameraView.init) ?? .top
     @State private var adjustedPoses: [TurntableCameraView: CameraPose] = [:]
     @State private var isAdjustingCamera = false
     /// Whether the playback panel shows: the saved choice, or a launch flag's for that launch only. Plain state
@@ -131,6 +133,7 @@ struct ContentView: View {
             .onAppear { adjustedPoses = CameraPoseStore.load(deck: turntable.spec.id) }
             .onChange(of: place) { UserDefaults.standard.set(place.rawValue, forKey: Self.placeKey) }
             .onChange(of: skin) { UserDefaults.standard.set(skin.id, forKey: Self.skinKey) }
+            .onChange(of: cameraView) { UserDefaults.standard.set(cameraView.rawValue, forKey: Self.cameraKey) }
             .background { keyboardShortcuts }
             .focusedSceneValue(\.deck, menuActions)
             .onAppear { mediaKeys.connect(to: turntable) }
@@ -463,6 +466,7 @@ struct ContentView: View {
     private static let playbackKey = "hudShown"
     private static let placeKey = "place"
     private static let skinKey = "skin"
+    private static let cameraKey = "cameraView"
 
     /// `--look` (debug) shows the look and feel panel at launch, in place of the playback panel.
     private static var lookFlag: Bool {

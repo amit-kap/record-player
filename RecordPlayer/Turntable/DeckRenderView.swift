@@ -23,8 +23,8 @@ struct DeckRenderView: NSViewRepresentable {
 
     func makeCoordinator() -> DeckRenderer { DeckRenderer() }
 
-    func makeNSView(context: Context) -> MTKView {
-        let view = MTKView(frame: .zero, device: MTLCreateSystemDefaultDevice())
+    func makeNSView(context: Context) -> DeckView {
+        let view = DeckView(frame: .zero, device: MTLCreateSystemDefaultDevice())
         context.coordinator.attach(to: view)
         context.coordinator.show(cameraView, adjustedPoses: adjustedPoses, in: size)
         context.coordinator.show(place)
@@ -33,14 +33,56 @@ struct DeckRenderView: NSViewRepresentable {
         return view
     }
 
-    func updateNSView(_ view: MTKView, context: Context) {
+    func updateNSView(_ view: DeckView, context: Context) {
         context.coordinator.show(cameraView, adjustedPoses: adjustedPoses, in: size)
         context.coordinator.show(place)
         context.coordinator.show(skin)
     }
 
-    static func dismantleNSView(_ view: MTKView, coordinator: DeckRenderer) {
+    static func dismantleNSView(_ view: DeckView, coordinator: DeckRenderer) {
         coordinator.stop()
+    }
+}
+
+/// The view the deck is drawn into. On a screen with one pixel to a point the picture is drawn with two and shrunk as
+/// it is shown, so edges and the deck's lettering are as smooth there as on a Retina display.
+final class DeckView: MTKView {
+    /// The largest picture drawn for a smaller screen: a 5K display's.
+    private static let largest: CGFloat = 5120 * 2880
+
+    override init(frame: CGRect, device: (any MTLDevice)?) {
+        super.init(frame: frame, device: device)
+        autoResizeDrawable = false
+    }
+
+    @available(*, unavailable)
+    required init(coder: NSCoder) { fatalError("the deck's view is only made in code") }
+
+    override func setFrameSize(_ size: NSSize) {
+        super.setFrameSize(size)
+        fitDrawable()
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        fitDrawable()
+    }
+
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        fitDrawable()
+    }
+
+    private func fitDrawable() {
+        let screen = convertToBacking(bounds).size
+        guard let window, screen.width >= 1, screen.height >= 1 else { return }
+        var finer: CGFloat = 1
+        // The graphics of an Intel Mac have no room for it.
+        if device?.supportsFamily(.apple7) == true {
+            finer = max(1, min(2 / window.backingScaleFactor, sqrt(Self.largest / (screen.width * screen.height))))
+        }
+        let size = CGSize(width: (screen.width * finer).rounded(), height: (screen.height * finer).rounded())
+        if drawableSize != size { drawableSize = size }
     }
 }
 

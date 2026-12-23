@@ -264,6 +264,7 @@ final class TurntableScene {
     private func place(_ placed: SceneCamera) {
         sceneCamera = placed
         camera.look(at: placed.target, from: placed.position, upVector: placed.up, relativeTo: nil)
+        for environment in environments { environment.look(from: placed) }
     }
 
     private func advanceViewChange(by dt: Float) {
@@ -312,6 +313,7 @@ final class TurntableScene {
                 if followsWallClock { environment.followWallClock() }
                 light(environment.root, by: environment)
                 environment.root.isEnabled = false
+                environment.look(from: sceneCamera)
                 root.addChild(environment.root)
                 next = Stand(place: place, environment: environment)
                 placeProgress = 0

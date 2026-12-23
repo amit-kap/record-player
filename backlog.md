@@ -37,18 +37,6 @@
 ### M9 3D environments
 Goal: a user can put the deck in one of four places (Studio, Meadow, Shallow Creek, Lava Veins), each with its own light, at low CPU.
 
-- **T52** `feat` **Add the Shallow Creek theme**
-
-  Amit's list for the Look & Feel panel, 2026-12-21: "shallow creak". The deck stands in a shallow creek. The look is agreed with him from pictures before anything is built; it takes the place of the liquid chrome drafts. The pictures were closed by Amit on 2026-12-22 with round 6 (`docs/renders/shallow-creek/06-creek-shallow-side.jpg` and `-top.jpg`): the deck dry on a pale granite slab that slopes into shallow green water. What is left is building it in the app.
-
-  Done when: Amit has accepted the place's stills and it is a theme in the panel like the meadow.
-
-- **T54** `feat` **Add the Lava Veins theme**
-
-  Amit's list for the Look & Feel panel, 2026-12-21: "lava veins". The look is agreed with him from pictures before anything is built.
-
-  Done when: Amit has accepted the place's stills and it is a theme in the panel like the meadow.
-
 ---
 
 ## Needs input

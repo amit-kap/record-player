@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The full-height panel on the left: how the deck looks. A theme, which is the place the deck stands in (⌘1–⌘2), a
+/// The full-height panel on the left: how the deck looks. A theme, which is the place the deck stands in (⌘1–⌘4), a
 /// skin (⌥⌘1–⌥⌘4) and a camera view (1–2), each a card with a picture of it. Press L or its button to hide it. It
 /// and the playback panel show one at a time.
 struct HUDLookPanel: View {
@@ -124,7 +124,8 @@ private struct HUDLookCard: View {
                         .font(.system(size: 12, weight: isSelected ? .semibold : .medium))
                         .foregroundStyle(.white.opacity(isSelected ? 0.95 : isHovered ? 0.85 : 0.7))
                         .lineLimit(1)
-                    Spacer(minLength: 0)
+                        .minimumScaleFactor(0.9)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "checkmark")
                         .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(Color.hudAccent)

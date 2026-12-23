@@ -1,5 +1,6 @@
 import AppKit
 import RealityKit
+import TurntableCore
 
 /// The place the deck stands in: its ground, its light and whatever moves there. The scene builds the deck and talks
 /// to the place only through this, so a new place is a new type, not a change to the scene.
@@ -22,6 +23,9 @@ protocol DeckEnvironment: AnyObject {
     /// new skin alone.
     func show(_ skin: TurntableSkin, from: TurntableSkin?, progress: Float)
 
+    /// Tells the place where it is seen from, each time the camera moves.
+    func look(from camera: SceneCamera)
+
     /// Moves the place on by `dt` seconds.
     func advance(by dt: Float)
     /// Whether the place may move by itself; false with Reduce Motion.
@@ -40,11 +44,15 @@ protocol DeckEnvironment: AnyObject {
 enum DeckPlace: String, CaseIterable, Sendable {
     case studio
     case meadow
+    case creek
+    case lava
 
     var title: String {
         switch self {
         case .studio: "Studio"
         case .meadow: "Meadow"
+        case .creek: "Shallow Creek"
+        case .lava: "Lava Veins"
         }
     }
 
@@ -65,6 +73,8 @@ enum DeckPlace: String, CaseIterable, Sendable {
     func environment(spec: TurntableSpec, skin: TurntableSkin) async throws -> any DeckEnvironment {
         switch self {
         case .meadow: try await MeadowEnvironment(spec: spec, skin: skin)
+        case .creek: try await CreekEnvironment(spec: spec, skin: skin)
+        case .lava: try await LavaEnvironment(spec: spec, skin: skin)
         case .studio: StudioEnvironment(spec: spec, skin: skin)
         }
     }
@@ -73,6 +83,7 @@ enum DeckPlace: String, CaseIterable, Sendable {
 /// A place where nothing moves and one light does for all of the deck needs none of these.
 extension DeckEnvironment {
     func light(forPartReaching top: Float) -> Entity { surroundings }
+    func look(from camera: SceneCamera) {}
     func advance(by dt: Float) {}
     var isMoving: Bool { false }
     var untilNextMove: TimeInterval? { nil }
