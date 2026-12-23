@@ -28,12 +28,6 @@
 
 ## Open items
 
-- **T77** `feat` **Show what plays with the panel closed**
-
-  Amit: "if album is playing and music panel is closed - show a small lbl bottom right with album/song name and an eqlizer running animation next to it - if stop music show only the lbl - when song switch animate the lbl transition - when panel open hide it again". Agreed 2026-12-23: the song over the album, the bars of the track list, no glass, always on screen, and a click opens Playback.
-
-  Done when: with Playback closed and a record on, the label stands at the bottom right; the bars move only while the music plays; a new song slides the old name up and the new one in from below, and the album line only moves when the album changes; it is gone while Playback is open; a click on it opens Playback; and with Reduce Motion the names crossfade and the bars stand still.
-
 ---
 
 ## Needs input

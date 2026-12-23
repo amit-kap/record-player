@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T77** `feat` Show what plays with the panel closed: the song and its album stand in one line at the bottom right, with moving bars while the music plays, and a click opens Playback (asked for by Amit).
 - **T76** `ux` Make the glass more see-through: more of the place shows in both side panels, their round buttons and the alerts, and the section labels are brighter (asked for by Amit).
 - **T75** `ux` Make the panels frosted glass: the place glows softly through both side panels, their round buttons and the alerts, with a thin lit border and rounder corners (picked by Amit from three options).
 - **T74** `ux` Bring back the large cards in Look & Feel: two to a row with a big picture, four themes, four skins and two camera views, in place of the list rows of T67 (asked for by Amit).

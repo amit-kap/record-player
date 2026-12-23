@@ -541,7 +541,7 @@ private struct HUDRecordDetails: View {
 /// Three bars that bounce while the song plays, and rest low while paused. They step about 8 times a second, like an
 /// LED meter, rather than animating every frame: an endless animation here redrew the glass panel at the display's
 /// rate and cost CPU for the whole song.
-private struct HUDEqualizer: View {
+struct HUDEqualizer: View {
     let isPlaying: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
