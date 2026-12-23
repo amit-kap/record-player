@@ -28,12 +28,6 @@
 
 ## Open items
 
-- **T67** `ux` **Make room in Look & Feel**
-
-  At the default window of 1360 × 765 points the Look & Feel cards only just fit without scrolling, so one more row of themes or skins pushes Camera out of view.
-
-  Done when: with one more row of cards added as a test, Theme, Skins and Camera can all be reached at 1360 × 765 without scrolling, in a layout Amit has agreed.
-
 ---
 
 ## Needs input

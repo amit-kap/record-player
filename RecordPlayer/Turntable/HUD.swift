@@ -11,8 +11,8 @@ enum HUDLayout {
     static let detailPadding: CGFloat = 16
     /// Side of the cover on the player screen: the panel's width inside its padding.
     static let coverSide = detailWidth - 2 * detailPadding
-    /// Size of a card's picture in the look and feel panel.
-    static let thumbnail = CGSize(width: 128, height: 72)
+    /// Size of a row's picture in the look and feel panel.
+    static let thumbnail = CGSize(width: 64, height: 36)
 
     /// What the deck keeps clear at the right while the playback panel shows.
     static let rightRoom = inset + detailWidth + inset

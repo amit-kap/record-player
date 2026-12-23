@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The full-height panel on the left: how the deck looks. A theme, which is the place the deck stands in (⌘1–⌘4), a
-/// skin (⌥⌘1–⌥⌘4) and a camera view (1–2), each a card with a picture of it. Press L or its button to hide it. It
-/// and the playback panel show one at a time.
+/// skin (⌥⌘1–⌥⌘4) and a camera view (1–2), each a row with a small picture of it. Press L or its X to hide it. It and
+/// the playback panel show one at a time.
 struct HUDLookPanel: View {
     @Binding var place: DeckPlace
     @Binding var skin: TurntableSkin
@@ -12,9 +12,9 @@ struct HUDLookPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-            // The cards scroll under the header when the window is too short to show them all.
+            // The rows scroll under the header when the window is too short to show them all.
             ScrollView(.vertical) {
-                cards
+                choices
             }
             .scrollIndicators(.automatic)
             .padding(.horizontal, -HUDLayout.detailPadding)
@@ -27,25 +27,25 @@ struct HUDLookPanel: View {
         .hudGlass(panel: true)
     }
 
-    private var cards: some View {
-        VStack(alignment: .leading, spacing: 0) {
+    private var choices: some View {
+        VStack(alignment: .leading, spacing: 20) {
             section("Theme", count: DeckPlace.allCases.count) { index in
                 let option = DeckPlace.allCases[index]
-                HUDLookCard(
+                HUDLookRow(
                     title: option.title, image: HUDLookImages.place(option), shortcut: "⌘\(index + 1)",
                     isSelected: option == place
                 ) { place = option }
             }
             section("Skins", count: TurntableSkin.all.count) { index in
                 let option = TurntableSkin.all[index]
-                HUDLookCard(
+                HUDLookRow(
                     title: option.title, image: HUDLookImages.skin(option.id), shortcut: "⌥⌘\(index + 1)",
                     isSelected: option.id == skin.id
                 ) { skin = option }
             }
             section("Camera", count: TurntableCameraView.allCases.count) { index in
                 let view = TurntableCameraView.allCases[index]
-                HUDLookCard(
+                HUDLookRow(
                     title: view.title, image: HUDLookImages.view(view), shortcut: "\(index + 1)",
                     isSelected: view == cameraView
                 ) { cameraView = view }
@@ -59,20 +59,14 @@ struct HUDLookPanel: View {
         )
     }
 
-    /// A titled grid of cards, two to a row. Not lazy: every card is built with the panel, so they all slide in with
-    /// it instead of appearing on their own.
-    private func section(_ title: String, count: Int, @ViewBuilder card: @escaping (Int) -> some View) -> some View {
+    /// A titled list of rows. Not lazy: every row is built with the panel, so they all slide in with it instead of
+    /// appearing on their own.
+    private func section(_ title: String, count: Int, @ViewBuilder row: @escaping (Int) -> some View) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
                 .hudLabelStyle(0.45)
-                .padding(.top, 20)
-            Grid(alignment: .topLeading, horizontalSpacing: 8, verticalSpacing: 12) {
-                ForEach(Array(stride(from: 0, to: count, by: 2)), id: \.self) { first in
-                    GridRow {
-                        card(first)
-                        if first + 1 < count { card(first + 1) } else { Color.clear.gridCellUnsizedAxes([.horizontal, .vertical]) }
-                    }
-                }
+            VStack(spacing: 0) {
+                ForEach(0..<count, id: \.self) { row($0) }
             }
         }
         .accessibilityElement(children: .contain)
@@ -80,8 +74,8 @@ struct HUDLookPanel: View {
     }
 }
 
-/// One choice: a picture of it, then its name, a tick when it is chosen, and its key.
-private struct HUDLookCard: View {
+/// One choice: a small picture of it, its name, a tick when it is chosen, and its key.
+private struct HUDLookRow: View {
     let title: String
     let image: NSImage?
     let shortcut: String
@@ -91,46 +85,29 @@ private struct HUDLookCard: View {
     @State private var isHovered = false
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
         Button(action: select) {
-            VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 12) {
                 picture
-                    .frame(maxWidth: .infinity)
-                    .frame(height: HUDLayout.thumbnail.height)
-                    .clipShape(shape)
-                    .opacity(isSelected ? 1 : isHovered ? 0.9 : 0.72)
-                    .overlay(
-                        shape.strokeBorder(
-                            isSelected ? Color.hudAccent : .white.opacity(isHovered ? 0.25 : 0.1),
-                            lineWidth: isSelected ? 1.5 : 0.5
-                        )
-                    )
-                HStack(spacing: 6) {
-                    Text(title)
-                        .font(.system(size: 12, weight: isSelected ? .semibold : .medium))
-                        .foregroundStyle(.white.opacity(isSelected ? 0.95 : isHovered ? 0.85 : 0.7))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.9)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(width: HUDLayout.thumbnail.width, height: HUDLayout.thumbnail.height)
+                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                Text(title)
+                    .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
+                    .foregroundStyle(.white.opacity(isSelected ? 0.95 : isHovered ? 0.85 : 0.7))
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 8) {
                     Image(systemName: "checkmark")
                         .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(Color.hudAccent)
                         .opacity(isSelected ? 1 : 0)
                         .scaleEffect(isSelected ? 1 : 0.6)
-                    Text(shortcut)
-                        .font(.system(size: 10, design: .monospaced))
-                        .foregroundStyle(.white.opacity(0.55))
-                        .padding(.horizontal, 4)
-                        .frame(minWidth: 16, minHeight: 16)
-                        .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(.white.opacity(0.08)))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 4, style: .continuous)
-                                .strokeBorder(.white.opacity(0.1), lineWidth: 0.5)
-                        )
+                    key
                 }
-                .frame(height: 20)
             }
-            .contentShape(Rectangle())
+            .frame(height: 44)
+            // The picture lines up with the section's title, and only the highlight reaches past it.
+            .padding(.horizontal, HUDListRow.bleed - HUDListRow.inset)
+            .hudListRow(isSelected: isSelected, radius: 10)
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
@@ -139,6 +116,19 @@ private struct HUDLookCard: View {
         .help("\(title) (\(shortcut))")
         .accessibilityLabel(title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var key: some View {
+        Text(shortcut)
+            .font(.system(size: 10, design: .monospaced))
+            .foregroundStyle(.white.opacity(0.55))
+            .padding(.horizontal, 4)
+            .frame(minWidth: 16, minHeight: 16)
+            .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(.white.opacity(0.08)))
+            .overlay(
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .strokeBorder(.white.opacity(0.1), lineWidth: 0.5)
+            )
     }
 
     @ViewBuilder private var picture: some View {
@@ -152,7 +142,7 @@ private struct HUDLookCard: View {
     }
 }
 
-/// The pictures on the cards, bundled as `place-<name>.png`, `skin-<id>.png` and `view-<view>.png`.
+/// The pictures on the rows, bundled as `place-<name>.png`, `skin-<id>.png` and `view-<view>.png`.
 @MainActor
 enum HUDLookImages {
     private static var cache: [String: NSImage] = [:]
