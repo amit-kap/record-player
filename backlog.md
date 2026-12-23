@@ -28,12 +28,6 @@
 
 ## Open items
 
-- **T66** `ux` **Show the real deck on skin cards**
-
-  The Skins cards show a generic record on a coloured background, while the Theme and Camera cards show the real deck. Black and Midnight are hard to tell apart.
-
-  Done when: each Skins card shows the real deck in that skin, Black and Midnight can be told apart at card size, and Amit has agreed the pictures.
-
 - **T67** `ux` **Make room in Look & Feel**
 
   At the default window of 1360 × 765 points the Look & Feel cards only just fit without scrolling, so one more row of themes or skins pushes Camera out of view.

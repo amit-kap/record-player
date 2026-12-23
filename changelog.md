@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T66** `ux` Show the real deck on skin cards: each skin picture is the front corner of the real deck in that finish, so Black (charcoal, textured) and Midnight (deep black lacquer) can be told apart (Skin 2, picked by Amit).
 - **T64** `ux` Give the panels one header style: Look & Feel, Music Library, the player and the sign-in steps share one header, a small centred label with the X at the right, and an arrow back at the left of the player (header A, picked by Amit). The state no longer shows over Music Library, only on the player.
 - **T63** `ux` Start both side panels level: Playback now starts 36 pt from the top as Look & Feel does, clear of the window buttons, and the round button that opens each panel sits where that panel's X is (Amit picked header A).
 - **T68** `ux` Keep side panels usable when resized: the window already stops at 1100 × 752 points, and dragged to that size with a pointer nothing in either panel is cut off, so the app needed no change; `docs/prd.md` now states that size instead of 800 × 500.
