@@ -158,7 +158,7 @@ struct ContentView: View {
                     window.appearance = NSAppearance(named: .darkAqua)
                     window.contentView = NSHostingView(
                         rootView: HUDDetailPanel(model: turntable, source: Launch.setup.source, choose: load, hide: {})
-                            .hudGlass(panel: true)
+                            .hudGlass()
                             .padding(16)
                             .background(Color.black)
                     )

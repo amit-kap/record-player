@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T75** `ux` Make the panels frosted glass: the place glows softly through both side panels, their round buttons and the alerts, with a thin lit border and rounder corners (picked by Amit from three options).
 - **T74** `ux` Bring back the large cards in Look & Feel: two to a row with a big picture, four themes, four skins and two camera views, in place of the list rows of T67 (asked for by Amit).
 - **T73** `ux` Steady the panel buttons: the music note no longer jumps as Playback closes, and the X of Look & Feel is at the left, where its button is, so its icon turns in place like the other (asked for by Amit).
 - **T72** `ux` Open the panels out of their buttons: the round button grows into its panel and its icon turns into the X, on both sides, and closing plays it backwards (option 1, picked by Amit from two recordings).

@@ -90,16 +90,16 @@ private struct HUDSidePanelGlass<Content: View>: View, Animatable {
 
     var body: some View {
         let glass = glassFrame, panel = panelFrame, place = buttonFrame
-        let radius = reduceMotion ? 10 : mix(Self.buttonSide / 2, 10, min(progress, 1))
+        let radius = reduceMotion ? HUDLayout.panelRadius : mix(Self.buttonSide / 2, HUDLayout.panelRadius, min(progress, 1))
         ZStack(alignment: .topLeading) {
             if reduceMotion, progress < 1 {
-                surface(RoundedRectangle(cornerRadius: Self.buttonSide / 2, style: .continuous), panel: 0)
+                HUDGlass(shape: RoundedRectangle(cornerRadius: Self.buttonSide / 2, style: .continuous), panel: 0)
                     .frame(width: place.width, height: place.height)
                     .offset(x: place.minX, y: place.minY)
                     .opacity(isIdle ? 0 : 1 - progress)
             }
             if !reduceMotion || isPanel {
-                surface(RoundedRectangle(cornerRadius: radius, style: .continuous), panel: reduceMotion ? 1 : ramp(0, 0.6))
+                HUDGlass(shape: RoundedRectangle(cornerRadius: radius, style: .continuous), panel: reduceMotion ? 1 : ramp(0, 0.6))
                     .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
                     .frame(width: glass.width, height: glass.height)
                     .offset(x: glass.minX, y: glass.minY)
@@ -146,13 +146,6 @@ private struct HUDSidePanelGlass<Content: View>: View, Animatable {
     }
 
     // MARK: Glass
-
-    private func surface(_ shape: RoundedRectangle, panel: CGFloat) -> some View {
-        shape.fill(.ultraThinMaterial)
-            .overlay(shape.fill(.black.opacity(0.45 * (1 - panel))))
-            .overlay(shape.fill(Color.hudPanel.opacity(0.9 * panel)))
-            .overlay(shape.strokeBorder(.white.opacity(0.1), lineWidth: 0.5))
-    }
 
     /// The button hides while the pointer rests, so a panel opened with a key fades in as it starts to grow.
     private var glassOpacity: CGFloat {

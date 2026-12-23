@@ -9,6 +9,8 @@ enum HUDLayout {
     static let detailWidth: CGFloat = 300
     /// Padding inside the playback panel.
     static let detailPadding: CGFloat = 16
+    /// Corners of a side panel.
+    static let panelRadius: CGFloat = 16
     /// Side of the cover on the player screen: the panel's width inside its padding.
     static let coverSide = detailWidth - 2 * detailPadding
     /// Size of a card's picture in the look and feel panel.
@@ -46,7 +48,7 @@ extension Color {
 }
 
 extension Color {
-    /// The side panels' dark ground.
+    /// The dark tint of the glass.
     static let hudPanel = Color(red: 18 / 255, green: 18 / 255, blue: 20 / 255)
 }
 
@@ -56,20 +58,10 @@ extension Font {
 }
 
 extension View {
-    /// Dark translucent glass with a hairline border. A side panel (`panel`) is 90% opaque, so the deck barely shows
-    /// through behind its text.
-    func hudGlass(radius: CGFloat = 10, panel: Bool = false) -> some View {
+    /// Frosted glass behind the view: see `HUDGlass`.
+    func hudGlass(radius: CGFloat = HUDLayout.panelRadius) -> some View {
         background {
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .overlay(
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .fill(panel ? Color.hudPanel.opacity(0.9) : .black.opacity(0.45))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .strokeBorder(.white.opacity(0.1), lineWidth: 0.5)
-                )
+            HUDGlass(shape: RoundedRectangle(cornerRadius: radius, style: .continuous))
                 .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
         }
         .environment(\.colorScheme, .dark)
@@ -82,6 +74,28 @@ extension View {
             .textCase(.uppercase)
             .foregroundStyle(.white.opacity(opacity))
     }
+}
+
+/// The one glass of the HUD (Amit, 2026-12-23: "Frosted glass"): the place glows through it, blurred and darkened enough
+/// for white text, inside a thin border lit from the top left. It looks the same whether or not the app is in front.
+struct HUDGlass: View {
+    let shape: RoundedRectangle
+    /// How dark it is, from a round button (0) to a panel with text on it (1).
+    var panel: CGFloat = 1
+
+    var body: some View {
+        shape.fill(.ultraThinMaterial)
+            .overlay(shape.fill(Color.hudPanel.opacity(0.4 + 0.08 * panel)))
+            .overlay(shape.strokeBorder(Self.border, lineWidth: 1))
+    }
+
+    private static let border = LinearGradient(
+        stops: [
+            .init(color: .white.opacity(0.42), location: 0), .init(color: .white.opacity(0.12), location: 0.35),
+            .init(color: .white.opacity(0.08), location: 0.7), .init(color: .white.opacity(0.24), location: 1),
+        ],
+        startPoint: .topLeading, endPoint: .bottomTrailing
+    )
 }
 
 /// Knows whether the pointer has rested over the window for a few seconds.
