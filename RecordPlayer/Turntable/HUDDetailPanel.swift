@@ -581,7 +581,7 @@ struct HUDEqualizer: View {
 }
 
 /// A small dot that blinks while the song loads.
-private struct HUDLoadingDot: View {
+struct HUDLoadingDot: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {

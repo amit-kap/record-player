@@ -49,11 +49,12 @@ struct ContentView: View {
             .animation(reduceMotion ? nil : HUDMotion.open(reduceMotion: false), value: isPlaybackShown)
             .animation(reduceMotion ? nil : HUDMotion.open(reduceMotion: false), value: isLookShown)
             .frame(minWidth: HUDLayout.minimumSize.width, minHeight: HUDLayout.minimumSize.height)
-            .overlay(alignment: .bottomTrailing) {
-                // What is on while the playback panel is closed. It fades as the panel grows over it.
+            .overlay(alignment: .bottom) {
+                // What is on while the playback panel is closed, centred under the deck. It fades as the panel opens.
                 if turntable.record != nil, showsControls, !isPlaybackShown {
                     HUDNowPlayingLabel(model: turntable, open: togglePlayback)
                         .padding(HUDLayout.inset)
+                        .padding(.leading, isLookShown ? HUDLayout.leftRoom : 0)
                         .transition(.opacity)
                 }
             }

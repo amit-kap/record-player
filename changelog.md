@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T79** `ux` Centre the now playing label: it stands at the bottom centre, comes when a song starts and slides away when the music stops, with the blinking loading dot and then the moving bars at its left, as in the track list (asked for by Amit).
 - **T78** `ux` Make the now playing label smaller: the song and album are 11 pt, from 13 (asked for by Amit).
 - **T77** `feat` Show what plays with the panel closed: the song and its album stand in one line at the bottom right, with moving bars while the music plays, and a click opens Playback (asked for by Amit).
 - **T76** `ux` Make the glass more see-through: more of the place shows in both side panels, their round buttons and the alerts, and the section labels are brighter (asked for by Amit).
