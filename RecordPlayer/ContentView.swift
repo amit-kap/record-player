@@ -53,7 +53,8 @@ struct ContentView: View {
                 if isPlaybackShown {
                     playbackPanel
                         .padding(HUDLayout.inset)
-                        // Up into the title bar's space: the panel runs the window's full height.
+                        // As high as the look and feel panel, which starts below the window's own buttons.
+                        .padding(.top, HUDLayout.panelTop - HUDLayout.inset)
                         .ignoresSafeArea()
                         .transition(reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity))
                 }
@@ -64,19 +65,19 @@ struct ContentView: View {
                         .hudPanelShape()
                         .padding(HUDLayout.inset)
                         // Below the window's own buttons.
-                        .padding(.top, HUDLayout.windowButtonsHeight - HUDLayout.inset)
+                        .padding(.top, HUDLayout.panelTop - HUDLayout.inset)
                         .ignoresSafeArea()
                         .transition(reduceMotion ? .opacity : .move(edge: .leading).combined(with: .opacity))
                 }
             }
             .overlay(alignment: .topLeading) {
                 if !isLookShown {
-                    // Mirrors the playback button at the top right, below the window's own buttons.
+                    // Mirrors the playback button at the top right.
                     HUDShowButton(
                         symbol: "slider.vertical.3", label: "Show look and feel", help: "Show look and feel (L)",
                         pointer: pointer, show: toggleLook
                     )
-                        .padding(.top, HUDLayout.windowButtonsHeight + 8)
+                        .padding(.top, HUDLayout.showButtonTop)
                         .padding(.leading, 25)
                         .ignoresSafeArea()
                         .transition(.opacity)
@@ -89,7 +90,7 @@ struct ContentView: View {
                         symbol: "music.note", label: "Show playback", help: "Show playback (H)",
                         pointer: pointer, show: togglePlayback
                     )
-                        .padding(.top, 29)
+                        .padding(.top, HUDLayout.showButtonTop)
                         .padding(.trailing, 25)
                         .ignoresSafeArea()
                         .transition(.opacity)

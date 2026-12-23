@@ -18,9 +18,10 @@ enum HUDLayout {
     static let rightRoom = inset + detailWidth + inset
     /// The same at the left while the look and feel panel shows.
     static let leftRoom = rightRoom
-    /// Height the window's close, minimise and zoom buttons take at the top left. The look and feel panel starts
-    /// below them.
-    static let windowButtonsHeight: CGFloat = 36
+    /// Where both side panels start: below the window's close, minimise and zoom buttons at the top left.
+    static let panelTop: CGFloat = 36
+    /// Top of the round buttons that open the panels, centred where the panels' own X is.
+    static let showButtonTop: CGFloat = panelTop + detailPadding + 12 - 15
 
     /// The smallest window that leaves the deck fully visible beside the panel.
     static let minimumSize = CGSize(width: 1100, height: 720)

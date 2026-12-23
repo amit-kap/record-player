@@ -28,12 +28,6 @@
 
 ## Open items
 
-- **T63** `ux` **Start both side panels level**
-
-  The Look & Feel panel starts 20 pt lower than the Playback panel, to clear the window buttons at the top left, so the two panels do not read as a pair.
-
-  Done when: both panels start at the same height, the window buttons stay clear and clickable, and Amit has agreed a picture of it.
-
 - **T64** `ux` **Give the panels one header style**
 
   There are three kinds of header: Look & Feel has a small centred label, Now Playing has a centred status with a back button, and Music Library has a status on the left above a large title.
