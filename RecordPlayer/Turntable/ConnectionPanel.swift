@@ -147,7 +147,7 @@ struct ConnectionPanel: View {
                     .hudLabelStyle(0.8)
                 if action.kind == .settings || action.kind == .music {
                     Image(systemName: "arrow.up.right")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.hudIcon)
                 }
             }
             .foregroundStyle(Color.hudAccent)

@@ -97,7 +97,7 @@ private struct HUDLookRow: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(spacing: 8) {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 10, weight: .bold))
+                        .font(.hudIcon)
                         .foregroundStyle(Color.hudAccent)
                         .opacity(isSelected ? 1 : 0)
                         .scaleEffect(isSelected ? 1 : 0.6)

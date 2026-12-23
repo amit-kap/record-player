@@ -90,7 +90,7 @@ struct HUDShowButton: View {
     let show: () -> Void
 
     var body: some View {
-        HUDButton(symbol: symbol, size: 11, label: label, help: help, action: show)
+        HUDButton(symbol: symbol, label: label, help: help, action: show)
             .background(Circle().fill(.ultraThinMaterial).overlay(Circle().fill(.black.opacity(0.45))))
             .overlay(Circle().strokeBorder(.white.opacity(0.1), lineWidth: 0.5))
             .clipShape(Circle())
@@ -128,10 +128,15 @@ final class PointerActivity {
     }
 }
 
+extension Font {
+    /// The one size and weight of the icons in the side panels and alerts, lines about 2 pt thick (Amit, 2026-12-23).
+    /// Not for play and pause, the tick inside a sign-in badge, or a symbol that stands in for a picture.
+    static let hudIcon = Font.system(size: 14, weight: .bold)
+}
+
 /// An SF Symbol button with the panel's hover and pressed states.
 struct HUDButton: View {
     let symbol: String
-    let size: CGFloat
     let label: String
     let help: String
     var side: CGFloat = 30
@@ -140,7 +145,7 @@ struct HUDButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: size, weight: .semibold))
+                .font(.hudIcon)
                 .frame(width: side, height: side)
         }
         .buttonStyle(HUDButtonStyle())
@@ -156,7 +161,7 @@ struct HUDCloseButton: View {
     let action: () -> Void
 
     var body: some View {
-        HUDButton(symbol: "xmark", size: 11, label: label, help: help, side: 24, action: action)
+        HUDButton(symbol: "xmark", label: label, help: help, side: 24, action: action)
     }
 }
 
@@ -199,7 +204,7 @@ struct HUDPanelHeader: View {
     private func backButton(_ back: @escaping () -> Void) -> some View {
         Button(action: back) {
             Image(systemName: "chevron.left")
-                .font(.system(size: 11, weight: .semibold))
+                .font(.hudIcon)
                 .foregroundStyle(.white.opacity(0.85))
                 .frame(width: 24, height: 24)
                 .background(Circle().fill(.white.opacity(0.08)))

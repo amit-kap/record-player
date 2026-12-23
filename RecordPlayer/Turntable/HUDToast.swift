@@ -26,7 +26,7 @@ struct HUDToast: View {
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             Image(systemName: toast.symbol)
-                .font(.system(size: 13, weight: .medium))
+                .font(.hudIcon)
                 .foregroundStyle(tint)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 28, height: 28)
@@ -52,7 +52,7 @@ struct HUDToast: View {
                     .padding(.leading, 4)
                     .transition(.opacity)
             }
-            HUDButton(symbol: "xmark", size: 10, label: "Dismiss", help: "Dismiss", side: 24, action: dismiss)
+            HUDButton(symbol: "xmark", label: "Dismiss", help: "Dismiss", side: 24, action: dismiss)
         }
         .padding(8)
         .hudGlass(radius: 18)

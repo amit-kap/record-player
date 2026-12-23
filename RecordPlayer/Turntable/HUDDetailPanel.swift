@@ -305,7 +305,7 @@ private struct HUDPlayerScreen: View {
         let isOnRecord = isLoaded && model.isNeedleDown
         return HStack(spacing: 20) {
             HUDButton(
-                symbol: "backward.fill", size: 13, label: "Previous track", help: "Previous track (←)", side: 36
+                symbol: "backward.fill", label: "Previous track", help: "Previous track (←)", side: 36
             ) {
                 model.previousTrack()
             }
@@ -322,7 +322,7 @@ private struct HUDPlayerScreen: View {
             .help("Play or pause (space)")
             .accessibilityLabel(model.isPlaying ? "Pause" : "Play")
             HUDButton(
-                symbol: "forward.fill", size: 13, label: "Next track", help: "Next track (→)", side: 36
+                symbol: "forward.fill", label: "Next track", help: "Next track (→)", side: 36
             ) {
                 model.nextTrack()
             }
@@ -524,7 +524,7 @@ private struct HUDRecordDetails: View {
     private func detail(_ symbol: String, _ text: String) -> some View {
         HStack(spacing: 6) {
             Image(systemName: symbol)
-                .font(.system(size: 10, weight: .medium))
+                .font(.hudIcon)
                 .foregroundStyle(.white.opacity(0.4))
             Text(text)
                 .hudLabelStyle(0.55)

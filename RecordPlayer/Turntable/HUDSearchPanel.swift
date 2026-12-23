@@ -200,7 +200,7 @@ struct HUDSearchPanel: View {
     private var searchField: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 11, weight: .medium))
+                .font(.hudIcon)
                 .foregroundStyle(.white.opacity(searchFocused ? 0.7 : 0.4))
             TextField("Search Apple Music", text: $query)
                 .textFieldStyle(.plain)
@@ -221,7 +221,7 @@ struct HUDSearchPanel: View {
                     query = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 12))
+                        .font(.hudIcon)
                         .foregroundStyle(.white.opacity(0.4))
                 }
                 .buttonStyle(.plain)
@@ -425,7 +425,7 @@ private struct HUDSearchRow: View {
                     ProgressView().controlSize(.small)
                 } else if isCurrent {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.hudIcon)
                         .foregroundStyle(Color.hudAccent)
                 }
             }
