@@ -64,7 +64,7 @@ struct HUDNowPlayingLabel: View {
     private func name(_ text: String, weight: Font.Weight) -> some View {
         ZStack(alignment: .trailing) {
             Text(text)
-                .font(.system(size: 13, weight: weight))
+                .font(.system(size: 11, weight: weight))
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .truncationMode(.tail)

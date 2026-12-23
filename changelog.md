@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T78** `ux` Make the now playing label smaller: the song and album are 11 pt, from 13 (asked for by Amit).
 - **T77** `feat` Show what plays with the panel closed: the song and its album stand in one line at the bottom right, with moving bars while the music plays, and a click opens Playback (asked for by Amit).
 - **T76** `ux` Make the glass more see-through: more of the place shows in both side panels, their round buttons and the alerts, and the section labels are brighter (asked for by Amit).
 - **T75** `ux` Make the panels frosted glass: the place glows softly through both side panels, their round buttons and the alerts, with a thin lit border and rounder corners (picked by Amit from three options).
