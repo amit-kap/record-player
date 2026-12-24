@@ -28,6 +28,12 @@
 
 ## Open items
 
+- **T81** `feat` **Build the new website**
+
+  Amit, 2026-12-24: the drawing "Base · Natural edges" (`Record Player.duet`, page "Landing v4") is the base, moving hero included. Build it in `landing/v4` with three scroll animations: the camera rises from the hero to the tonearm section, the arm plays, and the last record turns. It describes 1.2, so the live site stays on `landing/v3` until 1.2 is released.
+
+  Done when: the page matches the drawing at 1440 and 390 px and holds at the widths between and beyond, by mouse, touch and keyboard, in Chrome and Safari; the three animations run without a jump; with Reduce Motion the page stands still as drawn; and Amit has approved it.
+
 ---
 
 ## Needs input
