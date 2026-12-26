@@ -12,6 +12,10 @@
 
   Done when: with a real pointer, dragging the cap along its track makes the playing song and the platter faster or slower, the centre brings back normal speed, the time shown and the arm stay in step with the song, and the rest of the deck still answers to clicks and camera drags as before.
 
+---
+
+## Open items
+
 - **T82** `ux` **Match the deck's lines and text**
 
   Amit, 2026-12-26: "pay attention to all graphics lines and text on the player". Nearly all print on the model is set in Arial by guess. Match the typeface and weight, and the size, spacing, line thickness and grey of every label, scale and line to the photos: START/STOP, the power knob, the speed legend, QUARTZ, REVERSE, the pitch scale, ±8, ±16 and ±24%, the counterweight scale, the anti-skate dial and the height ring with its "ADJUST (mm)". Add the missing up and down symbols beside the lift lever. No logos or model name, and the previous and next icons stay.
@@ -47,10 +51,6 @@
   After T82 to T86: the model exported to `RecordPlayer/Resources/Turntable.usdz` is checked in all four places and every skin, since each part and material the app draws on its own costs CPU.
 
   Done when: Amit has approved the deck in the app in every place and skin, the arm moves through a whole record change without touching anything, and the CPU while playing is no higher than with the build before, both measured in turn.
-
----
-
-## Open items
 
 ---
 
