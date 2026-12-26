@@ -262,6 +262,7 @@ def make_materials():
     M["spun"] = material("SpunBlack", 0.018, 0.30, 1.0, brushed=True)  # the turned black tops of the stylus light and its button
     M["ink"] = material("Ink", 0.9, 0.5)
     M["ink_dark"] = material("InkOnDark", 0.9, 0.5)  # white print on black parts; a theme may recolour the plinth's own ink
+    M["ink_soft"] = material("InkSoft", 0.62, 0.5)  # the softer white on the power knob and the anti-skate dial
     M["print"] = material("Print", 0.52, 0.6)  # the dimmer grey print of the scales around the arm base
     M["lamp"] = material("Lamp", 0.0, 0.3, color=(0.02, 0.04, 0.12))
     M["led"] = material("Led", 0.0, 0.40, color=(0.01, 0.04, 0.42), specular=0.2)
@@ -485,15 +486,6 @@ def round_corners(points, radii, steps=5):
     return out
 
 
-def tick_ring(name, at, radius, length, count, z, every=5, parent=None, arc=(0, 360), mat="ink"):
-    """Printed scale marks around a dial."""
-    for i in range(count):
-        angle = math.radians(arc[0] + (arc[1] - arc[0]) * i / count)
-        long = length * (1.6 if i % every == 0 else 1.0)
-        centre = at + Vector((math.cos(angle), math.sin(angle), 0)) * (radius - long / 2)
-        box(name, mat, centre, (0.00035, long), z, z + 0.00006, parent, yaw=angle - math.pi / 2)
-
-
 def tube(name, mat, points, radius, parent=None, segments=24, samples=10):
     """A round tube through `points` (local to `parent`), smoothed with a Catmull-Rom spline."""
     path = []
@@ -548,41 +540,108 @@ def empty(name, at, parent=None):
     return obj
 
 
-LABEL_FONT = "/System/Library/Fonts/Supplemental/Arial Bold.ttf"  # bold, so 3 mm print holds up; has ±
-LABEL_FONT_REGULAR = "/System/Library/Fonts/Supplemental/Arial.ttf"  # the thin print on the power knob
-_label_font = None
-_label_font_regular = None
+# --- Print ------------------------------------------------------------------------------------------------------
+# Every word on the deck is Arial, bold only around the arm base. Each label's size, width, gaps, turn and place were
+# fitted to its letters in the official top photos (docs/decisions.md, 119).
+LETTERS = {False: "/System/Library/Fonts/Supplemental/Arial.ttf", True: "/System/Library/Fonts/Supplemental/Arial Bold.ttf"}
+PRINT_LIFT = 0.00008  # print lies this far above the surface it is on
+_letters = {}
 
 
-def label(text, at, size, parent=None, z=0.0, mat="ink", yaw=0.0, matrix=None, spacing=1.0, regular=False):
-    """Printed lettering: flat text lying on a surface, readable from the front of the deck."""
-    global _label_font, _label_font_regular
-    if _label_font is None and os.path.exists(LABEL_FONT):
-        _label_font = bpy.data.fonts.load(LABEL_FONT)
-    if regular and _label_font_regular is None and os.path.exists(LABEL_FONT_REGULAR):
-        _label_font_regular = bpy.data.fonts.load(LABEL_FONT_REGULAR)
-    curve = bpy.data.curves.new("Text", "FONT")
-    font = _label_font_regular if regular and _label_font_regular is not None else _label_font
-    if font is not None:
-        curve.font = font
-    curve.body = text
-    curve.size = size
-    curve.space_character = spacing
-    curve.align_x = "CENTER"
-    curve.align_y = "CENTER"
-    curve.resolution_u = 3  # plenty for letters a few millimetres tall; lettering was a third of the model
-    source = bpy.data.objects.new("Text", curve)
-    source.location = (at.x, at.y, z + 0.00009)
-    source.rotation_euler = (0, 0, yaw)
-    bpy.context.collection.objects.link(source)
-    bpy.context.view_layer.update()
-    mesh = bpy.data.meshes.new_from_object(source.evaluated_get(bpy.context.evaluated_depsgraph_get()))
-    obj = bpy.data.objects.new("Label " + text, mesh)
-    obj.matrix_world = source.matrix_world if matrix is None else matrix
-    bpy.context.collection.objects.link(obj)
-    bpy.data.objects.remove(source)
-    bpy.context.view_layer.update()
-    return finish(obj, mat, parent, smooth=False)
+def lying(at, z=0.0, turn=0.0):
+    """Where print lies on a level surface: takes a point (right, up) of `at` to its place. `turn` is degrees clockwise."""
+    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    return lambda right, up: Vector((at.x + right * c + up * s, at.y - right * s + up * c, z + PRINT_LIFT))
+
+
+def stroke(points, width, closed=False):
+    """The outlines of a printed line along `points`: a piece to each stretch, mitred where they meet."""
+    points = [Vector(p) for p in points]
+    ways = [(b - a).normalized() for a, b in zip(points, points[1:] + points[:1])]
+    if not closed:
+        ways[-1] = ways[-2]
+    sides = []
+    for i, (point, way) in enumerate(zip(points, ways)):
+        before = ways[i - 1] if closed or i else way
+        middle = (Vector((-before.y, before.x)) + Vector((-way.y, way.x))).normalized()
+        out = middle * (width / 2 / middle.dot(Vector((-way.y, way.x))))
+        sides.append((point + out, point - out))
+    ends = zip(sides, sides[1:] + sides[:1]) if closed else zip(sides, sides[1:])
+    return [[tuple(a), tuple(b), tuple(d), tuple(c)] for (a, b), (c, d) in ends]
+
+
+def curved(radius, width, a0, a1, steps):
+    """The outlines of a printed arc about (0, 0), in short pieces. Degrees anticlockwise from straight right."""
+    rays = [math.radians(a0 + (a1 - a0) * i / steps) for i in range(steps + 1)]
+    inner, outer = radius - width / 2, radius + width / 2
+    return [[(r * math.cos(a), r * math.sin(a)) for r, a in ((inner, p), (outer, p), (outer, q), (inner, q))]
+            for p, q in zip(rays, rays[1:])]
+
+
+def laid(name, mat, outlines, place, parent=None):
+    """Printed shapes: flat outlines of (right, up) points, each point put where it lies by `place`."""
+    verts, faces = [], []
+    for outline in outlines:
+        area = sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(outline, outline[1:] + outline[:1]))
+        face = tuple(range(len(verts), len(verts) + len(outline)))
+        faces.append(face if area > 0 else face[::-1])
+        verts += [tuple(place(*p)) for p in outline]
+    return from_data(name, mat, verts, faces, parent, smooth=False)
+
+
+def letter(char, bold, weight):
+    """A character at a capital height of 1: its points, its faces and its step to the next one."""
+    def outlined(body, offset=0.0):
+        curve = bpy.data.curves.new("Text", "FONT")
+        if os.path.exists(LETTERS[bold]):
+            curve.font = bpy.data.fonts.load(LETTERS[bold], check_existing=True)
+        curve.body, curve.size, curve.offset = body, 1.0, offset
+        curve.resolution_u = 3  # plenty for letters a few millimetres tall; lettering was a third of the model
+        source = bpy.data.objects.new("Text", curve)
+        bpy.context.collection.objects.link(source)
+        bpy.context.view_layer.update()
+        mesh = bpy.data.meshes.new_from_object(source.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        bpy.data.objects.remove(source)
+        return [(v.co.x, v.co.y) for v in mesh.vertices], [tuple(p.vertices) for p in mesh.polygons]
+
+    key = (char, bold, weight)
+    if key not in _letters:
+        if char == "±":  # not Arial's: a wide, low plus over a bar on the baseline
+            bars = [((0, 0.10), (0.80, 0.10)), ((0, 0.592), (0.80, 0.592)), ((0.40, 0.284), (0.40, 0.534)), ((0.40, 0.650), (0.40, 0.900))]
+            points = [point for bar in bars for point in stroke(bar, 0.116)[0]]
+            _letters[key] = points, [tuple(range(k, k + 4)) for k in range(0, 16, 4)], 0.80
+        else:
+            capital = outlined("H")[0]
+            cap, edge = max(y for _, y in capital), max(x for x, _ in capital)
+            points, faces = outlined(char, weight * cap)
+            step = max(x for x, _ in outlined(char + "H")[0]) - edge
+            _letters[key] = [(x / cap, y / cap) for x, y in points], faces, step / cap
+    return _letters[key]
+
+
+def label(text, place, cap, parent=None, mat="ink", stretch=1.0, track=0.0, bold=False, weight=0.0, around=None):
+    """Printed lettering. `place` puts a point (right, up) of the label's middle where it lies; the middle is that of the
+    ink across and of a capital's height. `cap` is that height, `stretch` widens the letters, and `track` opens the gaps
+    and `weight` thickens the strokes, both in capital heights. With `around` the line follows a circle of that radius
+    with its tops outward, or inward if it is below zero."""
+    row, x = [], 0.0
+    for char in text:
+        points, faces, step = letter(char, bold, weight)
+        row.append((x, points, faces, step))
+        x += step * stretch + track
+    ink = [x + px * stretch for x, points, _, _ in row for px, _ in points]
+    middle = (min(ink) + max(ink)) / 2
+    verts, polygons = [], []
+    for x, points, faces, step in row:
+        centre = (x + step * stretch / 2 - middle) * cap
+        bent = centre / around if around else 0.0
+        c, s = math.cos(bent), math.sin(bent)
+        across, lift = (around * s, around * (c - 1)) if around else (centre, 0.0)
+        polygons += [tuple(len(verts) + i for i in face) for face in faces]
+        for px, py in points:
+            u, v = (px - step / 2) * stretch * cap, (py - 0.5) * cap
+            verts.append(tuple(place(across + u * c + v * s, lift - u * s + v * c)))
+    return from_data("Label " + text, mat, verts, polygons, parent, smooth=False)
 
 
 def glyph(name, at, pointing_right, parent, size=0.0042, z=0.0):
@@ -699,7 +758,7 @@ def build_platter():
 
 def build_controls():
     # --- Front left: start/stop pad, strobe tower, previous and next ---
-    at = table(-0.1959, 0.1478)
+    at = table(-0.1958, 0.1481)
     # Start/stop, measured on the official top photo and the front-left close-up: a tall satin cap with a rounded
     # shoulder and a domed top, standing in a black well with a thin bright rim; thin white lettering.
     cylinder("StartSeat", "void", at, 0.0179, 0.0, 0.0002, vertices=128)
@@ -710,57 +769,48 @@ def build_controls():
     cap = [(0.0150, 0.0004), (0.0150, 0.0038), (0.01488, 0.00415), (0.0146, 0.0043)]
     cap += [(0.0146 * (1 - k / 8), 0.0043 + 0.00125 * (1 - (1 - k / 8) ** 2)) for k in range(1, 8)]
     turned("StartPad", "pad", at, cap, start, vertices=128)
-    # Bold print, both words 11.15 mm wide and 2.35 mm tall, either side of an 11.65 mm rule (read off the top photo).
-    label("START", at + Vector((0, 0.00178, 0)), 0.0044, start, z=0.00554, spacing=1.086)
-    label("STOP", at + Vector((0, -0.00236, 0)), 0.0044, start, z=0.00554, spacing=1.42)
-    box("StartRule", "ink", at + Vector((0, -0.00035, 0)), (0.01165, 0.00042), 0.00550, 0.00560, start)
+    # Its print follows the dome: two words as wide as the rule between them.
+    def on_cap(right, up):
+        share = min(1.0, math.hypot(right, up) / 0.0146)
+        return at + Vector((right, up, 0.0043 + 0.00125 * (1 - share * share) + PRINT_LIFT))
+
+    label("START", lambda u, v: on_cap(u + 0.00015, v + 0.00194), 0.00227, start, stretch=1.037, track=0.080, weight=0.02)
+    label("STOP", lambda u, v: on_cap(u + 0.00015, v - 0.00210), 0.00227, start, stretch=1.034, track=0.397, weight=0.02)
+    # The dome bows the rule a hair when it is seen from above, so it is drawn bent back by as much.
+    laid("StartRule", "ink", stroke([(x / 1000, -0.0001 + 0.00005 * (1 - ((x - 0.15) / 5.9) ** 2)) for x in (-5.75, -2.8, 0.15, 3.1, 6.05)], 0.00048), on_cap, start)
 
     # Power knob: a glossy drum standing in a low collar. A finely knurled rim surrounds a satin face with thin
     # print, and the strobe lamp is a window let into the wall toward the platter, flush with it.
-    tower = table(-0.1983, 0.1050)
+    tower = table(-0.1985, 0.1054)
     top = 0.0226
-
-    def polar(radius, angle):
-        return tower + Vector((radius * math.cos(math.radians(angle)), radius * math.sin(math.radians(angle)), 0))
 
     cylinder("StrobeSeat", "void", tower, 0.0164, 0.0, 0.0003, vertices=96)
     cylinder("StrobeBase", "piano", tower, 0.0160, 0.0003, 0.0016, bevel=0.0005)
     cylinder("StrobeTower", "piano", tower, 0.0141, 0.0016, 0.0178, vertices=96)
     grip_ring("StrobeGrip", "piano", tower, 0.01425, 0.00025, 0.0178, 0.0215, 0.0222, 0.0134, teeth=120)
     cylinder("StrobeCapTop", "dial", tower, 0.0125, 0.0221, top, bevel=0.0003, vertices=64)
-    label("off", polar(0.0099, 100.5), 0.0033, z=top, yaw=math.radians(8), regular=True, mat="ink_dark")
-    label("on", polar(0.0101, -24), 0.0033, z=top, yaw=math.radians(-123), regular=True, mat="ink_dark")
-    label("Power", polar(0.0105, 223.5), 0.0033, z=top, yaw=math.radians(-52), regular=True, mat="ink_dark")
-    print_z = Vector((0, 0, top + 0.00005))
-    turn = tower + Vector((0.0005, 0.0010, 0))  # the arc's own centre, a little off the face's
-
-    def on_arc(radius, angle):
-        return turn + Vector((radius * math.cos(math.radians(angle)), radius * math.sin(math.radians(angle)), 0))
-
-    prism("StrobeCapArc", "ink_dark", sector(turn, 0.00925, 0.00955, 95, 5), print_z, X, Y, Z, 0.00006, smooth=False)
-    for angle, inner, outer in ((95, 0.00900, 0.01010), (37, 0.00915, 0.01030)):  # the off mark and the half-way tick
-        mark = on_arc((inner + outer) / 2, angle)
-        box("StrobeCapMark", "ink_dark", mark, (outer - inner, 0.0003), top, top + 0.0001, yaw=math.radians(angle))
-    head = [on_arc(0.00870, 6), on_arc(0.01010, 6), on_arc(0.00940, -7)]  # the arrow head at "on"
-    prism("StrobeCapArrow", "ink_dark", [(q.x, q.y) for q in head], print_z, X, Y, Z, 0.00006, smooth=False)
+    for text, (x, tz), turn, cap, gaps, circle in (("off", (-0.20033, 0.09569), -7.7, 0.00198, 0.06, None), ("on", (-0.18902, 0.10949), 113.8, 0.00190, 0.12, None),
+                                                   ("Power", (-0.20662, 0.11259), 51, 0.00190, 0.05, -0.0127)):
+        label(text, lying(table(x, tz), top, turn), cap, mat="ink_soft", stretch=1.08, track=gaps, weight=0.02, around=circle)
+    # The way it turns: an arc with an arrow head at either end, each drawn out from the line's outer side, and a tick half-way.
+    radius, width = 0.01006, 0.00025
+    marks = curved(radius, width, 71.0, 7.4, 22)
+    for tip, base, barb in ((88.0, 71.0, 73.9), (-10.0, 7.4, 3.7)):
+        head = [(radius - width / 2, tip + (base - tip) * k / 5) for k in range(6)] + [(radius + width / 2, base), (0.01102, barb), (radius + width / 2, tip)]
+        marks.append([(r * math.cos(math.radians(a)), r * math.sin(math.radians(a))) for r, a in head])
+    c, s = math.cos(math.radians(39)), math.sin(math.radians(39))
+    marks += stroke([((radius + width / 2) * c, (radius + width / 2) * s), (0.01155 * c, 0.01155 * s)], 0.00026)
+    laid("StrobeCapArc", "ink_soft", marks, lying(table(-0.19817, 0.10539), top))
     lamp = prism("StrobeLamp", "lamp", sector(tower, 0.0136, 0.01425, -24, 56, steps=14), Vector((0, 0, 0.00935)),
                  X, Y, Z, 0.0143, smooth=True)
     lamp["note"] = "The app swaps this material to light the lamp."
     # The speed legend printed beside the lamp: four dots on a diagonal, their values, a bracket and a percent sign.
-    def rule(a, b, width=0.00035):
-        p, q = table(*a), table(*b)
-        mid, span = (p + q) / 2, q - p
-        box("LegendRule", "ink", mid, (span.length, width), 0.0, 0.00006, yaw=math.atan2(span.y, span.x))
-
-    for (x, tz), radius in (((-0.1735, 0.1183), 0.0007), ((-0.1764, 0.1212), 0.0007), ((-0.1791, 0.1239), 0.0013),
-                            ((-0.1821, 0.1269), 0.0007)):
-        cylinder("StrobeMark", "ink", table(x, tz), radius, 0.0, 0.00008, vertices=16)
-    slant = math.radians(-45)
-    for text, (x, tz) in (("+7.8", (-0.1698, 0.1220)), ("+3.3", (-0.1729, 0.1249)), ("0", (-0.1771, 0.1260)),
-                          ("-3.3", (-0.1784, 0.1302)), ("%", (-0.1706, 0.1297))):
-        label(text, table(x, tz), 0.0033, yaw=slant)
-    rule((-0.1674, 0.1240), (-0.1663, 0.1251)); rule((-0.1663, 0.1251), (-0.1694, 0.1282))
-    rule((-0.1723, 0.1310), (-0.1751, 0.1339)); rule((-0.1751, 0.1339), (-0.1760, 0.1330))
+    for (x, tz), radius in (((-0.17398, 0.11934), 0.00082), ((-0.17676, 0.12215), 0.00082), ((-0.17950, 0.12494), 0.00124), ((-0.18236, 0.12784), 0.00082)):
+        laid("StrobeMark", "ink", [[(radius * math.cos(math.pi * k / 10), radius * math.sin(math.pi * k / 10)) for k in range(20)]], lying(table(x, tz)))
+    for text, (x, tz) in (("+7.8", (-0.17050, 0.12274)), ("+3.3", (-0.17330, 0.12562)), ("0", (-0.17744, 0.12697)), ("−3.3", (-0.17899, 0.13137)), ("%", (-0.17100, 0.13064))):
+        label(text, lying(table(x, tz), turn=45), 0.00167, stretch=1.19, track=0.02)
+    for corner in (((-0.16792, 0.12525), (-0.16655, 0.12624), (-0.16980, 0.12938)), ((-0.17235, 0.13200), (-0.17548, 0.13524), (-0.17644, 0.13398))):
+        laid("LegendRule", "ink", stroke([(x, -tz) for x, tz in corner], 0.00038), lying(table(0, 0)))
 
     # The two speed buttons of the real deck become previous and next: slim keys in one shared frame.
     rounded_ring("TrackFrame", "black_metal", table(-0.1410, 0.1597), (0.0474, 0.0100), (0.0452, 0.0078), 0.0, 0.0012, 0.0012, 0.0006, bevel=0.0002)
@@ -823,18 +873,19 @@ def build_controls():
     rounded_box("PitchFloor", "tray", trough, (0.0211, 0.1252), -0.0031, -0.0028, 0.0024)
     rounded_box("PitchSlot", "void", trough, (0.0031, 0.1098), -0.0028, -0.0027, 0.0015)
 
-    # Scale beside the trough: 21 marks, a minus above, a plus below, a light at the centre mark.
-    edge, step = px - 0.0115, PITCH_TRAVEL / 10
+    # Scale beside the trough: 21 marks, the long ones heavier, a minus above, a plus below, a light at the centre mark.
+    edge, step, level = px - 0.0115, PITCH_TRAVEL / 10, mid + 0.00013
+    scale = lying(table(0, level))
+    ticks = []
     for i in range(21):
-        length = 0.0070 if i % 2 == 0 else 0.0046
-        box("PitchTick", "ink", table(edge - length / 2, mid + (i - 10) * step), (length, 0.00045), 0.0, 0.00006)
-    for sign, tz in (("-", mid - 10 * step), ("+", mid + 10 * step)):
-        at = table(edge - 0.0070 - 0.0022, tz)
-        cylinder("PitchSign", "ink", at, 0.0023, 0.0, 0.00006, vertices=32)
-        cylinder("PitchSignFill", "plinth", at, 0.0019, 0.0, 0.00009, vertices=32)
-        box("PitchSignBar", "ink", at, (0.0021, 0.00036), 0.00009, 0.00013)
+        length, width = (0.0067 if i in (0, 20) else 0.0071, 0.00055) if i % 2 == 0 else (0.0046, 0.00043)
+        ticks += stroke([(edge - length, (10 - i) * step), (edge, (10 - i) * step)], width)
+    laid("PitchTick", "ink", ticks, scale)
+    for sign, up in (("−", 10 * step), ("+", -10 * step)):
+        bars = stroke([(-0.00107, 0), (0.00107, 0)], 0.00038)
         if sign == "+":
-            box("PitchSignBar", "ink", at, (0.00036, 0.0021), 0.00009, 0.00013)
+            bars += stroke([(0, -0.00107), (0, -0.00019)], 0.00038) + stroke([(0, 0.00019), (0, 0.00107)], 0.00038)
+        laid("PitchSign", "ink", curved(0.00212, 0.00032, 0, 360, 40) + bars, lying(table(edge - 0.00903, level - up)))
     led_x = edge - 0.0068 - 0.0028
     rounded_box("PitchZeroLed", "led", table(led_x, mid), (0.0046, 0.0020), 0.0, 0.0004, 0.0006)
 
@@ -856,15 +907,14 @@ def build_controls():
     faces += [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
     from_data("PitchKnob", "cap", verts, faces, fader, bevel=0.0002)
     box("PitchStem", "well", cap_at, (0.0022, 0.0040), -0.0028, -0.0020, fader)
-    box("PitchKnobLine", "ink", cap_at, (0.0160, 0.0015), top - 0.00005, top + 0.00008, fader)
+    box("PitchKnobLine", "ink", cap_at, (0.0160, 0.00117), top - 0.00005, top + 0.00008, fader)
 
     # A thin printed line from the centre light to the round button beside the scale.
     quartz = table(*QUARTZ)
-    box("QuartzLine", "ink", table((led_x - 0.0024 + 0.1535) / 2, mid), (led_x - 0.0024 - 0.1535, 0.0004), 0.0, 0.00006)
-    box("QuartzLine", "ink", table(0.1535, (mid + 0.1171) / 2), (0.0004, 0.1171 - mid), 0.0, 0.00006)
-    label("QUARTZ", table(0.1534, 0.1380), 0.0043, regular=True)
+    laid("QuartzLine", "ink", stroke([(led_x - 0.0026, 0), (0.1535, 0), (0.1535, level - 0.1172)], 0.0003), scale)
+    label("QUARTZ", lying(table(0.15354, 0.13806)), 0.00225, track=0.01)
     reverse = table(*REVERSE)
-    label("REVERSE", table(0.1879, 0.0150), 0.0041, regular=True)
+    label("REVERSE", lying(table(0.18792, 0.01507)), 0.00226)
 
     # Both round buttons sit level with the top in a dish: a thin rim, a cone down, a gap, the button.
     for name, at, mat in (("Quartz", quartz, "key"), ("Reverse", reverse, "light_cap")):
@@ -882,15 +932,15 @@ def build_controls():
     centre = table(0.18805, 0.15925)
     rounded_ring("RangeFrame", "black_metal", centre, (0.0485, 0.0100), (0.0467, 0.0082), 0.0, 0.0006, 0.0008, 0.0004, bevel=0.0002)
     box("RangeWell", "well", centre, (0.0467, 0.0082), 0.0, 0.0002)
-    for bx, width, text, tx, lx, lamp in ((0.1766, 0.0216, "±8", 0.1718, 0.1840, "led"), (0.2002, 0.0222, "±16", 0.1962, 0.2075, "led_off")):
+    for bx, width, sign, number, tx, lx, lamp in ((0.1766, 0.0216, 0.17013, "8", 0.17302, 0.1840, "led"), (0.2002, 0.0222, 0.19348, "16", 0.19724, 0.2075, "led_off")):
         box("RangeButton", "keycap", table(bx, 0.1596), (width, 0.0064), 0.0002, 0.0011, bevel=0.0005)
-        label(text, table(tx, 0.1596), 0.0043, z=0.0011, regular=True, mat="ink_dark")
+        label("±", lying(table(sign, 0.15947), 0.0011), 0.00251, mat="ink_dark")
+        label(number, lying(table(tx, 0.15947), 0.0011), 0.00251, mat="ink_dark", stretch=1.21, weight=0.012)
         box("RangeLed", lamp, table(lx, 0.1594), (0.0036, 0.0011), 0.0011, 0.0013)
-    label("±24%", table(0.1883, 0.1506), 0.0046, regular=True)
-    for x0, x1 in ((0.1764, 0.1822), (0.1942, 0.1999)):
-        box("RangeBracket", "ink", table((x0 + x1) / 2, 0.1505), (x1 - x0, 0.00036), 0.0, 0.00006)
-    for x in (0.1764, 0.1999):
-        box("RangeBracket", "ink", table(x, 0.15235), (0.00036, 0.0037), 0.0, 0.00006)
+    label("±", lying(table(0.18392, 0.15048)), 0.00249)
+    label("24%", lying(table(0.18954, 0.15048)), 0.00249, stretch=1.197, track=0.011)
+    for corner in ([(-0.00605, 0), (-0.01174, 0), (-0.01174, -0.0038)], [(0.00600, 0), (0.01177, 0), (0.01177, -0.0038)]):
+        laid("RangeBracket", "ink", stroke(corner, 0.00032), lying(table(0.18815, 0.1505)))
 
 
 # --- Tonearm ----------------------------------------------------------------------------------------------------
@@ -1012,12 +1062,6 @@ def arc(cx, cy, radius, a0, a1, steps=6):
              cy + radius * math.sin(math.radians(a0 + (a1 - a0) * i / steps))) for i in range(steps + 1)]
 
 
-def printed(text, origin, right, up, normal, size, parent=None, mat="ink", regular=False):
-    """Lettering on any flat or gently curved face: `right` and `up` are the text's own directions."""
-    matrix = Matrix.Translation(origin + normal * 0.00008) @ Matrix((right, up, normal)).transposed().to_4x4()
-    return label(text, Vector((0, 0, 0)), size, parent, mat=mat, matrix=matrix, regular=regular)
-
-
 X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
 
 # The arm base sits in a round well cut into the plinth: (radius, height) at the rim and at the floor.
@@ -1057,33 +1101,25 @@ def build_tonearm_base():
     prism("WellShelf", "speckle", outline, Vector((0, 0, -0.0024)), X, Y, Z, 0.0040, bevel=0.0004)
     grip_ring("HeightDial", "bezel", at, DIAL_RADIUS, 0.0011, WELL_FLOOR[1], DIAL_TOP - 0.0008, DIAL_TOP - 0.0002, DIAL_RADIUS - 0.0006, teeth=170)
     cylinder("HeightDialCap", "speckle", at, DIAL_RADIUS - 0.0020, DIAL_TOP - 0.0010, DIAL_TOP, bevel=0.0004, vertices=128)
-    # Height scale on the sloped ring, read off the top photos: 30 degrees to the millimetre with a short mark at
-    # each half, zero where the anti-skate dial hides it, marks by the teeth, numbers outside them, and
-    # "ADJUST(mm)" between 0 and 1. Angles here run anticlockwise from straight right, seen from above.
+    # Height scale on the sloped ring, read off the top photos: 30 degrees to the millimetre with a short mark at each
+    # half, zero where the anti-skate dial hides it, marks from the teeth out, numbers outside them, and the scale's name
+    # between 1 and the dial, which hides its first word. Angles run anticlockwise from straight right, seen from above.
     run_out, drop = ring_out[0] - ring_in[0], ring_out[1] - ring_in[1]
 
-    def on_ring(theta, v):
-        """A point on the sloped ring, `v` out from its middle, with the directions for print there."""
-        angle = math.radians(theta)
-        out = Vector((math.cos(angle), math.sin(angle), 0))
-        around = Vector((-math.sin(angle), math.cos(angle), 0))
-        slope = (out * run_out + Z * drop).normalized()
-        normal = (Z * run_out - out * drop).normalized()
-        middle = at + out * (ring_in[0] + run_out * 0.5) + Z * (ring_in[1] + drop * 0.5) + normal * 0.00008
-        return middle + slope * v, around, slope, normal
+    def on_ring(theta, radius):
+        """Where print lies on the ring: it reads anticlockwise with its tops toward the middle."""
+        def place(right, up):
+            angle, r = math.radians(theta) + right / radius, radius - up
+            return at + Vector((math.cos(angle) * r, math.sin(angle) * r, ring_in[1] + drop * (r - ring_in[0]) / run_out + PRINT_LIFT))
+        return place
 
-    for k in range(-5, 7):
-        theta, major = -3 + 15 * k, k % 2 == 0
-        spot, around, slope, normal = on_ring(theta, -0.0041)
-        long = 0.0030 if major else 0.0013
-        prism("HeightTick", "print", [(-0.00022, 0.0), (0.00022, 0.0), (0.00022, long), (-0.00022, long)],
-              spot, around, slope, normal, 0.00006, smooth=False)
+    for k in (-5, -4, -3, -2, -1, 0, 2, 3, 4, 5, 6):  # the name takes the place of the mark at a half
+        theta, major = -2.7 + 15 * k, k % 2 == 0
+        out, width = (0.0466, 0.00065) if major else (0.0457, 0.00038)
+        laid("HeightTick", "print", stroke([(0, 0), (0, out - 0.0447)], width), on_ring(theta, out))
         if major:
-            spot, around, slope, normal = on_ring(theta, 0.0010)
-            printed(str(k // 2), spot, around, -slope, normal, 0.0022, mat="print")
-    for i, letter in enumerate("ADJUST(mm)"):
-        spot, around, slope, normal = on_ring(5.5 + 16.5 * i / 9, 0.0002)
-        printed(letter, spot, around, -slope, normal, 0.0015, mat="print")
+            label(str(k // 2).replace("-", "−"), on_ring(theta, 0.0478), 0.00156, mat="print", bold=True, track=0.10)
+    label("HEIGHT ADJUST(mm)", on_ring(12.4, 0.0460), 0.00130, mat="print", bold=True)
 
     def offset(dx, dtz, z=0.0):
         """A point on the base, millimetres right of and in front of its middle."""
@@ -1133,28 +1169,27 @@ def build_tonearm_base():
     box("PivotScrewSlot", "well", pivot, (0.0005, 0.0030), 0.0502, 0.05035, yaw=0.5)
 
     # Anti-skate dial on the bar's end: a black drum with a white scale and its name printed on top.
-    dial = offset(41.7, 5.9)
+    dial = offset(41.55, 5.85)
     cylinder("AntiSkateSeat", "keycap", dial, 0.0078, PLATE_TOP, bar_top + 0.0012, vertices=48)
-    knurled("AntiSkate", "keycap", dial, 0.0084, bar_top + 0.0010, 0.0204, teeth=60, depth=0.0004)
-    cylinder("AntiSkateCap", "keycap", dial, 0.0078, 0.0204, 0.0210, vertices=48)
-    tick_ring("AntiSkateTick", dial, 0.0076, 0.0014, 32, 0.0210, every=4, arc=(100, 332), mat="ink_dark")
+    knurled("AntiSkate", "keycap", dial, 0.0087, bar_top + 0.0010, 0.0204, teeth=90, depth=0.0002)
+    cylinder("AntiSkateCap", "keycap", dial, 0.0084, 0.0204, 0.0210, vertices=72)
+    # Its scale runs anticlockwise from 0 at the upper left to 7, four marks to the unit; the numbers lie along the rays,
+    # and the name follows the rim where the scale leaves it free. Angles here are clockwise from straight back.
+    def around_dial(angle, radius, turn):
+        a = math.radians(angle)
+        return lying(dial + Vector((math.sin(a), math.cos(a), 0)) * radius, 0.0210, turn)
+
+    for i in range(29):
+        length = 0.00223 if i % 4 == 0 else 0.00118
+        laid("AntiSkateTick", "ink_soft", stroke([(0, 0), (0, length)], 0.00040), around_dial(-35.6 - 6.6 * i, 0.00823 - length, -35.6 - 6.6 * i))
     for i in range(8):
-        angle = math.radians(107 + 29 * i)
-        printed(str(i), dial + Vector((math.cos(angle), math.sin(angle), 0)) * 0.0046 + Z * 0.0210,
-                Vector((math.sin(angle), -math.cos(angle), 0)), Vector((math.cos(angle), math.sin(angle), 0)), Z, 0.0021, regular=True, mat="ink_dark")
-    name = "ANTI-SKATING"
-    for i, letter in enumerate(name):
-        angle = math.radians(76 - 110 * i / (len(name) - 1))
-        printed(letter, dial + Vector((math.cos(angle), math.sin(angle), 0)) * 0.0066 + Z * 0.0210,
-                Vector((math.sin(angle), -math.cos(angle), 0)), Vector((math.cos(angle), math.sin(angle), 0)), Z, 0.0021, regular=True, mat="ink_dark")
+        label(str(i), around_dial(-35.6 - 26.4 * i, 0.00530, 55.4 - 26.4 * i), 0.00157, mat="ink_soft")
+    label("ANTI-SKATING", around_dial(52.2, 0.00611, 52.2), 0.00162, mat="ink_soft", bold=True, around=0.00611)
     # The arm it stands on is a step above the rest of the plate.
     step = [(15.5, -3.6), (41.7, -3.2)] + round_part(41.7, 5.9, 9.1, -90, 90, 14)[1:] + [(41.7, 15.0), (13.5, 15.3)]
     outline = [(offset(dx, dtz).x, offset(dx, dtz).y) for dx, dtz in reversed(step)]
     prism("BaseStep", "baseplate", outline, Vector((0, 0, PLATE_TOP + 0.0001)), X, Y, Z, 0.0010, bevel=0.0003)
-    marker = offset(29.7, 5.3)
-    for size, mat, lift in ((0.0012, "print", 0.00064), (0.00085, "baseplate", 0.00070)):
-        prism("AntiSkatePointer", mat, [(-size, -size), (size, 0.0), (-size, size)],
-              Vector((marker.x, marker.y, bar_top + lift)), X, Y, Z, 0.00006, smooth=False)
+    laid("AntiSkatePointer", "void", stroke([(0.18077, 0.07570), (0.18077, 0.07380), (0.18313, 0.07478)], 0.0002, closed=True), lying(table(0, 0), PLATE_TOP + 0.0006))
 
     # Height lock, behind the bar: a low round knob with a tapered lever lying out to the right.
     lock = offset(18.2, -16.5)
@@ -1163,11 +1198,15 @@ def build_tonearm_base():
     lever = [(0.0, -0.0022), (0.0115, -0.0009), (0.0115, 0.0009), (0.0, 0.0022)]
     prism("HeightLockLever", "baseplate", lever, Vector((lock.x, lock.y, PLATE_TOP + 0.0042)),
           Vector((math.cos(-0.12), math.sin(-0.12), 0)), Vector((-math.sin(-0.12), math.cos(-0.12), 0)), Z, 0.0030, bevel=0.0006)
-    label("LOCK", base_point(158, 0.0340, PLATE_TOP + 0.0001), 0.0023, yaw=math.radians(8), mat="ink_dark")
-
     # Lift lever, in front of the bar: a slot in the plate, a wire out of it, a black teardrop handle lying to the right.
     slot = offset(18.3, 24.2)
     box("LiftSlot", "void", slot, (0.0028, 0.0125), SECTOR_TOP, SECTOR_TOP + 0.00008)
+    # Beside the slot two small signs cut into the plate: lifted off the record, and down on it.
+    for tz, gap in ((-0.06144, 0.0009), (-0.05469, 0.0)):
+        top, low = -0.0025 - gap, -0.0031 - gap
+        outline = stroke([(-0.00098, 0), (0, -0.0023), (0.00098, 0)], 0.0002, closed=True)
+        outline += stroke([(-0.0010, low), (0.0010, low), (0.0010, top), (-0.0010, top)], 0.0002, closed=True)
+        laid("LiftSign", "void", outline, lying(table(0.17555, tz), SECTOR_TOP))
     elbow, wire_top = offset(18.9, 20.0, 0.0155), offset(23.0, 17.8, 0.0180)
     slanted("LiftWire", "steel", offset(18.3, 21.5, SECTOR_TOP - 0.0010), elbow, 0.0008, 0.0008, None)
     slanted("LiftWire", "steel", elbow, wire_top, 0.0008, 0.0008, None)
@@ -1309,24 +1348,29 @@ def build_tonearm():
     rod("CounterweightRim", "silver", (0, 0), back, 0.0603, 0.0613, 0.0153, bevel=0.0005, up=-REAR_DROP)
     rod("CounterweightEnd", "black_metal", (0, 0), back, 0.0610, 0.0638, 0.0118, bevel=0.0010, up=-REAR_DROP)
     rod("CounterweightDot", "black_metal", (0, 0), back, 0.0638, 0.0660, 0.0045, bevel=0.0008, up=-REAR_DROP)
-    # Gauge marks at the front of the cone, numbers behind them.
+    # Gauge marks at the front of the cone, numbers behind them. The cone is drawn as the flat sheet it unrolls to, so the
+    # letters keep their shape on it: `share` runs from its front edge to its back.
     values = ("0", "0.5", "1", "1.5", "2", "2.5", "3", "3.5")
     length, rise = cone[2] - cone[0], cone[3] - cone[1]
+    slant = math.hypot(length, rise)
+    side_on = flat(Vector((back.y, -back.x)))
+
+    def on_cone(a, share):
+        sheet = cone[1] * slant / rise + slant * share  # how far from the sheet's own middle
+        def place(right, up):
+            turned_by, reach = math.atan2(right, sheet + up) * slant / rise, math.hypot(right, sheet + up)
+            radius = reach * rise / slant
+            out = side_on * math.cos(a + turned_by) + Z * math.sin(a + turned_by)
+            normal = (out * length - flat(back) * rise).normalized()
+            return local(*(back * (cone[0] + length * (radius - cone[1]) / rise)), -REAR_DROP) + out * radius + normal * PRINT_LIFT
+        return place
+
     for i in range(40):
         a = math.pi / 2 + 2 * math.pi * (i - 20) / 40  # the 2 sits on top, as in the photos
-        out = flat(Vector((back.y, -back.x))) * math.cos(a) + Z * math.sin(a)
-        around = flat(Vector((back.y, -back.x))) * -math.sin(a) + Z * math.cos(a)
-        slope = (flat(back) * length + out * rise).normalized()
-        normal = (out * length - flat(back) * rise).normalized()
-
-        def on_cone(share):
-            return local(*(back * (cone[0] + length * share)), -REAR_DROP) + out * (cone[1] + rise * share) + normal * 0.00006
-
-        long = 0.0030 if i % 5 == 0 else 0.0018
-        prism("GaugeMark", "ink", [(-0.00018, 0.0), (0.00018, 0.0), (0.00018, long), (-0.00018, long)],
-              on_cone(0.04), around, slope, normal, 0.00006, arm, smooth=False)
+        long = slant * (0.46 if i % 5 == 0 else 0.28)
+        laid("GaugeMark", "ink", stroke([(0, 0), (0, long)], 0.00036), on_cone(a, 0.01), arm)
         if i % 5 == 0:
-            printed(values[i // 5], on_cone(0.70) + normal * 0.00022, around, slope, normal, 0.0036, arm, regular=True)
+            label(values[i // 5], on_cone(a, 0.66), slant * 0.285, arm, weight=0.03)
 
     # Locking collar, measured on the close-up top photo: a band, three rows of knurling, a long smooth collar, then a
     # bright ring in a narrow gap where the headshell plugs in.

@@ -153,7 +153,7 @@ extension TurntableSpec {
         modelFile: "Turntable",
         geometry: .standard,
         controls: [
-            .startStop: Control(centre: [-0.1959, 0.1478], halfSize: [0.015, 0.015], partName: "BtnStart"),
+            .startStop: Control(centre: [-0.1958, 0.1481], halfSize: [0.015, 0.015], partName: "BtnStart"),
             .previous: Control(centre: [-0.1521, 0.1597], halfSize: [0.0081, 0.005], partName: "BtnPrev"),
             .next: Control(centre: [-0.1299, 0.1597], halfSize: [0.0081, 0.005], partName: "BtnNext"),
         ],
@@ -161,7 +161,7 @@ extension TurntableSpec {
         armPart: "Arm",
         strobeLampPart: "StrobeLamp",
         strobeDotsPart: "StrobeDots",
-        strobeLightPosition: [-0.1815, 0.010, 0.1002],
+        strobeLightPosition: [-0.1817, 0.010, 0.1006],
         // 180 dots pass the lamp 100 times a second at exactly 33⅓ rpm; the other rows are for other speeds
         // and mains frequencies, so at 33⅓ they creep.
         strobeRows: [
