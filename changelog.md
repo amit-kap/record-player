@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **T56** dropped: Amit dropped it on 2026-12-26; the Tonearm and Close-up views and their blur were deleted in T53.
 - **T81** dropped: Amit took the website items out of the backlog on 2026-12-26; the draft stays in the worktree `site-v4`.
 - **T55** dropped: Amit took the website items out of the backlog on 2026-12-26.
 - **T80** `ux` Align the now playing label right: it stands at the bottom right again, and its right edge holds still when a longer or shorter name comes in, while the dot or bars slide with the line at the left (asked for by Amit).
