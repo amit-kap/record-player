@@ -12,15 +12,15 @@
 
   Done when: with a real pointer, dragging the cap along its track makes the playing song and the platter faster or slower, the centre brings back normal speed, the time shown and the arm stay in step with the song, and the rest of the deck still answers to clicks and camera drags as before.
 
+- **T88** `ux` **Add the LOCK print behind the arm**
+
+  Noticed while building T82: decks sold in the shops have a white LOCK and a curved arrow printed on the plate behind the arm. The official photo the model follows has neither.
+
+  Done when: Amit has said whether he wants it, and if so, the word and the arrow sit where a photo of a sold deck shows them.
+
 ---
 
 ## Open items
-
-- **T82** `ux` **Match the deck's lines and text**
-
-  Amit, 2026-12-26: "pay attention to all graphics lines and text on the player". Nearly all print on the model is set in Arial by guess. Match the typeface and weight, and the size, spacing, line thickness and grey of every label, scale and line to the photos: START/STOP, the power knob, the speed legend, QUARTZ, REVERSE, the pitch scale, ±8, ±16 and ±24%, the counterweight scale, the anti-skate dial and the height ring with its "ADJUST (mm)". Add the missing up and down symbols beside the lift lever. No logos or model name, and the previous and next icons stay.
-
-  Done when: a sheet with a close-up of every label (photo, model before, model now) is approved by Amit, and the small print is sharp in the app in every skin, also on a screen with one pixel to a point.
 
 - **T83** `ux` **Refine the headshell and cartridge**
 
@@ -55,6 +55,14 @@
 ---
 
 ## Needs input
+
+- **T82** `ux` **Match the deck's lines and text**
+
+  Amit, 2026-12-26: "pay attention to all graphics lines and text on the player". Nearly all print on the model is set in Arial by guess. Match the typeface and weight, and the size, spacing, line thickness and grey of every label, scale and line to the photos: START/STOP, the power knob, the speed legend, QUARTZ, REVERSE, the pitch scale, ±8, ±16 and ±24%, the counterweight scale, the anti-skate dial and the height ring with its "ADJUST (mm)". Add the missing up and down symbols beside the lift lever. No logos or model name, and the previous and next icons stay.
+
+  Done when: a sheet with a close-up of every label (photo, model before, model now) is approved by Amit, and the small print is sharp in the app in every skin, also on a screen with one pixel to a point.
+
+  Question: Do the labels pass? The work is on branch `item/T82`, tested and in the app; only your approval of the sheets is missing (each label as photo, model before and model now, and the same print in the app in all four skins). On a screen with one pixel to a point the speed legend's tiny digits stay hard to read, as they are 5 pixels tall there.
 
 ---
 
