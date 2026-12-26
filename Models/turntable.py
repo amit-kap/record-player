@@ -234,15 +234,18 @@ def make_materials():
     M["satin"] = material("SatinMetal", 0.55, 0.42, 1.0)  # the counterweight
     M["rim"] = material("StrobeRim", 0.007, 0.75, specular=0.05)  # charcoal and matte, so no light band crosses the dot rows
     M["dots"] = material("StrobeDot", 0.24, 0.85, specular=0.1)  # satin, so the dots stay light from every side
-    M["gunmetal"] = material("Gunmetal", 0.016, 0.42, 0.6)  # the headshell
+    M["gunmetal"] = material("Gunmetal", 0.034, 0.36, 0.82)  # the headshell
     M["steel"] = material("Steel", 0.45, 0.35, 1.0)
     M["black_metal"] = material("BlackMetal", 0.022, 0.32, 1.0)
-    M["knurl"] = material("Knurl", 0.09, 0.40, 0.7)  # the locking collar's fine beads, which catch light all across
+    M["knurl"] = material("Knurl", 0.26, 0.38, 1.0)  # the locking collar's fine studs, which catch light all across
+    M["shank"] = material("Shank", 0.36, 0.45)  # the pale plate under the cartridge
+    M["clip"] = material("Clip", 0.60, 0.35, 0.45)  # the clips on the cartridge's pins, bright from every side
     M["felt"] = material("Felt", 0.004, 0.9, grain=2.6, specular=0.12, weave=True)
     M["rubber"] = material("Rubber", 0.009, 0.6, grain=1.0, specular=0.25)
     M["foot"] = material("FootRubber", 0.005, 0.50, specular=0.35)
     M["button"] = material("Button", 0.012, 0.45, grain=0.7)
     M["arm"] = material("ArmBlack", 0.003, 0.38, specular=0.24)  # satin black paint on the tube; metal there shines at the edges
+    M["collar"] = material("Collar", 0.004, 0.36, specular=0.45)  # the locking collar, a little glossier than the tube
     M["bowl"] = material("ArmBowl", 0.0015, 0.50, specular=0.10)
     M["speckle"] = material("Speckle", 0.004, 0.55, grain=0.8, specular=0.18, flecks=True)  # the sparkling paint around the arm base
     M["edge"] = material("WornEdge", 0.11, 0.30, 1.0)  # rims that catch the light on the arm base
@@ -271,8 +274,11 @@ def make_materials():
     M["wire_red"] = material("WireRed", 0.0, 0.5, color=(0.30, 0.01, 0.01))
     M["wire_white"] = material("WireWhite", 0.45, 0.5)
     M["wire_green"] = material("WireGreen", 0.0, 0.5, color=(0.01, 0.16, 0.03))
-    M["wire_blue"] = material("WireBlue", 0.0, 0.5, color=(0.0, 0.20, 0.50))
-    M["cartridge"] = material("Cartridge", 0.0, 0.30, color=(0.004, 0.007, 0.030))
+    M["wire_blue"] = material("WireBlue", 0.0, 0.5, color=(0.0, 0.14, 0.34))
+    # The stylus holder is clear blue plastic, told in three blues: lit walls, the dark seen through the front, a pale block.
+    M["cartridge"] = material("Cartridge", 0.0, 0.25, color=(0.008, 0.006, 0.036))
+    M["cartridge_deep"] = material("CartridgeDeep", 0.0, 0.25, color=(0.003, 0.002, 0.008))
+    M["cartridge_pale"] = material("CartridgePale", 0.0, 0.35, color=(0.016, 0.013, 0.062))
 
 
 # --- Mesh helpers -----------------------------------------------------------------------------------------------
@@ -526,6 +532,22 @@ def tube(name, mat, points, radius, parent=None, segments=24, samples=10):
     if parent is not None:
         obj.parent = parent  # points are already local to the parent
     return obj
+
+
+def eased(points, x):
+    """The height at `x` of a smooth line through `points`, (x, height) pairs, that never swings past them."""
+    if x <= points[0][0]:
+        return points[0][1]
+    if x >= points[-1][0]:
+        return points[-1][1]
+    steps = [(q[1] - p[1]) / (q[0] - p[0]) for p, q in zip(points, points[1:])]
+    slopes = [steps[0]] + [0.0 if m * n <= 0 else 2 * m * n / (m + n) for m, n in zip(steps, steps[1:])] + [steps[-1]]
+    k = next(i for i in range(len(steps)) if x <= points[i + 1][0])
+    (x0, y0), (x1, y1) = points[k], points[k + 1]
+    h = x1 - x0
+    t = (x - x0) / h
+    return (y0 * (1 + 2 * t) * (1 - t) ** 2 + slopes[k] * h * t * (1 - t) ** 2
+            + y1 * t * t * (3 - 2 * t) - slopes[k + 1] * h * t * t * (1 - t))
 
 
 def empty(name, at, parent=None):
@@ -1295,11 +1317,11 @@ def build_tonearm():
         obj.location = at
         return adopt(obj)
 
-    def lathe(name, mat, base, along, profile, vertices=56):
+    def lathe(name, mat, base, along, profile, vertices=56, up=0.0):
         """A turned part lying along `along`: `profile` is (radius, distance past `base`) pairs in millimetres."""
         obj = turned(name, mat, Vector((0, 0, 0)), [(r / 1000, d / 1000) for r, d in profile], None, vertices=vertices)
         obj.rotation_euler = (math.radians(90), 0, math.atan2(along[0], along[1]))
-        obj.location = local(base[0], base[1])
+        obj.location = local(base[0], base[1], up)
         return adopt(obj)
 
     back = -run
@@ -1372,65 +1394,82 @@ def build_tonearm():
         if i % 5 == 0:
             label(values[i // 5], on_cone(a, 0.66), slant * 0.285, arm, weight=0.03)
 
-    # Locking collar, measured on the close-up top photo: a band, three rows of knurling, a long smooth collar, then a
-    # bright ring in a narrow gap where the headshell plugs in.
-    rod("ShellBand", "black_metal", start, heading, -0.0101, -0.0075, 0.0066, bevel=0.0004)
-    rod("ShellKnurlCore", "bezel", start, heading, -0.0076, -0.0036, 0.0064, bevel=0.0)
-    for row in range(3):
-        first = -0.0075 + 0.00130 * row
-        rod("ShellKnurl", "knurl", start, heading, first, first + 0.00108, 0.0070, teeth=44)
-    rod("ShellCollar", "bezel", start, heading, -0.0037, 0.0029, 0.0066, bevel=0.0005)
-    rod("ShellLip", "bright", start, heading, 0.0028, 0.0033, 0.0059, bevel=0.0002)
-    rod("ShellPlug", "key", start, heading, 0.0030, 0.0075, 0.0054, bevel=0.0)
-    rod("ShellRing", "bright", start, heading, 0.0041, 0.0058, 0.0059, bevel=0.0004)
+    # Locking collar, measured on the close-up top photo: a band, three rows of small studs, a long smooth collar with a
+    # bright lip, then the polished plug the headshell sits on.
+    rod("ShellBand", "black_metal", start, heading, -0.0101, -0.0074, 0.0065, bevel=0.0004)
+    rod("ShellKnurlCore", "bezel", start, heading, -0.0075, -0.0036, 0.0064, bevel=0.0)
+    studs = studded("ShellKnurl", "knurl", 0.0070, 0.0006, -0.0074, 0.00125, 3, 48, 0.74)
+    studs.rotation_euler = (math.radians(90), 0, math.atan2(heading.x, heading.y))
+    studs.location = local(start.x, start.y)
+    adopt(studs)
+    rod("ShellCollar", "collar", start, heading, -0.0037, 0.0029, 0.0066, bevel=0.0004)
+    rod("ShellLip", "bright", start, heading, 0.0028, 0.0032, 0.0063, bevel=0.0001)
+    rod("ShellPlug", "key", start, heading, 0.0030, 0.0085, 0.0049, bevel=0.0)
+    rod("ShellRing", "bright", start, heading, 0.0043, 0.0057, 0.0062, bevel=0.0004)
 
     side = Vector((heading.y, -heading.x))  # square to the headshell, toward the right
     mount = SHELL_REACH - 0.0094  # the screws' line; the stylus sits 9.4 mm ahead of it
 
-    def on_shell(distance, lateral=0.0, up=0.0):
-        p = start + heading * distance + side * lateral
-        return local(p.x, p.y, up)
-
     def on_mount(along, lateral, up):
-        """The same frame in millimetres, counted from the middle between the two cartridge screws."""
-        return on_shell(mount + along / 1000, lateral / 1000, up / 1000)
+        """Millimetres along and across the headshell from the middle between its two screws, and up from the tube's axis."""
+        p = start + heading * (mount + along / 1000) + side * lateral / 1000
+        return local(p.x, p.y, up / 1000)
 
-    # Headshell, measured on the close-up top photo and the three-quarter photo. Sections from the collar to the nose:
-    # along; flat top's left edge, wall's left and right, flat top's right edge; heights of the top, the foot of the
-    # sloped flank, and the underside. The stem is deep at the collar and thins to a plate under the paddle.
-    sections = [
-        (-39.6, -2.7, -8.0, 7.9, 4.3, 4.8, -0.3, -8.0), (-35.5, -3.0, -8.0, 7.9, 4.5, 4.9, 0.1, -8.0),
-        (-33.0, -3.2, -7.9, 7.9, 4.55, 4.9, 0.4, -7.2), (-31.0, -3.4, -7.9, 7.9, 4.6, 4.95, 0.6, -5.4),
-        (-28.5, -3.55, -7.8, 7.9, 4.7, 5.0, 0.9, -2.9), (-25.0, -3.8, -7.8, 7.9, 4.9, 5.0, 1.4, -1.0),
-        (-19.0, -4.2, -7.8, 7.9, 5.2, 5.1, 2.1, 0.4), (-14.0, -4.6, -7.8, 7.9, 5.4, 5.2, 3.2, 1.8),
-        (-12.3, -5.0, -8.1, 8.2, 5.6, 5.2, 3.5, 2.3), (-10.8, -5.6, -9.2, 9.0, 6.1, 5.2, 3.7, 2.7),
-        (-9.6, -6.4, -10.3, 10.1, 6.9, 5.2, 3.9, 2.8), (-8.4, -7.7, -10.8, 10.6, 7.9, 5.2, 4.1, 2.8),
-        (-7.2, -9.2, -10.9, 10.6, 9.0, 5.2, 4.2, 2.8), (-5.0, -9.8, -10.9, 10.6, 9.7, 5.2, 4.4, 2.8),
-        (3.7, -10.3, -10.9, 10.6, 10.0, 5.2, 4.4, 2.8), (6.0, -9.7, -10.3, 10.0, 9.4, 4.9, 4.1, 2.7),
-        (7.3, -8.5, -9.3, 9.0, 8.2, 4.5, 3.6, 2.5), (8.2, -6.9, -7.8, 7.6, 6.6, 4.0, 3.2, 2.3),
-        (8.8, -4.8, -5.8, 5.6, 4.6, 3.4, 2.9, 2.2)]
-    verts, faces = [], []
-    for along, flat_l, wall_l, wall_r, flat_r, high, knee, under in sections:
-        for lateral, up in ((flat_l, high), (wall_l, knee), (wall_l, under), (wall_r, under), (wall_r, knee), (flat_r, high)):
-            verts.append(tuple(on_mount(along, lateral, up)))
-    for k in range(len(sections) - 1):
-        faces += [(k * 6 + i, k * 6 + (i + 1) % 6, k * 6 + 6 + (i + 1) % 6, k * 6 + 6 + i) for i in range(6)]
-    faces += [tuple(range(6))[::-1], tuple(range(len(verts) - 6, len(verts)))]
-    mesh = bpy.data.meshes.new("Headshell")
-    mesh.from_pydata(verts, [], faces)
-    shape = bmesh.new()
-    shape.from_mesh(mesh)
-    bmesh.ops.recalc_face_normals(shape, faces=shape.faces)
-    shape.to_mesh(mesh)
-    shape.free()
-    body = bpy.data.objects.new("Headshell", mesh)
-    bpy.context.collection.objects.link(body)
+    def loft(name, sections):
+        """A closed body through sections across the headshell: along; half the width of the flat top and of the body;
+        heights of the top, of the foot of the slope beside it, and of the underside."""
+        verts, faces = [], []
+        for along, flat_half, half, high, knee, under in sections:
+            for lateral, up in ((-flat_half, high), (-half, knee), (-half, under), (half, under), (half, knee), (flat_half, high)):
+                verts.append(tuple(on_mount(along, lateral, up)))
+        for k in range(len(sections) - 1):
+            faces += [(k * 6 + i, k * 6 + (i + 1) % 6, k * 6 + 6 + (i + 1) % 6, k * 6 + 6 + i) for i in range(6)]
+        faces += [tuple(range(6))[::-1], tuple(range(len(verts) - 6, len(verts)))]
+        mesh = bpy.data.meshes.new(name)
+        mesh.from_pydata(verts, [], faces)
+        face_outward(mesh)
+        body = bpy.data.objects.new(name, mesh)
+        bpy.context.collection.objects.link(body)
+        return body
+
+    def edged(body, mat, bevel, across=60, lengthwise=18):
+        """Rounds only the edges that run along a lofted body, its two ends and its openings; the sections themselves blend."""
+        shape = bmesh.new()
+        shape.from_mesh(body.data)
+        weight = shape.edges.layers.float.new("bevel_weight_edge")
+        way = flat(heading)
+        for edge in shape.edges:
+            if len(edge.link_faces) == 2:
+                bend = math.degrees(edge.calc_face_angle(0.0))
+                cross = abs((edge.verts[0].co - edge.verts[1].co).dot(way)) < 0.00001
+                edge[weight] = 1.0 if bend > (across if cross else lengthwise) else 0.0
+        shape.to_mesh(body.data)
+        shape.free()
+        bpy.context.view_layer.update()
+        finish(body, mat, arm, bevel=bevel)
+        body.modifiers["Bevel"].limit_method = "WEIGHT"
+        return body
+
+    # Headshell: every line below was found by matching its points in the official top photo and the three-quarter photo
+    # (docs/decisions.md, 120). The stem is a deep tongue at the collar, cut away in an arch under the finger lift.
+    flat_half = [(-38.4, 3.6), (-30.5, 4.2), (-25.0, 4.65), (-20.0, 5.0), (-15.0, 5.15), (-13.3, 5.35), (-11.6, 5.8), (-10.4, 6.35), (-9.5, 6.95),
+                 (-8.5, 7.95), (-7.5, 8.85), (-6.5, 9.6), (-5.2, 9.9), (-3.7, 10.0), (1.0, 10.3), (4.5, 10.15), (5.35, 9.95), (5.45, 9.87), (7.85, 7.9), (7.95, 7.8), (8.6, 6.4), (9.1, 4.2), (9.35, 1.6)]
+    half = [(-39.1, 7.75), (-15.5, 7.75), (-13.2, 7.95), (-11.8, 8.5), (-10.7, 9.2), (-9.7, 10.0), (-8.9, 10.5), (-8.0, 10.65), (4.6, 10.65), (5.35, 10.5), (5.45, 10.41),
+            (7.85, 8.25), (7.95, 8.15), (8.65, 6.7), (9.15, 4.5), (9.4, 1.9)]
+    high = [(-39.1, 5.16), (-30.5, 5.6), (-25.0, 5.92), (-20.0, 6.04), (-14.0, 6.09), (-8.0, 6.15), (2.9, 6.2), (3.6, 6.09), (4.3, 5.89), (5.2, 5.54), (7.95, 4.55), (9.4, 4.0)]
+    knee = [(-39.1, -0.89), (-33.0, -0.24), (-27.9, 0.59), (-26.6, 0.81), (-22.0, 1.47), (-18.0, 1.75), (-14.0, 2.08), (-12.0, 2.41), (-10.5, 3.01), (-8.9, 3.78),
+            (-7.4, 4.33), (-5.0, 5.1), (-2.8, 5.6), (-0.1, 5.87), (3.0, 5.82), (4.4, 5.49), (5.4, 5.1), (7.95, 4.17), (9.4, 3.73)]
+    under = [(-39.1, -7.94), (-37.8, -8.06), (-36.6, -7.84), (-35.4, -7.12), (-34.5, -6.04), (-33.3, -4.52), (-32.0, -2.9), (-30.7, -1.61), (-29.2, -0.62),
+             (-27.3, 0.26), (-25.5, 0.76), (-22.0, 1.2), (-18.0, 1.47), (-14.0, 1.75), (-11.0, 2.08), (-9.0, 2.24), (9.4, 2.29)]
+    stations = [-39.1, -38.4, -37.6, -36.6, -35.9, -35.2, -34.5, -33.8, -33.1, -32.4, -31.6, -30.7, -29.6, -28.4, -27.2, -25.6, -23.5, -21.0, -18.5, -16.0, -14.6, -13.5, -12.7,
+                -12.0, -11.3, -10.7, -10.1, -9.5, -8.9, -8.3, -7.7, -7.1, -6.5, -5.8, -5.0, -3.8, -2.0, 0.0, 2.0, 2.9, 3.4, 3.9, 4.5, 5.0, 5.4, 6.2, 7.0, 7.9, 8.4, 8.8, 9.1, 9.3, 9.4]
+    body = loft("Headshell", [(at, *(eased(line, at) for line in (flat_half, half, high, knee, under))) for at in stations])
     # Two slots right through the paddle for the cartridge screws, each with a sunk rim.
-    for lateral in (-6.5, 6.3):
-        for half, reach, floor in ((2.1, 6.1, 3.9), (1.5, 5.5, -2.0)):
-            slot = [(a, b) for a, b in arc(lateral, reach - half, half, 0, 180, 8) + arc(lateral, half - reach, half, 180, 360, 8)]
-            cutter = prism("SlotCutter", "void", [(a / 1000, b / 1000) for a, b in slot], on_mount(0, 0, (floor + 8.0) / 2), flat(side), flat(heading), Z,
-                           (8.0 - floor) / 1000, smooth=False)
+    for lateral in (-6.45, 6.45):
+        for wide, reach, floor in ((2.5, 6.5, 3.9), (1.75, 5.6, -2.0)):
+            slot = arc(lateral, 0.4 + reach - wide, wide, 0, 180, 10) + arc(lateral, 0.4 + wide - reach, wide, 180, 360, 10)
+            cutter = prism("SlotCutter", "void", [(a / 1000, b / 1000) for a, b in slot], on_mount(0, 0, (floor + 9.0) / 2), flat(side), flat(heading), Z,
+                           (9.0 - floor) / 1000, smooth=False)
             cut = body.modifiers.new("Slot", "BOOLEAN")
             cut.operation, cut.object, cut.solver = "DIFFERENCE", cutter, "EXACT"
             bpy.context.view_layer.objects.active = body
@@ -1439,70 +1478,103 @@ def build_tonearm():
     body.data.materials.clear()  # the cutters leave theirs behind
     for polygon in body.data.polygons:
         polygon.material_index = 0
-    # Round only the edges that run along it, its two ends and the slots; the sections themselves blend.
-    shape = bmesh.new()
-    shape.from_mesh(body.data)
-    weight = shape.edges.layers.float.new("bevel_weight_edge")
-    way = flat(heading)
-    for edge in shape.edges:
-        if len(edge.link_faces) == 2:
-            bend = math.degrees(edge.calc_face_angle(0.0))
-            across = abs((edge.verts[0].co - edge.verts[1].co).dot(way)) < 0.00001
-            edge[weight] = 1.0 if bend > (60 if across else 18) else 0.0
-    shape.to_mesh(body.data)
-    shape.free()
-    bpy.context.view_layer.update()
-    finish(body, "gunmetal", arm, bevel=0.0003)
-    body.modifiers["Bevel"].limit_method = "WEIGHT"
-    for lateral, turn in ((-6.4, 0.35), (6.4, 0.15)):
-        turned("ShellScrew", "steel", on_mount(0, lateral, 0) - Z * z, [(0.0021, z + 0.0036), (0.0021, z + 0.0047), (0.0018, z + 0.0053), (0.0010, z + 0.0056)], arm, vertices=28)
-        box("ShellScrewSlot", "well", on_mount(0, lateral, 0), (0.0005, 0.0036), z + 0.0054, z + 0.00572, arm, yaw=yaw + 1.2 + turn)
-        cylinder("ShellNut", "steel", on_mount(0, lateral, 0), 0.0009, z - 0.0068, z + 0.0036, arm, vertices=12)
-        cylinder("ShellNut", "steel", on_mount(0, lateral, 0), 0.0019, z - 0.0068, z - 0.0048, arm, bevel=0.0003, vertices=6)
+    edged(body, "gunmetal", 0.00025, across=20)
+    for lateral in (-6.45, 6.45):
+        at = on_mount(0, lateral, 0)
+        cylinder("ShellWasher", "edge", at, 0.0024, z + 0.0038, z + 0.0040, arm, vertices=40)
+        cylinder("ShellScrewCore", "black_metal", at, 0.0018, z + 0.0040, z + 0.0044, arm, vertices=32)
+        for turn in (5, 185):  # the head in two halves, with the driver's slot between them
+            half_disc = [(2.05 * math.cos(math.radians(a)) / 1000, 2.05 * math.sin(math.radians(a)) / 1000) for a in range(turn, turn + 171, 10)]
+            prism("ShellScrew", "steel", half_disc, at + Z * 0.00438, flat(side), flat(heading), Z, 0.0008, arm, bevel=0.00014)
+        cylinder("ShellShank", "edge", at, 0.0013, z - 0.0050, z + 0.0038, arm, vertices=32)
+        cylinder("ShellNut", "steel", at, 0.0021, z - 0.0064, z - 0.0049, arm, bevel=0.0003, vertices=6)
+        slab_at = on_mount(0, lateral * 0.80, -1.3)
+        prism("CartridgeEar", "keycap", [(-0.0008, -0.0019), (0.0008, -0.0019), (0.0008, 0.0008), (-0.0008, 0.0008)], slab_at, flat(side), flat(heading), Z, 0.0066, arm)
 
-    # Finger lift: a thin curved blade out of the stem's flank that rises steeply, then levels out to its tip.
-    verts, faces, stations = [], [], 16
-    for k in range(stations):
-        u = k / (stations - 1)
-        lateral, along = 5.6 + 24.2 * u, -17.9 + 0.5 * u
-        half, thick = 1.45 - 0.80 * u, 3.4 - 1.7 * u
-        crest = 5.0 + 6.6 * (1 - (1 - u) ** 2.2)
-        for da, dz in ((-half, -0.5), (half, 0.0), (half * 0.8, -thick), (-half * 0.8, -thick)):
-            verts.append(tuple(on_mount(along + da, lateral, crest + dz)))
-    for k in range(stations - 1):
+    # Finger lift: a long thin blade out of the stem's flank. It rises in an arch, levels out and ends square.
+    crest = [(5.2, 4.75), (5.7, 4.97), (9.0, 6.1), (12.4, 7.2), (16.4, 8.15), (20.7, 8.65), (25.8, 8.8), (29.4, 8.75)]
+    belly = [(5.2, 0.05), (7.0, 1.55), (9.0, 3.0), (11.0, 4.15), (14.0, 5.25), (16.2, 5.9), (19.0, 6.5), (22.0, 6.8), (26.0, 6.85), (29.4, 6.75)]
+    verts, faces, count = [], [], 22
+    for k in range(count):
+        u = k / (count - 1)
+        lateral = 5.2 + 24.2 * u
+        ahead, behind = -16.45 - 0.65 * u, -19.45 + 0.85 * u
+        for along, up in ((behind, eased(crest, lateral)), (ahead, eased(crest, lateral)), (ahead, eased(belly, lateral)), (behind, eased(belly, lateral))):
+            verts.append(tuple(on_mount(along, lateral, up)))
+    for k in range(count - 1):
         faces += [(k * 4 + i, k * 4 + (i + 1) % 4, k * 4 + 4 + (i + 1) % 4, k * 4 + 4 + i) for i in range(4)]
-    faces += [(0, 1, 2, 3), tuple(range((stations - 1) * 4, stations * 4))[::-1]]
-    lift_blade = from_data("FingerLift", "bezel", verts, faces, arm, bevel=0.0003)
-    mesh = bmesh.new()
-    mesh.from_mesh(lift_blade.data)
-    bmesh.ops.recalc_face_normals(mesh, faces=mesh.faces)
-    mesh.to_mesh(lift_blade.data)
-    mesh.free()
+    faces += [(0, 1, 2, 3), tuple(range((count - 1) * 4, count * 4))[::-1]]
+    from_data("FingerLift", "gunmetal", verts, faces, arm, bevel=0.00025)
+    # Where it leaves the stem it stands on a foot that lies on the sloped flank.
+    slope = (flat(side) * -2.6 + Z * 3.95).normalized()
+    lean = flat(heading).cross(slope).normalized()
+    prism("FingerLift", "gunmetal", [(-0.00165, -0.0020), (0.00165, -0.0020), (0.00165, 0.0016), (-0.00165, 0.0016)], on_mount(-17.95, 6.55, 3.75), flat(heading), slope, lean, 0.0005, arm, bevel=0.00012)
 
-    # Cartridge, measured on the three-quarter photo: a black body under the paddle, a hood that slopes down in front of
-    # it, the blue stylus guard below, tapering forward to the diamond, and a pale shank along its rear.
-    def slab(name, mat, outline, width, lateral=0.0, bevel=0.0006):
+    # Cartridge, measured on the three-quarter photo: a black block with a thin back plate, a hood that slopes down in
+    # front of it, a pale plate under its back half, and below the hood the clear blue holder of the stylus.
+    def slab(name, mat, outline, width, lateral=0.0, bevel=0.0004):
         """A side view (along, up) in millimetres, given a width across the headshell."""
         return prism(name, mat, [(a / 1000, u / 1000) for a, u in outline], on_mount(0, lateral, 0), flat(heading), Z, flat(side), width / 1000, arm, bevel=bevel)
 
-    slab("CartridgeBody", "keycap", [(-9.2, 2.6), (-2.6, 2.6), (-2.6, -7.8), (-9.2, -9.1)], 14.4)
-    slab("CartridgeCore", "keycap", [(-3.0, 2.6), (6.4, 2.6), (6.4, -7.4), (-3.0, -7.6)], 10.6)
-    slab("CartridgeMount", "gunmetal", [(2.6, 2.7), (6.9, 2.7), (6.9, 0.9), (2.6, 0.9)], 15.6, bevel=0.0003)
-    slab("CartridgeHood", "bezel", [(5.6, 0.6), (7.0, -0.4), (10.9, -4.0), (11.3, -4.8), (11.0, -8.6), (5.6, -8.4)], 10.6, bevel=0.0009)
-    slab("CartridgeHoodSide", "keycap", [(5.0, -0.6), (6.6, -1.4), (9.6, -4.6), (9.4, -8.4), (5.0, -8.2)], 13.6, bevel=0.0009)
-    slab("StylusGrip", "cartridge", [(-1.8, -7.8), (9.6, -8.0), (10.2, -10.6), (8.4, -13.6), (6.4, -13.9), (-1.8, -12.4)], 11.6, bevel=0.0010)
-    slab("StylusShank", "satin", [(-9.0, -6.6), (-1.6, -8.6), (-1.6, -9.6), (-9.0, -9.1)], 14.7, bevel=0.0002)
-    # Four coloured leads: bright clips on the body's pins, then insulated wire up into the stem.
-    for lateral, low, colour in ((-3.6, -5.4, "wire_red"), (-1.4, -2.4, "wire_white"), (1.6, -2.4, "wire_green"), (4.4, -5.4, "wire_blue")):
-        clip, bend, end = on_mount(-9.0, lateral, low), on_mount(-16.8, lateral * 0.95, low + 0.2), on_mount(-25.0, lateral * 0.7, -1.4)
-        slanted("ShellClip", "bright", clip, bend, 0.0011, 0.0009, arm)
-        slanted("ShellLead", colour, bend, end, 0.0008, 0.0008, arm)
+    slab("CartridgeBody", "keycap", [(-11.2, 2.1), (-3.4, 2.1), (-3.4, -9.3), (-10.3, -7.6), (-10.5, -10.8), (-11.3, -10.8)], 11.2, bevel=0.0002)
+    slab("CartridgeCore", "keycap", [(-3.6, 2.1), (3.0, 2.1), (3.0, -8.0), (-3.6, -8.0)], 9.0, bevel=0.0)
+    edged(loft("CartridgeHood", [(2.4, 4.6, 5.9, 2.02, -7.7, -8.1), (5.2, 4.9, 5.9, -0.4, -7.1, -7.5), (7.8, 5.1, 5.75, -2.35, -6.7, -7.1),
+                                 (9.0, 4.7, 5.0, -3.25, -6.5, -6.85), (10.2, 3.6, 3.95, -4.2, -6.3, -6.65), (10.7, 3.4, 3.7, -4.75, -6.2, -6.55)]), "keycap", 0.0002, across=14)
+
+    def rings(name, mat, levels, bevel):
+        """A closed body through level outlines: a height, and points (along, lateral) of one half, mirrored to the other."""
+        verts, count = [], 2 * len(levels[0][1])
+        for up, half_outline in levels:
+            verts += [tuple(on_mount(a, b, up)) for a, b in half_outline] + [tuple(on_mount(a, -b, up)) for a, b in reversed(half_outline)]
+        faces = [(k * count + i, k * count + (i + 1) % count, (k + 1) * count + (i + 1) % count, (k + 1) * count + i)
+                 for k in range(len(levels) - 1) for i in range(count)]
+        faces += [tuple(range(count))[::-1], tuple(range((len(levels) - 1) * count, len(levels) * count))]
+        return from_data(name, mat, verts, faces, arm, bevel=bevel)
+
+    # The clear holder fills the hood's outline and draws in toward its foot: dark in front, where one looks into it, lit at the sides.
+    rings("StylusHolder", "cartridge_deep", [(-6.5, [(-2.4, 5.0), (7.8, 5.0), (10.5, 3.6)]), (-13.2, [(-2.4, 4.3), (6.3, 4.3), (8.5, 3.0)])], 0.0002)
+    rings("StylusRim", "cartridge", [(-12.95, [(5.0, 3.6), (6.4, 4.35), (8.62, 3.05)]), (-13.3, [(5.0, 3.6), (6.35, 4.3), (8.55, 3.0)])], 0.0)
+    slab("StylusShank", "shank", [(-10.35, -7.65), (-2.6, -9.5), (-2.6, -10.8), (-10.5, -10.5)], 11.1, bevel=0.0001)
+    for lateral in (-4.85, 4.85):
+        slab("StylusGrip", "cartridge", [(-2.0, -8.0), (8.0, -6.8), (6.3, -13.2), (5.6, -13.6), (-2.7, -12.8), (-2.7, -9.5)], 1.1, lateral, bevel=0.0003)
+        slab("StylusGrip", "cartridge", [(-2.4, -11.7), (6.6, -12.0), (6.5, -12.4), (-2.4, -12.1)], 1.4, lateral, bevel=0.0001)
+    slab("StylusBlock", "cartridge_pale", [(4.6, -12.2), (8.7, -11.9), (9.3, -12.4), (9.0, -13.5), (7.7, -14.1), (4.6, -14.2)], 3.1, bevel=0.0006)
+    # Four coloured leads: a bright clip on each pin of the body, then insulated wire that runs back into the stem.
+    clip = [(0.55, -0.3), (0.55, 0.5), (0.95, 0.6), (1.0, 0.9), (1.0, 4.0), (0.72, 4.4), (0.62, 5.0), (0.86, 5.3), (0.86, 6.2), (0.70, 6.5), (0.70, 7.6)]
+    leads = (("wire_blue", 3.0, -7.3, [(-20.5, 3.2, -6.8), (-23.4, 3.6, -4.5), (-25.4, 3.8, -3.4), (-28.0, 3.8, -3.5), (-34.6, 3.2, -4.9)]),
+             ("wire_white", 3.0, -3.1, [(-21.5, 3.0, -2.9), (-24.5, 2.8, -2.3), (-29.0, 2.4, -2.2), (-34.0, 2.0, -2.9)]),
+             ("wire_red", -3.0, -3.1, [(-22.0, -2.6, -2.3), (-27.0, -2.0, -1.9), (-34.0, -1.5, -2.7)]),
+             ("wire_green", -3.0, -7.3, [(-22.0, -2.9, -6.5), (-27.0, -2.4, -4.5), (-34.0, -1.5, -4.7)]))
+    for colour, lateral, up, way in leads:
+        foot = start + heading * (mount - 0.0112) + side * lateral / 1000
+        lathe("ShellClip", "clip", foot, -heading, clip, vertices=14, up=up / 1000)
+        path = [on_mount(-18.2, lateral, up)] + [on_mount(*point) for point in way]
+        tube("ShellLead", colour, [tuple(point - origin) for point in path], 0.00055, arm, segments=10, samples=4)
     tip_z = z - STYLUS_DROP
     tip = local(0, ARM_LENGTH, -STYLUS_DROP + 0.0004)
-    root = on_mount(7.0, 0.0, -12.9)
-    slanted("Cantilever", "bright", root, tip, 0.0005, 0.0003, arm)
+    slanted("Cantilever", "bright", on_mount(7.4, 0.0, -13.7), tip, 0.0004, 0.0003, arm)
     cylinder("StylusTip", "bright", local(0, ARM_LENGTH), 0.00008, tip_z, tip_z + 0.0005, arm, vertices=8, radius_top=0.0003)
     return arm
+
+
+def studded(name, mat, radius, sunk, first, pitch, rows, count, share, parent=None):
+    """Rows of small square studs around an upright axis, on a cylinder of `radius - sunk`. `share` is the part of the
+    pitch, along and around, that the foot of a stud fills. Its faces blend, so it catches light like a bead."""
+    verts, faces = [], []
+    for row in range(rows):
+        middle = first + pitch * (row + 0.5)
+        for i in range(count):
+            turn, start = 2 * math.pi * i / count, len(verts)
+            for r, part in ((radius - sunk, share), (radius - sunk * 0.25, share * 0.80), (radius, share * 0.42)):
+                across, tall = math.pi / count * part, pitch / 2 * part
+                verts += [(r * math.cos(turn + a * across), r * math.sin(turn + a * across), middle + b * tall)
+                          for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+            faces.append(tuple(start + 8 + k for k in range(4)))
+            faces += [(start + f + k, start + f + (k + 1) % 4, start + f + 4 + (k + 1) % 4, start + f + 4 + k) for f in (0, 4) for k in range(4)]
+    obj = from_data(name, mat, verts, faces, parent)
+    for edge in obj.data.edges:
+        edge.use_edge_sharp = False
+    return obj
 
 
 def slanted(name, mat, a, b, radius, radius_end, parent):
