@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- **T81** dropped: Amit took the website items out of the backlog on 2026-12-26; the draft stays in the worktree `site-v4`.
+- **T55** dropped: Amit took the website items out of the backlog on 2026-12-26.
 - **T80** `ux` Align the now playing label right: it stands at the bottom right again, and its right edge holds still when a longer or shorter name comes in, while the dot or bars slide with the line at the left (asked for by Amit).
 - **T79** `ux` Centre the now playing label: it stands at the bottom centre, comes when a song starts and slides away when the music stops, with the blinking loading dot and then the moving bars at its left, as in the track list (asked for by Amit).
 - **T78** `ux` Make the now playing label smaller: the song and album are 11 pt, from 13 (asked for by Amit).

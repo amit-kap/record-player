@@ -1,11 +1,5 @@
 ## Inbox
 
-- **T55** `ux` **Match the website to the new panel**
-
-  The website names the four lightings, the four camera views and Studio as a theme. It says "four lightings to set the mood" and "four lightings with smooth changes between them" (`landing/v3/index.html`, the Look section and the third answer). The app on the `environments` line has one light setup since T50, and the new Look & Feel panel (T53) has themes, skins and two views, so the text is wrong once that line ships.
-
-  Done when: the website names the themes, skins and views the app has, and Amit has agreed the new wording.
-
 - **T56** `chore` **Speed up blurred views at 5K**
 
   Noticed while measuring for T51: at 5120×2880 on the M5 Pro the Tonearm and Close-up views take 21 to 25 ms a frame, in the meadow and on the studio table of 1.1 alike, so they reach 40 to 46 frames a second where the app asks for 60 while something moves fast. The Top and Side views take 8 to 10 ms. The blur is the cost.
@@ -63,12 +57,6 @@
 ---
 
 ## Open items
-
-- **T81** `feat` **Build the new website**
-
-  Amit, 2026-12-24: the drawing "Base · Natural edges" (`Record Player.duet`, page "Landing v4") is the base, moving hero included. Build it in `landing/v4` with three scroll animations: the camera rises from the hero to the tonearm section, the arm plays, and the last record turns. It describes 1.2, so the live site stays on `landing/v3` until 1.2 is released.
-
-  Done when: the page matches the drawing at 1440 and 390 px and holds at the widths between and beyond, by mouse, touch and keyboard, in Chrome and Safari; the three animations run without a jump; with Reduce Motion the page stands still as drawn; and Amit has approved it.
 
 ---
 
