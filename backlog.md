@@ -22,12 +22,6 @@
 
 ## Open items
 
-- **T83** `ux` **Refine the headshell and cartridge**
-
-  The largest gap to the photos after T58. The finger lift is a short hook where the real one is long and thin with a squared tip, the blue stylus holder is solid where the real one is see-through, the wires and pins are too simple, the stem side is too dark, and the collar's knurl is too bright and coarse.
-
-  Done when: a sheet from above and from the angle (photo, model before, model now) is approved by Amit.
-
 - **T84** `ux` **Refine the tonearm base**
 
   The lift lever matches the top photo only and lies flat where the angled photo shows it standing up, the counterweight is 2 to 3 mm short from above, and the sparkle in the paint around the base is too faint.
@@ -63,6 +57,14 @@
   Done when: a sheet with a close-up of every label (photo, model before, model now) is approved by Amit, and the small print is sharp in the app in every skin, also on a screen with one pixel to a point.
 
   Question: Do the labels pass? The work is on branch `item/T82`, tested and in the app; only your approval of the sheets is missing (each label as photo, model before and model now, and the same print in the app in all four skins). On a screen with one pixel to a point the speed legend's tiny digits stay hard to read, as they are 5 pixels tall there.
+
+- **T83** `ux` **Refine the headshell and cartridge**
+
+  The largest gap to the photos after T58. The finger lift is a short hook where the real one is long and thin with a squared tip, the blue stylus holder is solid where the real one is see-through, the wires and pins are too simple, the stem side is too dark, and the collar's knurl is too bright and coarse.
+
+  Done when: a sheet from above and from the angle (photo, model before, model now) is approved by Amit.
+
+  Question: Does the headshell pass? The work is on branch `item/T83`, on top of `item/T82`, tested and in the app; only your approval of the sheet is missing (from the angle, from above and in the app: photo, before, now). The blue holder looks darker in the app than in the photo, because the headshell shades it there.
 
 ---
 
